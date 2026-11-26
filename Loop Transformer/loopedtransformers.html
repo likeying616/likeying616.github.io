@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Looped Transformers 详解 — 图解 · 来源标注 · 模型对比</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@700;900&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fcfcf9;--card:#fff;--ink:#1a2332;--mut:#5b6b82;--line:#e2e6ec;--blue:#1d4ed8;--teal:#0f766e;--amber:#b45309;--orange:#ea580c;--red:#b91c1c;--green:#15803d;--pill:#eef2ff;--code:#f1f5f9;--shadow:0 8px 30px rgba(15,23,42,.07)}
+@media(prefers-color-scheme:dark){:root{--bg:#0f141c;--card:#171f2c;--ink:#e8edf4;--mut:#9fb0c3;--line:#2a3648;--pill:#1e2a3d;--code:#1e293b;--shadow:none}}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans SC",system-ui,-apple-system,sans-serif;line-height:1.85;font-size:16.5px}
+a{color:var(--blue);word-break:break-all}button,summary{min-height:36px}
+.wrap{max-width:920px;margin:0 auto;padding:0 18px 80px}
+.hero{padding:38px 0 10px}.hero h1{font-family:"Noto Serif SC",serif;font-size:clamp(30px,6vw,46px);line-height:1.2;margin:0 0 10px;letter-spacing:-.02em}
+.hero .sub{font-size:18px;color:var(--mut);line-height:1.7;margin:0}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}.tag{font-size:13px;font-weight:700;padding:6px 11px;border-radius:999px;background:var(--pill);border:1px solid var(--line)}
+.callout{border:1.5px solid var(--ink);border-radius:14px;padding:18px 20px;background:var(--card);margin:20px 0}
+.callout strong{font-size:17px}
+h2{font-family:"Noto Serif SC",serif;font-size:26px;line-height:1.35;margin:52px 0 6px;padding-top:22px;border-top:2px solid var(--ink)}
+h2 .no{color:var(--orange);font-family:"Noto Sans SC",sans-serif;font-size:14px;display:block;letter-spacing:.12em}
+h3{font-size:19px;margin:28px 0 8px}h4{font-size:16px;margin:20px 0 6px}
+p{margin:10px 0}.small{font-size:13.5px;color:var(--mut);line-height:1.7}.tiny{font-size:12.5px;color:var(--mut)}
+.src{background:var(--code);border-radius:10px;padding:13px 15px;font-size:14px;line-height:1.75;margin:12px 0}
+.src b{color:var(--teal)}
+.plain{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:13px 16px;margin:12px 0}
+@media(prefers-color-scheme:dark){.plain{background:#2a1f14;border-color:#7c4a1a}}
+.plain::before{content:"💬 通俗讲解  ";font-weight:900;color:var(--orange)}
+.fig{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:16px 0;box-shadow:var(--shadow);overflow:hidden}
+.fig h4{margin:0 0 4px;font-size:15px}.fig .cap{font-size:13px;color:var(--mut);line-height:1.65;margin-top:8px}
+.fig svg{width:100%;height:auto;display:block}
+table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.6;margin:14px 0;background:var(--card)}
+th,td{border:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}th{background:var(--pill);font-weight:800}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}.win{font-weight:900;color:var(--green)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+@media(max-width:640px){.grid2,.grid3{grid-template-columns:1fr}table{font-size:13px}th,td{padding:7px 8px}}
+.kcard{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--card)}.kcard b{font-size:20px}
+.badge{display:inline-block;font-size:11px;font-weight:900;padding:2px 7px;border-radius:999px;color:#fff;vertical-align:2px}.bA{background:#15803d}.bB{background:#0f766e}.bC{background:#b45309}.bD{background:#64748b}
+.toc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:20px 0}.toc a{color:var(--ink);text-decoration:none;display:inline-block;padding:4px 0;min-height:32px}.toc ol{margin:6px 0;padding-left:22px;line-height:1.9}
+details{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:10px 0;background:var(--card)}summary{cursor:pointer;font-weight:700;padding:6px 0}
+.calc{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.calc label{font-weight:700;font-size:14px}.calc input[type=range]{flex:1;min-width:160px;accent-color:var(--orange)}
+.calc-out{font-size:22px;font-weight:900;color:var(--orange)}
+.warn{border-left:4px solid var(--red);background:var(--card);padding:12px 16px;margin:14px 0;border-radius:0 10px 10px 0}
+footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:var(--mut);font-size:13px}
+ul,ol{line-height:1.85}li{margin:4px 0}code{background:var(--code);padding:1px 6px;border-radius:6px;font-size:.92em}
+.formula{font-size:18px;text-align:center;padding:12px;background:var(--code);border-radius:10px;font-weight:700;overflow-x:auto;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+<h1>Looped Transformers 详解</h1>
+<p class="sub">不是换了一种注意力机制，而是把 Transformer 的「深度」从参数里拆出来：同一组层反复用几次，用<strong>计算时间换深度</strong>。本页在每个主要细节处配图解，每个观点都标注技术来源与证据级别，并附一段通俗讲解，最后汇总已落地模型的效果对比——不混口径、不漏要点。</p>
+<div class="meta"><span class="tag">📐 12 幅图解（含经典架构图）</span><span class="tag">🔍 来源分级 A / B / C / D</span><span class="tag">📊 6 个模型对比</span><span class="tag">整理于 2026-11-24</span></div>
+<div class="callout"><strong>一句话结论：</strong>标准 Transformer 是「用空间换深度」，Looped Transformer 是「用时间换深度」。它没有让模型多出新知识，只是让同一套知识被反复调用、迭代精炼。它和 CoT 是竞争兼互补关系，未来大概率是混合形态：<strong>中段循环做隐式推理 + 必要时吐 CoT 做可验证的显式推理</strong>。<br><span class="small">存多少层决定文件大小，算多少层决定每个 token 想多久。</span></div>
+</header>
+
+<nav class="toc"><strong>目录（点击跳转）</strong>
+<ol>
+<li><a href="#s0">第 0 节 · 先回顾经典 Transformer：Loop 在哪个区域</a></li>
+<li><a href="#s1">本质：计算深度与参数深度解耦</a></li>
+<li><a href="#s2">三段式结构与有效深度公式（含计算器）</a></li>
+<li><a href="#s3">与标准架构的完整区别（10 维对照）</a></li>
+<li><a href="#s4">为什么对推理有用：需要深度、不需要参数</a></li>
+<li><a href="#s5">推理涨、知识不涨</a></li>
+<li><a href="#s6">潜在思维：在隐空间模拟 CoT</a></li>
+<li><a href="#s7">成本账：省权重、不省计算，KV 反而涨</a></li>
+<li><a href="#s8">朴素循环为什么失败：停滞、漂移与补丁</a></li>
+<li><a href="#s9">测试时算力旋钮与弹性深度</a></li>
+<li><a href="#s10">逐 token 自适应深度：MoR 与 Ouro</a></li>
+<li><a href="#s11">历史脉络：2016 → 2026</a></li>
+<li><a href="#s12">监控与治理：CoT 变薄</a></li>
+<li><a href="#s13">已落地模型效果对比（Huginn / Ouro / MoR / Inkling / GLM-5.4 / Nanbeige）</a></li>
+<li><a href="#s14">判断、适用场景与未决问题</a></li>
+<li><a href="#s15">来源清单与未核实事项</a></li>
+</ol>
+<p class="tiny" style="margin:6px 0 0">来源分级：<span class="badge bA">A</span> 同行评审论文（ICLR / NeurIPS / EMNLP 等）&nbsp; <span class="badge bB">B</span> 预印本 / 技术报告（arXiv，未必过评审）&nbsp; <span class="badge bC">C</span> 厂商官方博客 / 模型卡（自报，无独立复现）&nbsp; <span class="badge bD">D</span> 二级媒体 / 个人转述（仅作线索）。</p>
+</nav>
+
+<h2 id="s0" style="border-top:none;margin-top:34px;padding-top:0"><span class="no">第 0 节 · 先回顾经典</span>经典 Transformer：一张图看懂，Loop 在哪里</h2>
+<p>要理解 Looped Transformer 改了什么，先回到原点：2017 年《Attention is All You Need》里的经典架构图。下面按原图重画了一版，并用<strong>橙色虚线框</strong>标出 loop 的位置——先看懂这张图，后面所有观点都落在这张图的某一个区域里。</p>
+<div class="src"><b>来源 <span class="badge bA">A</span></b> Vaswani et al., <em>Attention is All You Need</em>, NeurIPS 2017（同行评审），图 1 为原始编码器—解码器架构图。本节图为按原图重绘 + 本页 Loop 标注，非原图截图。<a href="https://arxiv.org/abs/1706.03762">arxiv.org/abs/1706.03762</a></div>
+
+<div class="fig"><h4>图 0-1 · 经典 Transformer 架构（重绘）＋ Loop 区域标注</h4>
+<svg viewBox="0 0 760 640" role="img" aria-label="经典Transformer编码器解码器架构图，橙色虚线框标注循环区域">
+<defs><marker id="arr0" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#475569"/></marker></defs>
+<!-- titles -->
+<text x="190" y="24" text-anchor="middle" font-size="15" font-weight="bold" fill="#1d4ed8">编码器 Encoder</text>
+<text x="570" y="24" text-anchor="middle" font-size="15" font-weight="bold" fill="#7c3aed">解码器 Decoder</text>
+<!-- decoder top -->
+<g font-size="12" text-anchor="middle">
+<rect x="462" y="36" width="216" height="28" rx="7" fill="#334155"/><text x="570" y="55" fill="#fff">输出概率 Output Probabilities</text>
+<rect x="492" y="76" width="156" height="28" rx="7" fill="#64748b"/><text x="570" y="95" fill="#fff">Softmax</text>
+<rect x="492" y="116" width="156" height="28" rx="7" fill="#64748b"/><text x="570" y="135" fill="#fff">线性层 Linear</text>
+</g>
+<line x1="570" y1="76" x2="570" y2="66" stroke="#475569" stroke-width="2" marker-end="url(#arr0)"/>
+<line x1="570" y1="116" x2="570" y2="106" stroke="#475569" stroke-width="2" marker-end="url(#arr0)"/>
+<line x1="570" y1="156" x2="570" y2="146" stroke="#475569" stroke-width="2" marker-end="url(#arr0)"/>
+<!-- decoder Nx box -->
+<rect x="450" y="156" width="240" height="224" rx="10" fill="#f5f3ff" stroke="#c4b5fd"/>
+<text x="678" y="174" text-anchor="end" font-size="13" font-weight="bold" fill="#7c3aed">×N</text>
+<g font-size="12" text-anchor="middle">
+<rect x="462" y="166" width="216" height="26" rx="6" fill="#e2e8f0" stroke="#94a3b8"/><text x="570" y="184" fill="#1a2332">残差连接 ＋ 层归一化</text>
+<rect x="462" y="200" width="216" height="30" rx="6" fill="#ddd6fe" stroke="#a78bfa"/><text x="570" y="220" fill="#1a2332">前馈网络 Feed Forward</text>
+<rect x="462" y="238" width="216" height="26" rx="6" fill="#e2e8f0" stroke="#94a3b8"/><text x="570" y="256" fill="#1a2332">残差连接 ＋ 层归一化</text>
+<rect x="462" y="272" width="216" height="34" rx="6" fill="#ddd6fe" stroke="#a78bfa"/><text x="570" y="286" fill="#1a2332" font-weight="bold">多头注意力（交叉注意力）</text><text x="570" y="301" fill="#475569" font-size="10.5">K、V 来自编码器 · Q 来自解码器</text>
+<rect x="462" y="314" width="216" height="26" rx="6" fill="#e2e8f0" stroke="#94a3b8"/><text x="570" y="332" fill="#1a2332">残差连接 ＋ 层归一化</text>
+<rect x="462" y="348" width="216" height="26" rx="6" fill="#ddd6fe" stroke="#a78bfa"/><text x="570" y="366" fill="#1a2332">掩码多头注意力（不许偷看未来）</text>
+</g>
+<!-- encoder Nx box -->
+<rect x="70" y="214" width="240" height="166" rx="10" fill="#eff6ff" stroke="#93c5fd"/>
+<text x="298" y="232" text-anchor="end" font-size="13" font-weight="bold" fill="#1d4ed8">×N</text>
+<g font-size="12" text-anchor="middle">
+<rect x="82" y="224" width="216" height="26" rx="6" fill="#e2e8f0" stroke="#94a3b8"/><text x="190" y="242" fill="#1a2332">残差连接 ＋ 层归一化</text>
+<rect x="82" y="258" width="216" height="30" rx="6" fill="#bfdbfe" stroke="#60a5fa"/><text x="190" y="278" fill="#1a2332">前馈网络 Feed Forward</text>
+<rect x="82" y="296" width="216" height="26" rx="6" fill="#e2e8f0" stroke="#94a3b8"/><text x="190" y="314" fill="#1a2332">残差连接 ＋ 层归一化</text>
+<rect x="82" y="330" width="216" height="30" rx="6" fill="#bfdbfe" stroke="#60a5fa"/><text x="190" y="350" fill="#1a2332">多头注意力 Multi-Head Attention</text>
+</g>
+<!-- cross attention K,V dashed line -->
+<path d="M310 289 L462 289" fill="none" stroke="#7c3aed" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arr0)"/>
+<text x="386" y="278" text-anchor="middle" font-size="11" fill="#7c3aed" font-weight="bold">K、V</text>
+<!-- orange loop highlight boxes -->
+<rect x="58" y="202" width="264" height="190" rx="12" fill="none" stroke="#ea580c" stroke-width="3" stroke-dasharray="9 6"/>
+<rect x="438" y="144" width="264" height="248" rx="12" fill="none" stroke="#ea580c" stroke-width="3" stroke-dasharray="9 6"/>
+<rect x="216" y="404" width="328" height="34" rx="17" fill="#ea580c"/>
+<text x="380" y="427" text-anchor="middle" font-size="14" font-weight="bold" fill="#fff">↺ LOOP 区域 ＝ 橙框内的整组层（×N 块）</text>
+<path d="M300 404 L250 394" stroke="#ea580c" stroke-width="2.5"/>
+<path d="M460 404 L540 394" stroke="#ea580c" stroke-width="2.5"/>
+<!-- below boxes: positional + embedding + inputs -->
+<g font-size="12" text-anchor="middle">
+<rect x="82" y="452" width="216" height="28" rx="7" fill="#fef3c7" stroke="#f59e0b"/><text x="190" y="471" fill="#1a2332">位置编码 Positional Encoding</text>
+<rect x="462" y="452" width="216" height="28" rx="7" fill="#fef3c7" stroke="#f59e0b"/><text x="570" y="471" fill="#1a2332">位置编码 Positional Encoding</text>
+<circle cx="190" cy="494" r="10" fill="#fff" stroke="#475569" stroke-width="1.5"/><text x="190" y="499" fill="#1a2332" font-weight="bold">＋</text>
+<circle cx="570" cy="494" r="10" fill="#fff" stroke="#475569" stroke-width="1.5"/><text x="570" y="499" fill="#1a2332" font-weight="bold">＋</text>
+<rect x="82" y="512" width="216" height="28" rx="7" fill="#fef3c7" stroke="#f59e0b"/><text x="190" y="531" fill="#1a2332">输入嵌入 Input Embedding</text>
+<rect x="462" y="512" width="216" height="28" rx="7" fill="#fef3c7" stroke="#f59e0b"/><text x="570" y="531" fill="#1a2332">输出嵌入 Output Embedding</text>
+<rect x="82" y="556" width="216" height="30" rx="7" fill="#334155"/><text x="190" y="576" fill="#fff">输入 Inputs（源句子）</text>
+<rect x="462" y="556" width="216" height="30" rx="7" fill="#334155"/><text x="570" y="576" fill="#fff">输出 Outputs（右移一位）</text>
+</g>
+<line x1="190" y1="452" x2="190" y2="394" stroke="#475569" stroke-width="2" marker-end="url(#arr0)"/>
+<line x1="570" y1="452" x2="570" y2="394" stroke="#475569" stroke-width="2" marker-end="url(#arr0)"/>
+<line x1="190" y1="512" x2="190" y2="506" stroke="#475569" stroke-width="2"/>
+<line x1="570" y1="512" x2="570" y2="506" stroke="#475569" stroke-width="2"/>
+<line x1="190" y1="556" x2="190" y2="542" stroke="#475569" stroke-width="2" marker-end="url(#arr0)"/>
+<line x1="570" y1="556" x2="570" y2="542" stroke="#475569" stroke-width="2" marker-end="url(#arr0)"/>
+<!-- outside-loop note -->
+<text x="380" y="616" text-anchor="middle" font-size="12.5" fill="#475569">框外不循环：底部嵌入 ＋ 位置编码只在入口走一次，顶部线性层 ＋ Softmax 只在出口走一次</text>
+</svg>
+<p class="cap">读图方向：从下往上。左半编码器读懂输入，右半解码器生成输出，中间紫色虚线是交叉注意力的 K、V 通路。橙色虚线框框住的整组层，就是 Looped Transformer 动手的地方。</p></div>
+
+<h3>简单讲解：从下往上看</h3>
+<p>整个模型分左右两半，是为机器翻译设计的：</p>
+<ul>
+<li><strong>左边编码器（Encoder）——读懂输入。</strong>句子先变成词向量（输入嵌入），加上位置编码（告诉模型每个词排第几，不然词序就丢了），然后过 N 组相同的层。每组层干两件事：<strong>多头注意力</strong>——每个词环顾全句、决定该重点看谁；<strong>前馈网络</strong>——对每个词单独做一次深加工。两件事之后都跟一个「残差连接 ＋ 层归一化」：残差把原始信息留一条直通车，归一化把数值尺度稳住，防止深层加工把信息改丢、改爆。</li>
+<li><strong>右边解码器（Decoder）——生成输出。</strong>每组层比编码器多一段：先用<strong>掩码多头注意力</strong>看已经生成的词（掩码＝不许偷看未来），再用一段<strong>交叉注意力</strong>去看编码器的输出（K、V 来自左边，图里那条紫色虚线），最后前馈加工。顶部线性层 ＋ Softmax 把结果变成「下一个词是谁」的概率。</li>
+</ul>
+<div class="plain">一句话记忆：<strong>注意力负责词与词之间交换信息，前馈负责每个词自己消化，编码器管理解，解码器管生成。</strong></div>
+
+<h3>Loop 在哪个区域：就是橙色框</h3>
+<p>循环的单位是框住的<strong>一整组层</strong>：注意力 ＋ 残差归一化 ＋ 前馈 ＋ 残差归一化，这个组合体整体被反复执行。框外的都不循环——底部的嵌入和位置编码只在入口走一次，顶部的线性层和 Softmax 只在出口走一次。</p>
+<div class="warn"><strong>关键一刀，别看错：</strong>经典图里写的是 <strong>×N，意思是 N 个各不相同的层叠罗汉</strong>——第 1 层和第 6 层参数完全不同。图画得像循环，其实不是循环。Looped Transformer 的改动恰恰就落在橙色框里：<strong>把框内的一组层改成同一套权重、重复执行 r 遍</strong>。图的结构没变，变的是权重从「N 份不同」变成「1 份复用」。</div>
+<h3>再补一个现代口径，不然会对不上 GLM 们</h3>
+<p>今天的大语言模型（GPT、GLM、Qwen）基本只用右半边——<strong>纯解码器结构</strong>，没有编码器、没有交叉注意力，就是一摞解码器层（GLM-5 是 78 层）。所以现在说的 loop，位置就是<strong>这一摞层中间的一段</strong>：GLM-5.4 循环中间 28 层，Inkling 循环中间 12 层，前段和后段各留一段不循环的层做「翻译进、翻译出」——正是下一节的 <a href="#s2">Prelude → 循环块 → Coda 三段式</a>，对应橙色框只框中段、不框头尾。</p>
+
+<!-- FIG 0 overview -->
+<div class="fig"><h4>图 0 · 总览：空间换深度 vs 时间换深度</h4>
+<svg viewBox="0 0 760 300" role="img" aria-label="标准与Looped对比示意图"><rect x="10" y="30" width="350" height="230" rx="12" fill="#eff6ff" stroke="#93c5fd"/><text x="185" y="55" text-anchor="middle" font-weight="bold" font-size="15">标准 Transformer</text><text x="185" y="75" text-anchor="middle" font-size="12" fill="#475569">80 个不同层 · 各过 1 次</text>
+<g font-size="11" text-anchor="middle"><rect x="40" y="95" width="58" height="34" rx="6" fill="#3b82f6"/><rect x="112" y="95" width="58" height="34" rx="6" fill="#6366f1"/><rect x="184" y="95" width="58" height="34" rx="6" fill="#8b5cf6"/><rect x="256" y="95" width="58" height="34" rx="6" fill="#ec4899"/><text x="69" y="116" fill="#fff">L1</text><text x="141" y="116" fill="#fff">L2</text><text x="213" y="116" fill="#fff">L3</text><text x="285" y="116" fill="#fff">L80</text></g>
+<text x="185" y="165" text-anchor="middle" font-size="12">深度 = 独有层数，写死在文件里</text><text x="185" y="190" text-anchor="middle" font-size="12">想更深 → 必须加参数、加文件</text><text x="185" y="228" text-anchor="middle" font-size="13" font-weight="bold" fill="#1d4ed8">用空间换深度</text>
+<rect x="400" y="30" width="350" height="230" rx="12" fill="#fff7ed" stroke="#fdba74"/><text x="575" y="55" text-anchor="middle" font-weight="bold" font-size="15">Looped Transformer</text><text x="575" y="75" text-anchor="middle" font-size="12" fill="#475569">20 层 · 同一组反复跑 4 轮</text>
+<g font-size="11" text-anchor="middle"><rect x="445" y="95" width="70" height="34" rx="6" fill="#f97316"/><rect x="540" y="95" width="70" height="34" rx="6" fill="#f97316" opacity=".75"/><rect x="635" y="95" width="70" height="34" rx="6" fill="#f97316" opacity=".5"/><text x="480" y="116" fill="#fff">第1轮</text><text x="575" y="116" fill="#fff">第2轮</text><text x="670" y="116" fill="#fff">第4轮</text></g><path d="M610 88 Q575 70 540 88" fill="none" stroke="#ea580c" stroke-width="2" marker-end="url(#arr)"/><defs><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#ea580c"/></marker></defs>
+<text x="575" y="165" text-anchor="middle" font-size="12">同一颜色 = 同一套权重</text><text x="575" y="190" text-anchor="middle" font-size="12">想更深 → 多转几圈，不加参数</text><text x="575" y="228" text-anchor="middle" font-size="13" font-weight="bold" fill="#ea580c">用时间换深度</text>
+<text x="380" y="285" text-anchor="middle" font-size="13" font-weight="bold">解耦：参数深度 ≠ 计算深度</text></svg>
+<p class="cap">左：每一层颜色不同 = 权重各不相同。右：循环块始终同色 = 同一套权重反复执行，上方回箭头即「循环」。这是全页所有图解的母题。</p></div>
+
+<h2 id="s1"><span class="no">观点 01</span>本质：计算深度与参数深度解耦</h2>
+<p><strong>技术 claim：</strong>Recursive (looped) Transformers 通过反复应用共享层，解耦 computational depth（计算深度）与 parameter depth（参数深度），并为迭代精炼和潜在推理提供显式的架构原语。</p>
+<div class="src"><b>来源 <span class="badge bA">A</span></b> SpiralFormer 论文，EMNLP 2026，相关工作定义段：<em>“Recursive (looped) Transformers decouple computational depth from parameter depth by repeatedly applying shared layers, providing an explicit architectural primitive for iterative refinement and latent reasoning.”</em> <a href="https://aclanthology.org/2026.emnlp-main.1602.pdf">aclanthology.org/2026.emnlp-main.1602.pdf</a><br>
+<b>来源 <span class="badge bB">B</span></b> Meta《How to Loop Your Transformer》（2026-10，Chanakya Ekbote 等，FAIR）：<em>“Looping … reuses weights by repeatedly applying the same transformer, or parts of it … effectively making the model deeper without increasing its parameter count.”</em> 实验规模：最高 1B 参数、155B tokens、最高 1.07×10²¹ 训练 FLOPs、最多 32 loops。<a href="https://arxiv.org/html/2610.40325v1">arxiv.org/html/2610.40325v1</a></div>
+<div class="plain">以前「深度」只有一个意思——模型有多少层。现在拆成两个：<strong>存了多少层</strong>（决定文件多大、占多少显存）和<strong>算了多少层</strong>（决定每个词想了多久）。就像一本书只有 20 页，但你可以反复读 4 遍，读的遍数不写在书的厚度里。</div>
+
+<div class="fig"><h4>图 1 · 同一个 token 的两条路径</h4>
+<svg viewBox="0 0 760 210" role="img" aria-label="标准与循环路径"><text x="10" y="30" font-weight="bold" font-size="14">标准：</text><g font-size="11" text-anchor="middle"><rect x="70" y="12" width="90" height="36" rx="8" fill="#334155"/><text x="115" y="35" fill="#fff">Embedding</text><rect x="180" y="12" width="70" height="36" rx="8" fill="#3b82f6"/><text x="215" y="35" fill="#fff">Layer 1</text><rect x="270" y="12" width="70" height="36" rx="8" fill="#6366f1"/><text x="305" y="35" fill="#fff">Layer 2</text><rect x="360" y="12" width="70" height="36" rx="8" fill="#8b5cf6"/><text x="395" y="35" fill="#fff">Layer 3</text><text x="450" y="35">… →</text><rect x="500" y="12" width="80" height="36" rx="8" fill="#ec4899"/><text x="540" y="35" fill="#fff">Layer 80</text><rect x="600" y="12" width="70" height="36" rx="8" fill="#334155"/><text x="635" y="35" fill="#fff">输出</text></g>
+<text x="10" y="115" font-weight="bold" font-size="14">Looped：</text><g font-size="11" text-anchor="middle"><rect x="70" y="97" width="90" height="36" rx="8" fill="#334155"/><text x="115" y="120" fill="#fff">Embedding</text><rect x="180" y="97" width="80" height="36" rx="8" fill="#2563eb"/><text x="220" y="120" fill="#fff">Prelude</text><rect x="285" y="97" width="150" height="36" rx="8" fill="#f97316"/><text x="360" y="120" fill="#fff">Recurrent Block（同一套权重）</text><rect x="460" y="97" width="70" height="36" rx="8" fill="#2563eb"/><text x="495" y="120" fill="#fff">Coda</text><rect x="550" y="97" width="70" height="36" rx="8" fill="#334155"/><text x="585" y="120" fill="#fff">输出</text></g><path d="M435 92 Q360 62 290 92" fill="none" stroke="#ea580c" stroke-width="2.5"/><text x="360" y="58" text-anchor="middle" font-size="12" fill="#ea580c" font-weight="bold">↺ 重复 r 次：第 1 轮 → 第 2 轮 → … → 第 r 轮</text>
+<text x="380" y="175" text-anchor="middle" font-size="13">标准：深度 = L（层数）　·　Looped：有效深度见下一节公式</text><text x="380" y="198" text-anchor="middle" font-size="12" fill="#64748b">比喻：标准是请 80 位不同专家依次看一遍；Looped 是请 20 位专家开 4 轮会，每轮基于上一轮结论再修正。</text></svg>
+<p class="cap">两列箭头方向一致方便对照；右列橙色块只出现一次、靠回箭头表示重复——这正是「参数不涨、计算涨」的图面表达。</p></div>
+
+<h2 id="s2"><span class="no">观点 02</span>三段式结构：Prelude → 循环块 → Coda</h2>
+<p><strong>技术 claim：</strong>主流形态分三段——Prelude（不循环，输入编码）、Recurrent Block（共享权重，反复 r 次）、Coda（不循环，输出解码）。</p>
+<div class="formula">ℓ<sub>eff</sub> = ℓ<sub>prelude</sub> + r · ℓ<sub>recur</sub> + ℓ<sub>coda</sub></div>
+<div class="src"><b>公式出处（综述）</b> Raschka 架构图鉴：<em>“layer applications = layers before the loop + (layers in the loop × passes) + layers after the loop”</em> <a href="https://sebastianraschka.com/llm-architecture-gallery/looped-depth-sharing/">sebastianraschka.com/llm-architecture-gallery</a><br>
+<b>实例 <span class="badge bA">A</span></b> Huginn（Geiping et al., NeurIPS 2025）：prelude 2 层 + core 4 层 + coda 2 层，core 循环 32 次 = 2 + 4×32 + 2 = <strong>132 次层执行</strong>。<br>
+<b>实例 <span class="badge bC">C</span></b> Inkling 2 Mini 官方模型卡（Thinking Machines，2026-11-20）：<em>“A 24-layer decoder-only transformer… The middle 12 layers run three times with shared weights, giving 48 layer applications per token from 24 layers of weights.”</em> <a href="https://thinkingmachines.ai/model-card/inkling-2-mini/">thinkingmachines.ai/model-card/inkling-2-mini</a><br>
+<b>实例 <span class="badge bC">C</span> 厂商口径</b> GLM-5.4：78 层存储，第 27–54 层（28 层）循环 2 次 = 26 + 28×2 + 24 = <strong>106 次层执行</strong>（分段口径以厂商博客为准，二级整理之间略有出入）。</div>
+<div class="plain">为什么不全循环？最前面几层干的是「翻译」——把文字变成模型内部的向量语言；最后几层干反向翻译——把向量变回文字。这两头每遍重做没意义。中间层干的才是「思考」——推理、校验、修正。所以只让中间反复干活：头尾各算一次，中间算 r 次。</div>
+
+<div class="fig"><h4>图 2 · 三段式结构与算例</h4>
+<svg viewBox="0 0 760 150" role="img" aria-label="三段式结构"><g text-anchor="middle" font-size="13"><rect x="20" y="45" width="180" height="60" rx="10" fill="#2563eb"/><text x="110" y="72" fill="#fff" font-weight="bold">Prelude 前段</text><text x="110" y="92" fill="#dbeafe" font-size="11">只跑 1 次 · 翻译进来</text><rect x="250" y="45" width="260" height="60" rx="10" fill="#f97316"/><text x="380" y="72" fill="#fff" font-weight="bold">Recurrent Block 循环块</text><text x="380" y="92" fill="#ffedd5" font-size="11">跑 r 次 · 同一套权重 · 思考区</text><rect x="560" y="45" width="180" height="60" rx="10" fill="#2563eb"/><text x="650" y="72" fill="#fff" font-weight="bold">Coda 后段</text><text x="650" y="92" fill="#dbeafe" font-size="11">只跑 1 次 · 翻译出去</text></g><path d="M500 38 Q380 8 265 38" fill="none" stroke="#ea580c" stroke-width="2.5"/><text x="380" y="18" text-anchor="middle" font-size="12" fill="#ea580c" font-weight="bold">↺ r = 1, 2, 3, …</text><text x="225" y="82" font-size="18">→</text><text x="525" y="82" font-size="18">→</text><text x="380" y="135" text-anchor="middle" font-size="12" fill="#64748b">公式：ℓ_eff = ℓ_pre + r·ℓ_recur + ℓ_coda</text></svg>
+<div class="grid3" style="margin-top:10px"><div class="kcard">Huginn<br><b>8 层存 → 132 次</b><br><span class="small">2 + 4×32 + 2</span></div><div class="kcard">Inkling 2 Mini<br><b>24 层存 → 48 次</b><br><span class="small">6 + 12×3 + 6（中间 12 层 ×3）</span></div><div class="kcard">Ouro<br><b>整栈 × 4</b><br><span class="small">全模型循环，无三段切分</span></div></div>
+<p class="cap">每个算例都标「存储层数 → 执行次数」：左边决定文件与权重显存，右边决定每 token 的计算量。</p></div>
+
+<div class="fig"><h4>🧮 试一试：有效深度计算器</h4>
+<div class="calc"><label for="pre">Prelude 层数</label><input id="pre" type="number" value="6" min="0" max="80" style="width:70px;padding:8px"><label for="rec">循环块层数</label><input id="rec" type="number" value="12" min="1" max="80" style="width:70px;padding:8px"><label for="coda">Coda 层数</label><input id="coda" type="number" value="6" min="0" max="80" style="width:70px;padding:8px"></div>
+<div class="calc" style="margin-top:12px"><label for="r">循环次数 r = <span id="rv">3</span></label><input id="r" type="range" min="1" max="32" value="3"><span class="calc-out" id="out">48 次执行</span></div>
+<p class="cap" id="calc-note">存储 24 层，执行 48 次 —— 这正是 Inkling 2 Mini 的配置。拖动 r：存储层数不变，执行次数线性涨，这就是「解耦」。</p></div>
+
+<h2 id="s3"><span class="no">观点 03</span>与当前标准架构的完整区别</h2>
+<p>标准 Transformer：<code>h<sub>l+1</sub> = F<sub>l</sub>(h<sub>l</sub>)</code>，F₁≠F₂≠…≠F<sub>L</sub>，每层独有、只过一次。Looped：循环块 F 共享，<code>h<sup>(t+1)</sup> = F(h<sup>(t)</sup>)</code>（加上输入注入 / 门控后见第 8 节）。</p>
+<table><tr><th style="width:18%">维度</th><th style="width:41%">当前标准 Transformer</th><th>Looped Transformer</th></tr>
+<tr><td><b>深度怎么来</b></td><td>深度 = 独有层数，写死在模型文件里</td><td>深度 = 执行次数，参数深度与计算深度解耦</td></tr>
+<tr><td><b>参数量</b></td><td>想更深就加参数，权重内存线性涨</td><td>同组权重复用，参数不随有效深度涨</td></tr>
+<tr><td><b>每 token 计算量</b></td><td>固定，L 次</td><td>r 倍于循环块，可变；<b>省的是权重，不是 FLOPs</b></td></tr>
+<tr><td><b>测试时扩展</b></td><td>靠生成更多 CoT token 来「多想」</td><td>靠多循环几轮，在隐空间「多想」，不产出 token</td></tr>
+<tr><td><b>每层分工</b></td><td>不同层学不同抽象层次，分工明确</td><td>同组层必须学会「第 1 轮粗加工、第 N 轮细修正」的迭代算法</td></tr>
+<tr><td><b>知识容量</b></td><td>随参数量涨，参数存事实</td><td><b>循环不增加知识</b>，只增加推理步数；事实记忆仍受参数量限制</td></tr>
+<tr><td><b>KV Cache</b></td><td>每层一份</td><td>朴素实现每轮一份，随 r 线性涨；须靠共享 / 复用技巧压下来</td></tr>
+<tr><td><b>延迟</b></td><td>一遍过</td><td>串行循环，轮数越多延迟越高；本质拿延迟换权重内存</td></tr>
+<tr><td><b>可解释 / 可监控</b></td><td>CoT 写成文字，可读、可审计</td><td>推理在连续向量里完成，不留文字轨迹，难监控</td></tr>
+<tr><td><b>权重内存读取</b></td><td>每层读一次</td><td>同组权重每轮重读；带宽节省取决于实现（见第 7 节口径说明）</td></tr></table>
+
+<div class="fig"><h4>图 3 · 二维坐标：Looped 新增的自由度，就是脱离对角线</h4>
+<svg viewBox="0 0 700 340" role="img" aria-label="参数与深度二维图"><line x1="90" y1="290" x2="640" y2="290" stroke="#94a3b8" stroke-width="2"/><line x1="90" y1="290" x2="90" y2="30" stroke="#94a3b8" stroke-width="2"/><text x="365" y="325" text-anchor="middle" font-size="13">横轴：独有参数量（知识容量）→</text><text x="28" y="160" font-size="13" transform="rotate(-90 28 160)">纵轴：每 token 层执行次数（计算深度）→</text>
+<line x1="110" y1="270" x2="560" y2="60" stroke="#3b82f6" stroke-width="2.5" stroke-dasharray="7 5"/><text x="470" y="95" font-size="12" fill="#1d4ed8" font-weight="bold">标准模型只能沿对角线走</text><text x="470" y="113" font-size="11" fill="#64748b">加层 = 同时加参数和深度</text>
+<circle cx="240" cy="195" r="8" fill="#ea580c"/><text x="240" y="178" text-anchor="middle" font-size="12" font-weight="bold">同一点出发</text>
+<line x1="240" y1="195" x2="240" y2="70" stroke="#ea580c" stroke-width="3"/><polygon points="240,58 232,74 248,74" fill="#ea580c"/><text x="255" y="120" font-size="12" fill="#ea580c" font-weight="bold">Looped：参数不动 ↑ 深度涨</text>
+<line x1="240" y1="195" x2="130" y2="195" stroke="#0f766e" stroke-width="3"/><polygon points="118,195 134,187 134,203" fill="#0f766e"/><text x="150" y="225" font-size="12" fill="#0f766e" font-weight="bold">或：深度不变 ← 参数减</text></svg>
+<p class="cap">标准架构里「更深」和「更大」被绑死在同一条对角线上；Looped 把两者拆开，可以垂直向上（同参数、更深）或水平左移（同深度、更小）。</p></div>
+
+<h2 id="s4"><span class="no">观点 04</span>为什么对推理有用：需要深度，不需要参数</h2>
+<p><strong>技术 claim：</strong>k 层模型循环 L 次，在合成推理任务上接近 kL 层非循环模型、显著优于 k 层模型；原因是这类问题可由迭代算法求解。</p>
+<div class="src"><b>来源 <span class="badge bA">A</span></b> Saunshi, Dikkala, Li, Kumar, Reddi, <em>Reasoning with Latent Thoughts: On the Power of Looped Transformers</em>, ICLR 2025（Google Research / TTIC）。原文：<em>“many reasoning problems require a large depth but not necessarily many parameters”</em>；<em>“a k-layer transformer looped L times nearly matches the performance of a kL-layer non-looped model, and is significantly better than a k-layer model”</em>。任务：addition、p-hop induction、math problems；理论证明这类问题可由迭代算法以近最优深度求解。arXiv:2502.17416 <a href="https://arxiv.org/abs/2502.17416">arxiv.org/abs/2502.17416</a></div>
+<div class="plain">做多位数加法，你不需要 30 个不同的人，你需要同一个人把「对齐、相加、进位」重复 30 次。推理任务大多是<strong>同一步骤反复执行</strong>的结构，所以重复同一套本事就够了。反过来，背下全世界的首都不是重复能解决的，那需要真的存更多东西。</div>
+<div class="fig"><h4>图 4 · 以进位加法为例：同一步骤，重复执行</h4>
+<svg viewBox="0 0 760 190" role="img" aria-label="加法迭代示意"><g text-anchor="middle" font-size="12"><rect x="20" y="55" width="150" height="56" rx="10" fill="#f97316"/><text x="95" y="80" fill="#fff" font-weight="bold">对齐→相加→进位</text><text x="95" y="98" fill="#ffedd5" font-size="11">第 1 轮 · 个位</text><rect x="215" y="55" width="150" height="56" rx="10" fill="#f97316" opacity=".85"/><text x="290" y="80" fill="#fff" font-weight="bold">对齐→相加→进位</text><text x="290" y="98" fill="#ffedd5" font-size="11">第 2 轮 · 十位</text><rect x="410" y="55" width="150" height="56" rx="10" fill="#f97316" opacity=".7"/><text x="485" y="80" fill="#fff" font-weight="bold">对齐→相加→进位</text><text x="485" y="98" fill="#ffedd5" font-size="11">第 3 轮 · 百位</text><rect x="605" y="55" width="130" height="56" rx="10" fill="#15803d"/><text x="670" y="88" fill="#fff" font-weight="bold">得到答案</text></g><text x="192" y="90" font-size="16">→</text><text x="387" y="90" font-size="16">→</text><text x="582" y="90" font-size="16">→</text><path d="M560 45 Q290 5 25 45" fill="none" stroke="#ea580c" stroke-width="2"/><text x="290" y="22" text-anchor="middle" font-size="12" fill="#ea580c" font-weight="bold">↺ 同一个方框（同一套权重），隐状态 h 逐步更新</text><text x="380" y="150" text-anchor="middle" font-size="13">对照：非循环做法需要 3 个不同的方框各干一段</text><text x="380" y="172" text-anchor="middle" font-size="12" fill="#64748b">步骤相同、步数很多的任务（进位、跳转、动态规划），天生适合循环。</text></svg>
+<p class="cap">p-hop 归纳同理：沿指针跳一格是一个固定动作，跳 p 次就是循环 p 轮——深度需求来自步数，不来自每步的新知识。</p></div>
+
+<h2 id="s5"><span class="no">观点 05</span>推理涨、知识不涨：偏向推理的归纳偏置</h2>
+<p><strong>技术 claim：</strong>同等 FLOPs 下，looped 模型困惑度与记忆更差，但推理追平 / 反超参数多 L 倍的基线；产品侧实验同样显示知识基准不随循环提升。</p>
+<div class="src"><b>来源 <span class="badge bA">A</span></b> Saunshi et al., ICLR 2025：looped 模型 <em>“have an inductive bias towards good reasoning despite having worse perplexity and memorization to an iso-flop non-looped model”</em>；语言建模实验（1B 规模、Pile 250B tokens、19 个下游任务）中 middle looping 优于整模型循环。<br>
+<b>来源 <span class="badge bC">C</span> 自报</b> Thinking Machines 官方博客（2026-11-20）：<em>“While looping improves the model's reasoning, it doesn't enable its weights to store more facts—knowledge is mostly a function of total parameter count.”</em> 可变循环研究版上：长上下文基准（GraphWalks BFS、MRCR v2）随遍数提升，知识密集基准（AA-Omniscience、SimpleQA Verified、SimpleVQA、WorldVQA）不随遍数提升。<a href="https://thinkingmachines.ai/news/inkling-2-mini/">thinkingmachines.ai/news/inkling-2-mini</a></div>
+<div class="plain">参数是「书架」，循环是「读书的遍数」。把一本书读十遍，你对书里推理链条的理解会深得多，但书架上不会凭空多出十本书。指望靠多循环让小模型「知道得更多」，方向就错了——它只会「想得更深」。</div>
+<div class="fig"><h4>图 5 · 分化证据：用 Ouro 真实数据看（2.6B 循环 vs 8B 非循环）</h4>
+<svg viewBox="0 0 760 250" role="img" aria-label="Ouro对比条形图"><g font-size="12"><text x="10" y="28" font-weight="bold">MATH500（推理）</text><rect x="150" y="12" width="500" height="20" fill="#f97316"/><text x="660" y="28" font-weight="bold">90.8</text><rect x="150" y="36" width="343" height="20" fill="#94a3b8"/><text x="503" y="52">Qwen3-8B 62.3</text>
+<text x="10" y="92" font-weight="bold">BBH（综合推理）</text><rect x="150" y="76" width="443" height="20" fill="#f97316"/><text x="603" y="92" font-weight="bold">80.5</text><rect x="150" y="100" width="428" height="20" fill="#94a3b8"/><text x="588" y="116">Qwen3-8B 77.7</text>
+<text x="10" y="156" font-weight="bold">MMLU（知识）</text><rect x="150" y="140" width="411" height="20" fill="#f97316"/><text x="571" y="156">74.6</text><rect x="150" y="164" width="422" height="20" fill="#94a3b8"/><text x="582" y="180" font-weight="bold">Qwen3-8B 76.6 ← 知识项 8B 仍更高</text>
+<text x="10" y="220" font-weight="bold">HumanEval+（代码严格）</text><rect x="150" y="204" width="389" height="20" fill="#f97316"/><text x="549" y="220">70.7</text><rect x="150" y="228" width="415" height="14" fill="#94a3b8"/></g></svg>
+<p class="cap">数据源：Ouro 项目页（<span class="badge bB">B</span> 作者自报），完整数字见第 13.2 节。读法：橙条（Ouro-2.6B）在数学 / 推理上反超灰条（Qwen3-8B），在纯知识上仍落后——涨的全是推理项，不涨的是知识项，与本节 claim 互相印证。</p></div>
+
+<h2 id="s6"><span class="no">观点 06</span>潜在思维：循环在隐空间里模拟 CoT</h2>
+<p><strong>技术 claim：</strong>Looped 模型隐式生成 latent thoughts（潜在思维），T 次循环可模拟 T 步 CoT；测试时算力靠隐空间迭代扩展，而非产出更多 token。</p>
+<div class="src"><b>来源 <span class="badge bA">A</span></b> Saunshi et al., ICLR 2025，Claim 3：<em>“looped models implicitly generate latent thoughts and can simulate T steps of CoT with T loops”</em>（理论证明）。<br>
+<b>来源 <span class="badge bA">A</span></b> Geiping et al., <em>Scaling up Test-Time Compute with Latent Reasoning: A Recurrent Depth Approach</em>, NeurIPS 2025，摘要：<em>“Our model works by iterating a recurrent block, thereby unrolling to arbitrary depth at test-time. This stands in contrast to mainstream reasoning models that scale up compute by producing more tokens.”</em> 规模：3.5B 参数、800B tokens 从零训练。arXiv:2502.05171</div>
+<div class="plain">CoT 是把草稿写在纸上——每一步都是一个真实的词，看得见、也占地方、也花钱。潜在思维是把草稿打在脑子里——向量在内部转了几十圈，最后只说结论。效果上都是「多算了几步」，区别在草稿的载体：一个是文字，一个是数字。脑子里的草稿更密、更快，但你看不见它写了什么——这是后面监控问题的根源。</div>
+<div class="fig"><h4>图 6 · 两条路：纸面草稿 vs 脑内草稿</h4>
+<svg viewBox="0 0 760 230" role="img" aria-label="CoT与潜在思维对比"><text x="10" y="28" font-weight="bold" font-size="14">上路 · CoT（显式）</text><g font-size="11" text-anchor="middle"><rect x="110" y="10" width="70" height="32" rx="8" fill="#334155"/><text x="145" y="31" fill="#fff">问题</text><rect x="200" y="10" width="110" height="32" rx="16" fill="#dbeafe" stroke="#93c5fd"/><text x="255" y="31">词元「先算…」</text><rect x="330" y="10" width="110" height="32" rx="16" fill="#dbeafe" stroke="#93c5fd"/><text x="385" y="31">词元「然后…」</text><rect x="460" y="10" width="110" height="32" rx="16" fill="#dbeafe" stroke="#93c5fd"/><text x="515" y="31">词元「所以…」</text><rect x="590" y="10" width="70" height="32" rx="8" fill="#15803d"/><text x="625" y="31" fill="#fff">答案</text></g><text x="380" y="68" text-anchor="middle" font-size="12" fill="#475569">每个草稿步 = 1 个输出 token：可见 ✓ · 计费 · 占上下文</text>
+<text x="10" y="118" font-weight="bold" font-size="14">下路 · Looped（隐式）</text><g font-size="11" text-anchor="middle"><rect x="110" y="100" width="70" height="32" rx="8" fill="#334155"/><text x="145" y="121" fill="#fff">问题</text><rect x="200" y="100" width="70" height="32" rx="8" fill="#f97316"/><text x="235" y="121" fill="#fff">h₀</text><ellipse cx="400" cy="116" rx="95" ry="30" fill="#ffedd5" stroke="#f97316" stroke-width="2"/><text x="400" y="112" font-size="12" font-weight="bold" fill="#9a3412">循环块内转 r 圈</text><text x="400" y="130" font-size="11" fill="#9a3412">h₀→h₁→…→hᵣ</text><rect x="530" y="100" width="70" height="32" rx="8" fill="#15803d"/><text x="565" y="121" fill="#fff">答案</text></g><text x="380" y="168" text-anchor="middle" font-size="12" fill="#475569">草稿留在向量里：不可见 · 不产 token · 不占上下文</text><text x="380" y="205" text-anchor="middle" font-size="13" font-weight="bold">同为「多算几步」：一个外化为文字，一个内化为向量</text></svg>
+<p class="cap">注意：两者不是只能选一——混合形态（内部循环 + 必要时吐 CoT）正是第 14 节判断的落点。</p></div>
+
+<h2 id="s7"><span class="no">观点 07</span>成本账：省权重、不省计算，KV Cache 反而涨</h2>
+<p><strong>技术 claim：</strong>Looped 只省权重存储；前向计算、反向传播、激活与 KV Cache 都按层执行次数（而非独有层数）计。朴素实现每轮写新 KV，KV 随循环数线性增长——有工作把这组代价称作 adoption 障碍之首。</p>
+<div class="src"><b>来源 <span class="badge bB">B</span></b> LooM 论文：<em>“Looped Transformers increase effective depth by re-executing shared layers, but three limitations hinder their adoption: memory grows with the loop count…”</em>；机制：<em>“every loop writes new key-value (KV) entries. With a standard KV cache, as in Ouro, memory therefore grows linearly with the number of loops.”</em> 另两条限制：算力只能整块步进调整、循环次数训练后难改。<a href="https://arxiv.org/html/2611.06835v1">arxiv.org/html/2611.06835v1</a><br>
+<b>来源（工程文档）</b> Nanbeige 4.2-3B LiteRT 移植卡：22 层 × 2 loops = 44 个 KV 槽，<em>“Weights are stored once; only compute and KV double”</em>，每 token 计算约普通 3B 的 2 倍，解码接近 8B 级速率。<a href="https://huggingface.co/litert-community/Nanbeige4.2-3B">huggingface.co/litert-community/Nanbeige4.2-3B</a></div>
+<div class="warn"><strong>口径注意：</strong>权重「内存读取流量」是否节省取决于实现与硬件——权重每轮都要重读。有二级文章称「同组复用所以每单位计算流量更低」，也有分析称 KV 与延迟才是真瓶颈。两种说法不要混为一谈：本页以「KV 与计算按执行次数计」为准，权重流量标<strong>实现相关，未有统一结论</strong>（见第 15 节保留事项）。</div>
+<div class="plain">省钱的地方只有一个：不用把 80 套不同的工具都买回家，一套工具用 4 遍。但每用一遍都要花时间（计算翻倍），而且每遍的工作笔记都要留档（KV 翻倍）。所以它是<strong>拿时间和笔记空间，换工具箱的钱</strong>。谁跟你说 looped「又小又快」，那是把账算错了——它小，但不快。</div>
+<div class="fig"><h4>图 7 · 四格账本 + 天平：这是一笔交换，不是免费午餐</h4>
+<div class="grid2">
+<div class="kcard" style="border-color:#86efac">① 权重存储 <b style="color:var(--green)">↓ 省</b><br><span class="small">同一套权重只存一份——唯一的节省项。</span></div>
+<div class="kcard" style="border-color:#fca5a5">② 计算 FLOPs <b style="color:var(--red)">↑ 按 r 倍</b><br><span class="small">每多转一轮，循环块的计算就多做一遍。</span></div>
+<div class="kcard" style="border-color:#fca5a5">③ KV Cache <b style="color:var(--red)">↑ 按 r 倍</b><br><span class="small">朴素实现每轮写新 KV；需共享 / 复用技巧才能压下来。</span></div>
+<div class="kcard" style="border-color:#fca5a5">④ 延迟 <b style="color:var(--red)">↑ 串行 r 倍</b><br><span class="small">第 2 轮必须等第 1 轮算完，天生串行。</span></div>
+</div>
+<svg viewBox="0 0 700 120" role="img" aria-label="天平示意"><line x1="350" y1="15" x2="350" y2="85" stroke="#64748b" stroke-width="3"/><line x1="150" y1="35" x2="550" y2="35" stroke="#64748b" stroke-width="3"/><path d="M110 35 L150 75 L190 35 Z" fill="#dcfce7" stroke="#15803d"/><text x="150" y="100" text-anchor="middle" font-size="12" fill="#15803d" font-weight="bold">省下的：权重</text><path d="M500 35 L550 80 L600 35 Z" fill="#fee2e2" stroke="#b91c1c"/><text x="550" y="105" text-anchor="middle" font-size="12" fill="#b91c1c" font-weight="bold">多花的：计算 + KV + 延迟</text></svg>
+<p class="cap">交换划不划算取决于场景：显存 / 带宽贵的地方（端侧、本地部署）划算；时间贵的地方（实时交互）不划算。</p></div>
+
+<h2 id="s8"><span class="no">观点 08</span>朴素循环为什么失败：停滞、漂移与补丁</h2>
+<p><strong>技术 claim：</strong>同一块反复应用，容易收敛到停滞状态（不动点）或残差漂移 / 爆炸；现代实现靠输入注入、步数调制、门控、每轮小 adapter，以及随机循环深度训练、截断反向传播等技巧。</p>
+<div class="src"><b>来源 <span class="badge bA">A</span></b> LoopFormer, ICLR 2026：<em>“repeated passes of the shared block often converge to similar, stagnant states”</em>；解法为 shortcut-consistency 训练 + 按内部时间与步长调制。<a href="https://proceedings.iclr.cc/paper_files/paper/2026/file/4edfc7fb472789e31de455f8735ecbc3-Paper-Conference.pdf">proceedings.iclr.cc（PDF）</a><br>
+<b>来源 <span class="badge bB">B</span></b> Meta《How to Loop》：全模型循环在固定参数预算下质量最强、循环中段在固定训练 FLOPs 下回报最好；loop 专属低秩 adapter 随循环数增加收益变大；自回归时循环造成与循环数成比例的变慢，Parallel Loop Transformer 用相邻 token 位置间传递隐状态让循环阶段并行。<br>
+<b>来源 <span class="badge bA">A</span></b> Huginn：训练时对循环次数随机采样、反向传播截断到最后若干步；稳定性靠 sandwich RMSNorm 与特定初始化（论文正文细节）。<br>
+<b>来源 <span class="badge bC">C</span> 经 <span class="badge bD">D</span> 转述</b> GLM-5.4：逐 token、逐轮门控——第一遍小幅写回建全局上下文、第二遍大幅写回精炼；第二遍复用第一遍稀疏 KV 与索引，只另存局部滑窗 KV。<br>
+<b>输入注入通式（示意）：</b><code>h<sup>(t+1)</sup> = F(h<sup>(t)</sup> + e)</code> 或 <code>h<sup>(t+1)</sup> = F(h<sup>(t)</sup>) + e</code>，其中 e 为 Prelude 输出，各实现形式不同。</div>
+<div class="plain">同一个人把同一段话改十遍，有两个翻车方式：一是改到第三遍就没新想法了，原地踏步（<strong>停滞</strong>）；二是越改越离谱，把原意改没了（<strong>漂移 / 爆炸</strong>）。三个补丁分别对症：<strong>输入注入</strong> = 每轮都瞄一眼原文，防改飞；<strong>步数调制</strong> = 告诉它「这是第几稿」，第一稿搭框架、第三稿抠细节，角色不同；<strong>门控</strong> = 每轮只允许改动一小部分，防一稿推翻重来。</div>
+<div class="fig"><h4>图 8a · 放大一个循环步：三条旁路如何汇入</h4>
+<svg viewBox="0 0 760 200" role="img" aria-label="循环步内部结构"><g font-size="12" text-anchor="middle"><rect x="20" y="80" width="90" height="44" rx="8" fill="#334155"/><text x="65" y="107" fill="#fff">h⁽ᵗ⁾ 输入</text><rect x="250" y="80" width="180" height="44" rx="8" fill="#f97316"/><text x="340" y="107" fill="#fff" font-weight="bold">共享块 F</text><rect x="570" y="80" width="150" height="44" rx="8" fill="#15803d"/><text x="645" y="100" fill="#fff" font-weight="bold">h⁽ᵗ⁺¹⁾ 输出</text><text x="645" y="117" fill="#dcfce7" font-size="10">h + b·(new − h)</text></g>
+<path d="M110 102 L250 102" stroke="#64748b" stroke-width="2"/><path d="M430 102 L570 102" stroke="#64748b" stroke-width="2"/>
+<path d="M180 30 L300 78" stroke="#2563eb" stroke-width="2" stroke-dasharray="5 4"/><text x="150" y="22" font-size="12" fill="#2563eb" font-weight="bold">① 输入注入：Prelude 输出 e（虚线）— 防漂移 · 每轮重喂原文</text>
+<path d="M340 160 L340 126" stroke="#7c3aed" stroke-width="2"/><text x="340" y="182" text-anchor="middle" font-size="12" fill="#7c3aed" font-weight="bold">② 步数嵌入 t = 1, 2, 3… — 告诉它第几轮</text>
+<text x="645" y="55" text-anchor="middle" font-size="12" fill="#15803d" font-weight="bold">③ 门控 b：小 = 少改，大 = 多改</text><path d="M645 62 L645 78" stroke="#15803d" stroke-width="2"/></svg>
+<p class="cap">门控在训练初期常近乎关闭，循环慢慢介入——相当于先学会「一遍过」，再学会「多轮修正」，避免一上来就被循环带乱。</p></div>
+<div class="fig"><h4>图 8b · 三种命运：状态变化量随轮次的曲线（趋势示意）</h4>
+<svg viewBox="0 0 700 230" role="img" aria-label="停滞健康爆炸曲线"><line x1="80" y1="190" x2="640" y2="190" stroke="#94a3b8" stroke-width="2"/><line x1="80" y1="190" x2="80" y2="20" stroke="#94a3b8" stroke-width="2"/><text x="360" y="222" text-anchor="middle" font-size="12">循环轮次 →</text><text x="22" y="105" font-size="12" transform="rotate(-90 22 105)">每轮状态变化量 →</text>
+<path d="M80 60 C200 62 400 64 620 65" fill="none" stroke="#b91c1c" stroke-width="3"/><text x="480" y="52" font-size="12" fill="#b91c1c" font-weight="bold">停滞：早早变平 — 没新信息（补：步数调制）</text>
+<path d="M80 55 C250 90 420 140 620 168" fill="none" stroke="#15803d" stroke-width="3"/><text x="400" y="128" font-size="12" fill="#15803d" font-weight="bold">健康：逐步收敛 — 每轮改动递减（门控 + 注入）</text>
+<path d="M80 170 C300 165 500 120 620 30" fill="none" stroke="#7c3aed" stroke-width="3"/><text x="430" y="165" font-size="12" fill="#7c3aed" font-weight="bold">爆炸 / 漂移：发散上扬（补：输入注入 + 归一化）</text></svg>
+<p class="cap">曲线为形态示意，非某篇论文的逐点数据。训练侧配套：随机采样循环次数（推理时才能任意拉长）、反向传播只截断最后几步（否则成本吃不消）。</p></div>
+
+<h2 id="s9"><span class="no">观点 09</span>测试时算力旋钮与弹性深度</h2>
+<p><strong>技术 claim：</strong>循环次数可做成推理时旋钮；简单任务少转、难任务多转，且这种难易分离可从预训练涌现；训练得当的模型可外推到比训练更多的循环数。</p>
+<div class="src"><b>来源 <span class="badge bA">A</span></b> Huginn：简单任务（SciQ、OpenBookQA）很快收敛，难任务（GSM8K、HumanEval、Mastermind）持续用满额外算力；作者称推理表现「有时 dramatic，提升到相当于 50B 参数的计算量」（<b>作者口径，自报</b>）。<br>
+<b>来源 <span class="badge bA">A</span></b> LoopFormer：shortcut-consistency 使一个模型在不同预算下都可用，称 elastic depth（弹性深度），无需重训。<br>
+<b>来源 <span class="badge bC">C</span></b> Inkling 可变循环研究版 TML-d24-varloop-research 模型卡：训练用 1–5 遍（采样比 1:2:6:2:1），后训练以 3 遍为主；官方博客：无 CoT 时间跨度 1 遍 16 秒 → 3 遍 37 秒，串行推理基准一直提升到 <strong>10 遍</strong>（训练上限的 2 倍）。<a href="https://thinkingmachines.ai/model-card/tml-d24-varloop-research/">thinkingmachines.ai/model-card/tml-d24-varloop-research</a></div>
+<div class="plain">标准模型像一台只有一档的机器，简单问题和难题花一样多的内部计算。Looped 像考试时分配时间：会做的题扫一眼就过，压轴题在草稿纸上多演算几遍——而且这个「多演算」不写出新字，是在内部多转几圈。旋钮拧多少，可以由系统按预算定，也可以由模型自己判断「想明白了没」来停。</div>
+<div class="fig"><h4>图 9 · 旋钮图：易任务早饱和，难任务吃满算力（趋势示意）</h4>
+<svg viewBox="0 0 700 260" role="img" aria-label="循环次数与准确率"><line x1="80" y1="210" x2="640" y2="210" stroke="#94a3b8" stroke-width="2"/><line x1="80" y1="210" x2="80" y2="25" stroke="#94a3b8" stroke-width="2"/><text x="360" y="242" text-anchor="middle" font-size="12">循环次数 r：1 · 2 · 4 · 8 · 16 · 32 →</text><text x="22" y="118" font-size="12" transform="rotate(-90 22 118)">准确率 →</text>
+<path d="M80 90 C220 55 400 48 620 47" fill="none" stroke="#2563eb" stroke-width="3"/><text x="430" y="38" font-size="12" fill="#2563eb" font-weight="bold">易任务（如 SciQ）：很快到平台</text>
+<path d="M80 185 C260 150 430 95 620 62" fill="none" stroke="#ea580c" stroke-width="3"/><text x="400" y="140" font-size="12" fill="#ea580c" font-weight="bold">难任务（如 GSM8K）：持续上升后才平台</text>
+<circle cx="620" cy="150" r="26" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/><text x="620" y="146" text-anchor="middle" font-size="11" font-weight="bold" fill="#ea580c">旋钮</text><text x="620" y="162" text-anchor="middle" font-size="11" fill="#ea580c">r = 预算</text></svg>
+<p class="cap">趋势形态源自 Huginn 图 1，非逐点原始数据。关键点：难易分离不是人工规则，是预训练中自发涌现的——模型自己学会了「难题值得多转」。</p></div>
+
+<h2 id="s10"><span class="no">观点 10</span>逐 token 自适应深度：MoR 与 Ouro 的出口机制</h2>
+<p><strong>技术 claim：</strong>不同 token 可分配不同循环深度：MoR 用轻量路由器逐 token 决定深度；Ouro 用熵正则的 exit gate 学深度分配。</p>
+<div class="src"><b>来源 <span class="badge bA">A</span></b> Mixture-of-Recursions (MoR), Bae et al., NeurIPS 2025：<em>“lightweight routers enable adaptive token-level thinking by dynamically assigning different recursion depths to individual tokens”</em>；135M–1.7B 规模，同等训练 FLOPs 下更低困惑度、更高 few-shot，推理吞吐最高 <strong>2.18×</strong>（vs vanilla 与既有 recursive 基线）；另有 recursion-wise KV caching 与 KV sharing 变体。arXiv:2507.10524<br>
+<b>来源 <span class="badge bB">B</span></b> Ouro, Zhu et al.（ByteDance Seed 等），2025-10：LoopLM 三要素——(i) 隐空间迭代计算 (ii) 熵正则目标学深度分配 (iii) 扩展到 7.7T tokens；1.4B / 2.6B，4 个 recurrent steps。arXiv:2510.25741。<b>实现口径提醒：</b>其发布实现被 Raschka 图鉴指出 exit gate 在 HF 实现中尚未真正生效、是先算完全部遍数再选输出——引用时须以官方代码为准。</div>
+<div class="plain">一句话里不是每个词都一样难。「的」「是」这种词扫一眼就行，「因此」「除非」这种逻辑词值得多想两圈。MoR 就像给每个词配了个小调度员，决定它还要不要再过一遍；Ouro 的做法类似，按每轮的把握程度决定从哪一轮的出口出去。省下来的算力，就是吞吐提升的来源。</div>
+<div class="fig"><h4>图 10 · 每个 token 一根不同高度的循环柱</h4>
+<svg viewBox="0 0 760 240" role="img" aria-label="逐token深度分配"><g text-anchor="middle" font-size="13"><rect x="30" y="170" width="70" height="36" rx="8" fill="#e2e8f0"/><text x="65" y="194">的</text><rect x="65" y="140" width="10" height="30" fill="#94a3b8"/><text x="65" y="128" font-size="11" fill="#64748b">×1</text>
+<rect x="130" y="170" width="70" height="36" rx="8" fill="#e2e8f0"/><text x="165" y="194">猫</text><rect x="160" y="110" width="10" height="60" fill="#94a3b8"/><text x="165" y="98" font-size="11" fill="#64748b">×2</text>
+<rect x="230" y="170" width="70" height="36" rx="8" fill="#ffedd5" stroke="#f97316"/><text x="265" y="194" font-weight="bold">因</text><rect x="260" y="50" width="10" height="120" fill="#f97316"/><text x="265" y="38" font-size="11" fill="#ea580c" font-weight="bold">×4</text>
+<rect x="330" y="170" width="70" height="36" rx="8" fill="#ffedd5" stroke="#f97316"/><text x="365" y="194" font-weight="bold">此</text><rect x="360" y="50" width="10" height="120" fill="#f97316"/><text x="365" y="38" font-size="11" fill="#ea580c" font-weight="bold">×4</text>
+<rect x="430" y="170" width="70" height="36" rx="8" fill="#e2e8f0"/><text x="465" y="194">它</text><rect x="460" y="140" width="10" height="30" fill="#94a3b8"/><text x="465" y="128" font-size="11" fill="#64748b">×1</text>
+<rect x="530" y="170" width="70" height="36" rx="8" fill="#e2e8f0"/><text x="565" y="194">跑</text><rect x="560" y="80" width="10" height="90" fill="#94a3b8"/><text x="565" y="68" font-size="11" fill="#64748b">×3</text></g>
+<rect x="630" y="60" width="115" height="90" rx="10" fill="#eef2ff" stroke="#a5b4fc"/><text x="687" y="92" text-anchor="middle" font-size="12" font-weight="bold">路由器</text><text x="687" y="112" text-anchor="middle" font-size="11">逐 token</text><text x="687" y="130" text-anchor="middle" font-size="11">分发深度</text>
+<text x="380" y="232" text-anchor="middle" font-size="12" fill="#475569">已退出的 token 变灰、不再参加后续 attention —— 注意力只在仍活跃 token 间算，这就是省算力的来源。</text></svg>
+<p class="cap">柱高 = 该 token 的循环深度。简单 token 早退，逻辑 token 多转——算力按难度分配，而不是一刀切。</p></div>
+
+<h2 id="s11"><span class="no">观点 11 · 历史</span>老想法，为什么 2025 年才成</h2>
+<div class="fig"><h4>图 11 · 时间线 2016 → 2026（每站标证据级别）</h4>
+<svg viewBox="0 0 760 300" role="img" aria-label="历史时间线"><line x1="30" y1="150" x2="730" y2="150" stroke="#94a3b8" stroke-width="3"/>
+<g font-size="11" text-anchor="middle"><circle cx="70" cy="150" r="7" fill="#64748b"/><text x="70" y="125" font-weight="bold">2016</text><text x="70" y="185">ACT</text><text x="70" y="200" fill="#64748b">自适应停机</text><text x="70" y="215" fill="#64748b">[B]</text>
+<circle cx="185" cy="150" r="7" fill="#15803d"/><text x="185" y="125" font-weight="bold">2018/19</text><text x="185" y="185">Universal</text><text x="185" y="200">Transformer</text><text x="185" y="215" fill="#64748b">循环搬到深度轴 [A]</text>
+<circle cx="300" cy="150" r="7" fill="#15803d"/><text x="300" y="125" font-weight="bold">2019</text><text x="300" y="185">ALBERT</text><text x="300" y="200" fill="#64748b">跨层共享验证 [A]</text>
+<circle cx="470" cy="150" r="10" fill="#ea580c"/><text x="470" y="118" font-weight="bold" font-size="13">2025 爆发年</text><text x="470" y="185">Huginn · Saunshi 理论</text><text x="470" y="200">MoR · Ouro</text><text x="470" y="215" fill="#64748b">规模化 + 理论 [A/B]</text>
+<circle cx="610" cy="150" r="7" fill="#0f766e"/><text x="610" y="125" font-weight="bold">2026</text><text x="610" y="185">LoopFormer</text><text x="610" y="200">Hyperloop · Meta</text><text x="610" y="215" fill="#64748b">弹性深度 [A/B]</text>
+<circle cx="705" cy="150" r="7" fill="#b45309"/><text x="705" y="125" font-weight="bold">2026-11</text><text x="705" y="185">Inkling</text><text x="705" y="200">GLM-5.4</text><text x="705" y="215" fill="#64748b">产品化 [C]</text></g>
+<text x="380" y="265" text-anchor="middle" font-size="12" fill="#475569">想法 2018 年就有了；2025 年变的是规模与训练技巧，不是想法本身。</text></svg>
+<p class="cap">可单独截图：每个节点 = 年份 + 名称 + 一句话贡献 + 级别徽章；2025 处为四篇并列的爆发簇，2026-11 为两个产品的产品簇。</p></div>
+<ul>
+<li><strong>2016 ACT</strong> <span class="badge bB">B</span>：Graves 让 RNN 自己学每个输入要算几步，埋下「自适应停机」。</li>
+<li><strong>2018 / ICLR 2019 Universal Transformer</strong> <span class="badge bA">A</span>：Dehghani 等人第一次把循环从时间轴搬到深度轴——<em>“replaces its fixed stack of distinct layers by one block applied repeatedly”</em>，参数在位置和步数之间共享，步数可固定，也可由 ACT 停机机制逐位置决定。在假设下论证图灵完备（原文为 informal argument，引用时须降格标「作者论证，非严格证明」）。这是所有 looped 模型的祖宗。</li>
+<li><strong>2019 ALBERT</strong> <span class="badge bA">A</span>：Lan et al. 从省参数角度验证跨层共享可行——BERT-large 334M → 18M 参数、精度小降；消融显示共享 FFN 是主要精度损失来源（二级综述口径）。</li>
+<li><strong>2025 爆发年</strong>：Huginn（<span class="badge bA">A</span>，第一次从零训到 3.5B / 800B token 并证明测试时循环能系统性涨分）+ Saunshi 理论（<span class="badge bA">A</span>）+ MoR（<span class="badge bA">A</span>）+ Ouro（<span class="badge bB">B</span>，预训练规模 7.7T token）。</li>
+<li><strong>2026 架构改良</strong>：LoopFormer（<span class="badge bA">A</span>，弹性深度）、Hyperloop（COLM 2026，<span class="badge bA">A</span>：begin / middle / end 三块、只循环中段 + hyper-connections，自报以约 50% 更少参数超过同深度基线）、Meta How to Loop（<span class="badge bB">B</span>，系统消融 + Parallel Loop）、SpiralFormer（EMNLP 2026，<span class="badge bA">A</span>，多分辨率递归日程）。</li>
+<li><strong>2026-11 产品化</strong>：Inkling 2 Mini（11-20，<span class="badge bC">C</span> 官方 + 开放权重）、GLM-5.4（11-23，<span class="badge bC">C</span> 厂商）。</li>
+</ul>
+<div class="plain">这就像一个老点子等了七年才等到配套条件。2018 年大家就知道「同一层反复用」能做算法题，但那时训不大、也不稳。2025 年的变化是：训练技巧（随机循环深度、截断反向传播、归一化位置）成熟了，加上推理算力突然变得值钱——大家都在找「不写 CoT 也能多想」的办法，老点子就被重新捧起来了。</div>
+
+<h2 id="s12"><span class="no">观点 12 · 治理</span>推理搬进隐空间后，CoT 监控失效</h2>
+<p><strong>技术 claim：</strong>循环让模型不写下推理也能想更久，直接影响靠读 CoT 的监控；厂商自测称 CoT 随循环变短但仍可读、sabotage 测试未随循环升高。</p>
+<div class="src"><b>来源 <span class="badge bC">C</span> 自报</b> Thinking Machines 官方博客：<em>“Looping allows the model to reason longer without writing its reasoning down, which matters for monitoring: our ability to oversee and understand what the model does by reading its chain of thought (CoT).”</em> 自测结论：<em>“The model's chain of thought grew shorter with more loops but stayed legible throughout. The model didn't trend higher on tests of agentic sabotage as loops were added.”</em> ——<b>厂商自测，初步结论，不得表述为「已证明安全」</b>。另有安全行业博客（<span class="badge bD">D</span>）提出 recurrent depth 削弱基于 CoT 的防御，此为观点性分析、非实证。</div>
+<div class="plain">以前检查模型有没有「想歪」，可以翻它的草稿纸（CoT）。现在一部分思考搬进脑子里不写出来，草稿纸变薄了，检查员能看的东西就少了。目前厂商自测说「还没发现它借此干坏事」，但这和「证明它干不了」是两回事，这条要长期盯。</div>
+<div class="fig"><h4>图 12 · 可见性对比：草稿纸变薄了</h4>
+<div class="grid2">
+<div class="kcard"><b>CoT 模式</b><br><span style="font-size:28px">👀</span> 思考 100% 写成文字<br><span class="small">监控可读全部推理过程，可审计、可拦截。</span><div style="background:#dbeafe;height:14px;border-radius:7px;margin-top:8px"></div><p class="tiny" style="margin:4px 0 0">可见比例：██████████ 全部</p></div>
+<div class="kcard"><b>Looped 模式</b><br><span style="font-size:28px">🗃️</span> 一部分思考在隐空间<br><span class="small">不透明盒子标「不可读」；只剩变短的 CoT 在外，标「可读但变薄」。</span><div style="display:flex;gap:4px;margin-top:8px"><div style="background:#dbeafe;height:14px;border-radius:7px;flex:4"></div><div style="background:#334155;height:14px;border-radius:7px;flex:6"></div></div><p class="tiny" style="margin:4px 0 0">可见比例取决于隐空间推理占比，目前无统一度量。</p></div>
+</div><p class="cap">图下总结：可见性下降的幅度取决于隐空间推理占比；Inkling 的代价写得很直白——每多一轮就多一份循环层的 KV cache 和解码延迟，是「内存换延迟」，监控代价是另一笔账。</p></div>
+
+<h2 id="s13"><span class="no">核心对比</span>已用 Looped 技术的模型：效果对比</h2>
+<div class="warn"><strong>先定口径：</strong>下面几类证据<strong>不能直接横比</strong>——评测工具、提示方式、是否带 CoT 各不相同。本节只在每个模型内部做「它 vs 它声称的对照组」的对比，这才是能下结论的部分。副图各自独立成图，<strong>不可跨图横比</strong>。</div>
+
+<h3>13.1 Huginn-0125（研究验证，<span class="badge bA">A</span> 论文实测）</h3>
+<p>3.5B 参数、0.8T token 训练，结构 2 + 4×32 + 2 = 132 次执行。</p>
+<table><tr><th>指标（r = 32）</th><th class="num">Huginn 3.5B</th><th>对照 / 说明</th></tr>
+<tr><td>GSM8K CoT（带系统提示）</td><td class="num"><b>42.08</b></td><td>论文表 2 flexible / strict 口径 34.80 / 42.08；无系统提示 28.20 / 34.57。作者称推理任务上计算量可比拟最高 50B 参数模型（作者口径）</td></tr>
+<tr><td>HumanEval pass@1</td><td class="num"><b>23.17</b></td><td>OLMo-2-7B 为 10.36、StarCoder2-7B 为 31.70（代码专训模型仍更高）；MBPP 24.80</td></tr></table>
+<div class="plain" style="background:var(--card)">通俗读法：一个 3.5B 的通用模型，数学和代码能打到 7B 通用模型的档位，但打不过专门喂代码的 7B。证明的是「循环能涨推理」，不是「循环万能」。</div>
+
+<h3>13.2 Ouro（预训练规模验证，<span class="badge bB">B</span> 作者自报、项目页公开逐项数字）</h3>
+<p>1.4B / 2.6B，整栈循环 4 次，7.7T token。项目页：<a href="https://ouro-llm.github.io/">ouro-llm.github.io</a>。作者自报可匹配最高 12B 的 SOTA 模型——「匹配 12B」是作者口径，下表可逐项自验。</p>
+<h4>Ouro-2.6B vs 非循环对照（项目页数据）</h4>
+<table><tr><th>基准</th><th class="num">Ouro-2.6B</th><th class="num">Qwen3-4B</th><th class="num">Qwen3-8B</th><th class="num">Gemma3-12B</th></tr>
+<tr><td>MMLU</td><td class="num">74.6</td><td class="num">73.2</td><td class="num win">76.6</td><td class="num">72.1</td></tr>
+<tr><td>MMLU-Pro</td><td class="num win">55.7</td><td class="num">51.4</td><td class="num">53.7</td><td class="num">49.2</td></tr>
+<tr><td>BBH</td><td class="num win">80.5</td><td class="num">71.1</td><td class="num">77.7</td><td class="num">78.4</td></tr>
+<tr><td>GSM8K</td><td class="num">81.6</td><td class="num">72.9</td><td class="num win">83.1</td><td class="num">77.2</td></tr>
+<tr><td>MATH500</td><td class="num win">90.8</td><td class="num">59.6</td><td class="num">62.3</td><td class="num">83.2</td></tr>
+<tr><td>HumanEval</td><td class="num">78.7</td><td class="num">77.7</td><td class="num win">84.8</td><td class="num">46.3</td></tr>
+<tr><td>HumanEval+</td><td class="num">70.7</td><td class="num">70.7</td><td class="num win">75.3</td><td class="num">37.2</td></tr>
+<tr><td>MBPP</td><td class="num win">80.4</td><td class="num">78.8</td><td class="num">79.0</td><td class="num">73.5</td></tr></table>
+<p class="small"><strong>Ouro-1.4B 要点：</strong>MMLU 67.3、MMLU-Pro 48.6、BBH 71.0、GSM8K 78.9、MATH500 82.4、HumanEval+ 67.4（对照 Qwen3-1.7B / Gemma3-4B / Qwen3-4B，项目页）。</p>
+<div class="plain" style="background:var(--card)">通俗读法：这是目前对 looped 最有利的一张表——2.6B 在数学和综合推理上压过 8B 甚至 12B，但在纯知识（MMLU）和代码严格测试上仍输给 8B。正好印证观点 05：<strong>涨的全是推理项，不涨的是知识项</strong>。「匹配 12B」的宣传只在部分科目成立。</div>
+
+<h3>13.3 MoR（框架实验，<span class="badge bA">A</span>）</h3>
+<p>135M–1.7B 规模，同等训练 FLOPs 下更低困惑度、更高 few-shot，推理吞吐最高 <strong>2.18×</strong>。它不是单一发布模型，而是框架级 Pareto 前沿结论，不与产品模型同表比绝对分。</p>
+
+<h3>13.4 Inkling 2 Mini（产品级，<span class="badge bC">C</span> 厂商自报 + 模型卡，权重已开放可复验）</h3>
+<p>26.4B 总参 / 3.4B 激活（计循环 5.4B 有效激活），24 层存、48 次执行，约 20GB（NVFP4 + MXFP8），1M 上下文，Apache 2.0。官方称 DeepSWE 48.2%、Vals Index 46.5%，在 100B 以下开放权重模型中领先。主打能在 32GB Mac 上本地跑。</p>
+<h4>关键对照（官方表，Qwen3.8-27B 为同级非循环稠密模型）</h4>
+<table><tr><th>项目</th><th class="num">Inkling 2 Mini</th><th class="num">Qwen3.8-27B</th><th>读法</th></tr>
+<tr><td>AA Index v5.0</td><td class="num">20.1</td><td class="num">20.1</td><td>并列</td></tr>
+<tr><td>DeepSWE v1.1</td><td class="num win">48.2</td><td class="num">42.2</td><td>代码 agent 占优</td></tr>
+<tr><td>SWE-bench Pro v2 Hard</td><td class="num win">77.9</td><td class="num">73.8</td><td>占优</td></tr>
+<tr><td>SWE Verified</td><td class="num win">79.2</td><td class="num">77.8</td><td>占优</td></tr>
+<tr><td>Terminal Bench v2.1</td><td class="num">71.6</td><td class="num win">73.0</td><td>此项落后</td></tr>
+<tr><td>Vals Index</td><td class="num">46.5</td><td class="num">—</td><td>对照组多缺测</td></tr>
+<tr><td>LongBench v2（长上下文）</td><td class="num win">66.9</td><td class="num">52.3</td><td>大涨</td></tr>
+<tr><td>GraphWalks BFS 256K</td><td class="num win">69.7</td><td class="num">50.4</td><td>大涨</td></tr>
+<tr><td>MRCR v2</td><td class="num win">46.4</td><td class="num">38.0</td><td>占优</td></tr>
+<tr><td>AA-Omniscience（事实性）</td><td class="num">−8.6</td><td class="num win">−6.4</td><td>落后（越接近 0 越好）</td></tr>
+<tr><td>HLE-Diamond</td><td class="num">15.2</td><td class="num">15.3</td><td>基本持平</td></tr>
+<tr><td>MultiChallenge / ComplexConstraints</td><td class="num">50.0 / 33.4</td><td class="num">更高</td><td>官方自述：多轮对话与复杂约束落后</td></tr></table>
+<p class="small"><strong>循环本身的增量证据（研究版）：</strong>无 CoT 时间跨度从 1 遍的 16 秒升到 3 遍的 37 秒，串行推理基准一直涨到 10 遍（训练只到 5 遍）。<strong>模型卡自述短板：</strong>内部测试有「repetitive reasoning / 反复自查」问题。<strong>第三方线索 <span class="badge bD">D</span>（待核）：</strong>Artificial Analysis 测得约 6× 便宜、4× 快 / task（二级转述，未核原始报告）；Stanford Intelligence per Watt 0.703 vs Qwen3.6-35B-A3B 0.430（官方博客转引，条件为 DGX Spark、精度不同，须标条件）。</p>
+<div class="plain" style="background:var(--card)">通俗读法：这是第一个「能装进笔记本」的 looped 产品，赢面集中在长时间干活的 agent 编程——正是需要反复迭代修正的任务；输面集中在聊天手感和事实记忆——正是循环帮不上忙的地方。形态和效果严丝合缝。</div>
+
+<h3>13.5 GLM-5.4（旗舰产品，<span class="badge bC">C</span> 厂商自报，目前只有消融证据）</h3>
+<p>约 750B 基座改制（厂商口径，总 / 激活参数未正式披露），28 层（第 27–54 层）循环 2 次，78 层存储做 106 次层执行。在已训好的 GLM-5 基座上继续训练改出来，不是从零训 looped——厂商自己承认从零训在同等预算下仍落后于非共享模型。厂商称智能相当于 2T–3T 参数模型，但<strong>旗舰模型没有公布基准表</strong>，该宣称无旗舰表支撑（多家二级报道均标注）。速度（厂商）：闲时最高 200 tok/s、峰值 70–80 tok/s（1M 上下文部署口径）。权重未发布，API 待安全评估。厂商自曝短板：有时会陷入过长的「marathon thinking」——循环停不下来想太久。</p>
+<h4>唯一受控证据：同架构 30B 消融（参数相同，循环版多用约 10% 训练算力）</h4>
+<table><tr><th>基准（30B 消融）</th><th class="num">非循环</th><th class="num">+Loop</th><th class="num">增幅</th><th class="num">输出长度变化</th></tr>
+<tr><td>AIME25</td><td class="num">19.17</td><td class="num">30.42</td><td class="num win">+11.25</td><td class="num">−2.0%</td></tr>
+<tr><td>GPQA-Diamond</td><td class="num">47.58</td><td class="num">56.26</td><td class="num win">+8.68</td><td class="num">−11.7%</td></tr>
+<tr><td>AA-LCR（长上下文）</td><td class="num">40.33</td><td class="num">47.67</td><td class="num win">+7.34</td><td class="num">−9.7%</td></tr>
+<tr><td>MMLU-Pro</td><td class="num">71.65</td><td class="num">75.05</td><td class="num win">+3.40</td><td class="num">−14.9%</td></tr>
+<tr><td>IFBench</td><td class="num">50.20</td><td class="num">53.47</td><td class="num win">+3.27</td><td class="num">−13.0%</td></tr></table>
+<p class="tiny">数字源自对厂商博客的整理（<span class="badge bC">C</span> 经 <span class="badge bD">D</span> 转述核对）。注意：下图的 +11.3 分 AIME 提升是 30B 消融实验的数字，不是 750B 旗舰的。</p>
+<div class="fig"><h4>图 13 · GLM 30B 消融增幅（厂商自报，非旗舰数据 · 不可跨图横比）</h4>
+<svg viewBox="0 0 700 210" role="img" aria-label="GLM消融增幅条形图"><g font-size="12"><text x="10" y="28">AIME25</text><rect x="150" y="12" width="340" height="20" fill="#ea580c"/><text x="500" y="28" font-weight="bold">+11.25</text>
+<text x="10" y="66">GPQA-Diamond</text><rect x="150" y="50" width="262" height="20" fill="#ea580c" opacity=".85"/><text x="422" y="66" font-weight="bold">+8.68</text>
+<text x="10" y="104">AA-LCR</text><rect x="150" y="88" width="222" height="20" fill="#ea580c" opacity=".7"/><text x="382" y="104" font-weight="bold">+7.34</text>
+<text x="10" y="142">MMLU-Pro</text><rect x="150" y="126" width="103" height="20" fill="#94a3b8"/><text x="263" y="142">+3.40</text>
+<text x="10" y="180">IFBench</text><rect x="150" y="164" width="99" height="20" fill="#94a3b8"/><text x="259" y="180">+3.27</text></g></svg>
+<p class="cap">涨幅排序：数学 &gt; 科学 &gt; 长上下文 &gt; 知识 / 指令，且所有任务输出都变短——一部分推理真的从「写出来的字」搬进了「内部的循环」。</p></div>
+<div class="plain" style="background:var(--card)">通俗读法：这张表很有价值，因为它是<strong>同参数、同架构、只差循环</strong>的干净对照。但它证明的是「30B 上循环有用」，不是「750B 旗舰等于 2–3T」——后半句目前没有任何公开数字支撑。</div>
+
+<h3>13.6 Nanbeige 4.2-3B（端侧小模型，<span class="badge bC">C</span> 自报与 <span class="badge bD">D</span> 独立实测打架，作反例收尾）</h3>
+<p>22 层 × 2 循环 = 44 个 KV 槽，约 4B 总参 / 3B 非嵌入，每 token 计算量约为普通 3B 的 2 倍，解码速度接近 8B 级。厂商模型卡自报在 agent 基准上全面压过 Qwen3.5-9B：SWE Verified 63.6 vs 53.1、GPQA-Diamond 87.4 vs 81.7、HMMT 82.1 vs 69.6、Terminal Bench 2.0 44.1 vs 29.2 等（C 级自报，经 GitHub issue 转述）。</p>
+<p>但一个独立移植项目的实测（<span class="badge bD">D</span>，单一团队小样本 quick suite）显示：其场景通过率只有 <strong>3–4 / 14</strong>，低于同日对照的 Qwen3.5-4B（5 / 14），解码约 30–47 tok/s（受热节流影响），且 KV 为 176 KiB / token、checkpoint 不支持共享 KV。</p>
+<div class="plain" style="background:var(--card)">通俗读法：把它放进来是提醒口径——looped 模型的厂商数字目前普遍偏乐观，独立复现经常打折。看这条线，优先信 A 级论文的受控对比和开放权重模型的第三方跑分，厂商发布会数字先打个问号。</div>
+
+<h3>13.7 总对比一句话版</h3>
+<div class="fig"><h4>图 14 · 主图：存储参数量 × 有效层执行次数（气泡定位）</h4>
+<svg viewBox="0 0 700 300" role="img" aria-label="模型气泡图"><line x1="90" y1="250" x2="640" y2="250" stroke="#94a3b8" stroke-width="2"/><line x1="90" y1="250" x2="90" y2="25" stroke="#94a3b8" stroke-width="2"/><text x="365" y="285" text-anchor="middle" font-size="12">横轴：存储参数量（对数）→　3B · 26B · 750B</text><text x="24" y="138" font-size="12" transform="rotate(-90 24 138)">纵轴：有效层执行次数 →</text>
+<line x1="110" y1="230" x2="600" y2="60" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6 5"/><text x="420" y="80" font-size="11" fill="#64748b">虚线：标准模型所在区（执行次数 ≈ 存储层数对应）</text>
+<circle cx="170" cy="55" r="16" fill="#ea580c" opacity=".9"/><text x="170" y="38" text-anchor="middle" font-size="12" font-weight="bold">Huginn 3.5B / 132 次</text>
+<circle cx="165" cy="175" r="13" fill="#0f766e"/><text x="165" y="205" text-anchor="middle" font-size="11">Nanbeige ~3B / 44 次</text>
+<circle cx="185" cy="150" r="12" fill="#2563eb"/><text x="260" y="145" font-size="11">Ouro-2.6B / 整栈 ×4</text>
+<circle cx="330" cy="160" r="14" fill="#b45309"/><text x="330" y="190" text-anchor="middle" font-size="11">Inkling 26.4B / 48 次</text>
+<circle cx="580" cy="95" r="16" fill="#7c3aed"/><text x="580" y="75" text-anchor="middle" font-size="12" font-weight="bold">GLM-5.4 ~750B / 106 次</text></svg>
+<p class="cap">气泡越偏离虚线，说明「用循环换来的额外深度」越多。Ouro 为整栈 ×4 循环，执行次数按其整栈层数 ×4 理解，图中为示意定位。</p></div>
+<table><tr><th>模型</th><th>规模</th><th>循环方式</th><th>证据级别</th><th>最硬的结论</th></tr>
+<tr><td><b>Huginn</b></td><td>3.5B</td><td>4 层 ×32</td><td><span class="badge bA">A</span> 论文</td><td>循环次数 = 测试时算力旋钮，推理随轮数涨</td></tr>
+<tr><td><b>Ouro</b></td><td>1.4 / 2.6B</td><td>整栈 ×4</td><td><span class="badge bB">B</span> 预印本</td><td>小参数在推理项上越级，知识项不越级</td></tr>
+<tr><td><b>MoR</b></td><td>0.135–1.7B</td><td>逐 token 路由</td><td><span class="badge bA">A</span> 论文</td><td>按 token 分配深度，同算力下吞吐最高 +2.18×</td></tr>
+<tr><td><b>Inkling 2 Mini</b></td><td>26.4B</td><td>中 12 层 ×3</td><td><span class="badge bC">C</span> 官方 + 开权重</td><td>产品级验证：agent 编程强，知识 / 聊天不强</td></tr>
+<tr><td><b>GLM-5.4</b></td><td>~750B</td><td>中 28 层 ×2</td><td><span class="badge bC">C</span> 厂商（仅 30B 消融）</td><td>同参对照五项全涨、输出变短；旗舰数字未公布</td></tr>
+<tr><td><b>Nanbeige 4.2</b></td><td>~3B</td><td>整栈 22 层 ×2</td><td><span class="badge bC">C</span> 自报 / <span class="badge bD">D</span> 实测冲突</td><td>端侧可行，但厂商数字待独立复验</td></tr></table>
+
+<h2 id="s14"><span class="no">判断 · 作者分析</span>它改的是 Scaling Law 的轴，不是推翻 Transformer</h2>
+<p class="small">本节为作者分析，非论文结论，与上面的事实层分开看。</p>
+<p>以前只有两条轴：<strong>参数（存知识）× 数据（喂知识）</strong>，推理时再加一条 CoT token 轴。Looped 加的是第四条正交轴：<strong>迭代深度（每 token 的串行计算步数）</strong>。</p>
+<div class="fig"><h4>图 15 · 四条 Scaling 轴：Loop 是新增的那一条</h4>
+<div class="grid2">
+<div class="kcard">📚 <b>参数轴</b> · 书架<br><span class="small">涨：知识容量　不涨：推理步数<br>代价：权重显存线性涨</span></div>
+<div class="kcard">🌾 <b>数据轴</b> · 喂料<br><span class="small">涨：学到的知识与能力　不涨：单题思考深度<br>代价：训练算力与数据成本</span></div>
+<div class="kcard">📝 <b>CoT 轴</b> · 纸面草稿<br><span class="small">涨：外化推理步数（可见）　不涨：参数知识<br>代价：输出 token 计费、占上下文</span></div>
+<div class="kcard" style="border:2px solid var(--orange)">🌀 <b>Loop 轴</b> · 内部漩涡 <span class="badge bC">新增</span><br><span class="small">涨：内化推理步数（不可见）　不涨：事实知识<br>代价：计算 / KV / 延迟按 r 倍涨</span></div>
+</div><p class="cap">四轴正交：Loop 轴不能替代参数轴存知识，也不能替代 CoT 轴提供可审计的推理轨迹——所以终局更可能是组合，而不是替代。</p></div>
+<div class="grid2">
+<div class="kcard"><b>✅ 最适合</b><ol style="margin:6px 0;padding-left:20px"><li>权重内存是瓶颈、算力相对便宜的地方——端侧、本地部署、显存带宽受限的推理</li><li>多步迭代型推理任务——数学、代码、规划、算法题</li><li>想按难度动态分配算力——简单问题 2 轮走人，难问题 32 轮</li></ol></div>
+<div class="kcard"><b>🚫 不适合</b><ol style="margin:6px 0;padding-left:20px"><li>靠死记硬背的知识问答（循环加不了事实）</li><li>对延迟极敏感的实时场景（循环是串行的）</li><li>需要审计推理过程的场景（latent reasoning 不留文字，安全监控读不到 CoT）</li></ol></div>
+</div>
+<h3>未决问题（开放问题，尚无定论）</h3>
+<ul>
+<li>KV 共享的正确做法未统一；</li>
+<li>循环次数外推的上限与退化点在哪里；</li>
+<li>从零训练仍落后非共享同预算（GLM 厂商自承、Meta 消融亦有类似张力）；</li>
+<li>量化误差在多轮间累积（LoopQ 等初步研究，B 级以下，标待核）；</li>
+<li>厂商旗舰数字缺独立复现。</li>
+</ul>
+<p><strong>一句话收尾：标准 Transformer 是「用空间换深度」，Looped Transformer 是「用时间换深度」。</strong>它没有让模型变聪明的新知识，只是让同一套知识被反复调用、迭代精炼。</p>
+
+<h2 id="s15"><span class="no">附录</span>来源清单与未核实事项</h2>
+<h3>来源清单（按级别排序）</h3>
+<h4><span class="badge bA">A</span> 同行评审论文</h4>
+<ol>
+<li>Dehghani et al., <em>Universal Transformers</em>, ICLR 2019. arXiv:1807.03819</li>
+<li>Saunshi et al., <em>Reasoning with Latent Thoughts: On the Power of Looped Transformers</em>, ICLR 2025. arXiv:2502.17416</li>
+<li>Geiping et al., <em>Scaling up Test-Time Compute with Latent Reasoning: A Recurrent Depth Approach</em>, NeurIPS 2025. arXiv:2502.05171</li>
+<li>Bae et al., <em>Mixture-of-Recursions</em>, NeurIPS 2025. arXiv:2507.10524</li>
+<li>Jeddi et al., <em>LoopFormer: Elastic-Depth Looped Transformers for Latent Reasoning via Shortcut Modulation</em>, ICLR 2026.</li>
+<li>Zeitoun et al., <em>Hyperloop Transformers</em>, COLM 2026.</li>
+<li><em>SpiralFormer</em>, EMNLP 2026. <a href="https://aclanthology.org/2026.emnlp-main.1602.pdf">aclanthology.org/2026.emnlp-main.1602.pdf</a></li>
+</ol>
+<h4><span class="badge bB">B</span> 预印本 / 技术报告</h4>
+<ol start="8">
+<li>Zhu et al., <em>Scaling Latent Reasoning via Looped Language Models</em> (Ouro), 2025. arXiv:2510.25741；项目页 <a href="https://ouro-llm.github.io/">ouro-llm.github.io</a></li>
+<li>Ekbote et al. (Meta FAIR), <em>How to Loop Your Transformer</em>, 2026. arXiv:2610.40325</li>
+<li><em>LooM: Loop-Invariant Memory</em>, 2026. arXiv:2611.06835</li>
+</ol>
+<h4><span class="badge bC">C</span> 厂商官方</h4>
+<ol start="11">
+<li>Thinking Machines, <em>Introducing Inkling 2 Mini</em>, 2026-11-20. <a href="https://thinkingmachines.ai/news/inkling-2-mini/">thinkingmachines.ai/news/inkling-2-mini</a></li>
+<li>Thinking Machines, <em>Inkling 2 Mini Model Card</em>. <a href="https://thinkingmachines.ai/model-card/inkling-2-mini/">thinkingmachines.ai/model-card/inkling-2-mini</a></li>
+<li>Thinking Machines, <em>TML-d24-varloop-research Model Card</em>. <a href="https://thinkingmachines.ai/model-card/tml-d24-varloop-research/">thinkingmachines.ai/model-card/tml-d24-varloop-research</a></li>
+<li>Z.ai, GLM-5.4 技术博客，2026-11-23（经 MarkTechPost / The Decoder 等转述核对数字；旗舰无基准表）。</li>
+</ol>
+<p class="small"><strong><span class="badge bD">D</span> 仅作线索：</strong>Dev.to、MarkTechPost、The Decoder、Decrypt、VentureBeat、SnackOnAI、Medium 等对 GLM-5.4 / Inkling 的报道；Nanbeige 独立实测 GitHub issue；Raschka 架构图鉴（综述，公式出处）。</p>
+
+<h3>未核实 / 保留事项（单列，不与已证实结论混排）</h3>
+<div class="warn">
+<ul style="margin:4px 0">
+<li><strong>GLM-5.4 旗舰基准：</strong>未公布，「2T–3T」宣称无公开数字支撑。</li>
+<li><strong>GLM-5.4 确切总参 / 激活参：</strong>厂商未正式披露，750B 为约数口径。</li>
+<li><strong>Inkling 第三方「6× 便宜 4× 快」：</strong>二级转述，未核 Artificial Analysis 原始报告。</li>
+<li><strong>Universal Transformer 图灵完备：</strong>原文为 informal 论证，非严格证明。</li>
+<li><strong>Ouro exit gate 在发布 HF 实现中是否生效：</strong>据 Raschka 图鉴为未生效，实现口径待以官方代码为准。</li>
+<li><strong>权重读取流量是否因循环节省：</strong>实现相关，无统一结论。</li>
+</ul></div>
+
+<footer>本页为静态精读页：全部数字均标注来源与证据级别，趋势示意图已逐幅注明「示意，非原始数据」，真实数据图注明数据源。厂商自报与独立实测冲突处（如 Nanbeige）两边都保留，不取一边删一边。整理日期：2026-11-24。</footer>
+</div>
+<script>
+(function(){
+  var pre=document.getElementById('pre'),rec=document.getElementById('rec'),coda=document.getElementById('coda'),r=document.getElementById('r'),rv=document.getElementById('rv'),out=document.getElementById('out'),note=document.getElementById('calc-note');
+  function upd(){var p=+pre.value||0,rc=+rec.value||0,c=+coda.value||0,n=+r.value;rv.textContent=n;var eff=p+n*rc+c;var stored=p+rc+c;out.textContent=eff+' 次执行';note.textContent='存储 '+stored+' 层，执行 '+eff+' 次（'+p+' + '+rc+'×'+n+' + '+c+'）。拖动 r：存储层数不变，执行次数线性涨，这就是「解耦」。';}
+  [pre,rec,coda,r].forEach(function(el){el.addEventListener('input',upd);});upd();
+})();
+</script>
+</body>
+</html>

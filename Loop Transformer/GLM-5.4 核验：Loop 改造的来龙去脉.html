@@ -1,0 +1,1024 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>GLM-5.4 核验：Loop 改造的来龙去脉</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700;900&family=Noto+Sans+SC:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --bg:#ffffff; --surface:#f6f7f8; --surface2:#eef0f2; --ink:#191d22; --ink2:#454e59; --muted:#6b7684;
+  --line:#dde1e6; --line2:#c9cfd7;
+  --loop:#c2410c; --loop-bg:#fdf0e7; --loop-ink:#9a3412;
+  --post:#0f766e; --post-bg:#e6f4f1; --post-ink:#115e59;
+  --warn:#92400e; --warn-bg:#fdf6e3; --warn-line:#e8cf8f;
+  --bad:#b42318; --bad-bg:#fdf0ef;
+  --ok:#067647; --ok-bg:#ecfdf3;
+  --link:#175cd3;
+  --quote-bg:#f6f7f8;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#121417; --surface:#1a1d21; --surface2:#22262c; --ink:#e9ebee; --ink2:#c3cad3; --muted:#98a2ae;
+    --line:#2c3138; --line2:#3d444e;
+    --loop:#fb923c; --loop-bg:#2b1d12; --loop-ink:#fdba74;
+    --post:#2dd4bf; --post-bg:#0f2a27; --post-ink:#5eead4;
+    --warn:#fbbf24; --warn-bg:#2a2110; --warn-line:#6b5518;
+    --bad:#fda29b; --bad-bg:#2e1614;
+    --ok:#6ce9a6; --ok-bg:#0d2b1d;
+    --link:#84adff;
+    --quote-bg:#1a1d21;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} }
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans SC",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;font-size:16.5px;line-height:1.78;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-underline-offset:3px}
+button,[role="button"],summary{min-height:2.25rem}
+.wrap{max-width:880px;margin:0 auto;padding:0 20px 72px}
+h1,h2,h3{font-family:"Noto Serif SC",serif;line-height:1.35}
+h2{font-size:26px;font-weight:900;margin:0 0 6px;letter-spacing:.01em}
+h3{font-size:19px;font-weight:700;margin:26px 0 8px}
+p{margin:10px 0}
+.small{font-size:13.5px;color:var(--muted);line-height:1.65}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.92em}
+.sec{padding:38px 0 8px;border-top:1px solid var(--line);margin-top:38px}
+.sec:first-of-type{border-top:none;margin-top:0}
+.sec-kicker{font-family:"IBM Plex Mono",monospace;font-size:12.5px;letter-spacing:.14em;color:var(--loop);font-weight:600;margin-bottom:8px}
+@media (prefers-color-scheme: dark){ .sec-kicker{color:var(--loop)} }
+
+/* hero */
+.hero{padding:44px 0 8px}
+.hero-tag{display:inline-block;font-size:13px;font-weight:700;color:var(--loop-ink);background:var(--loop-bg);border:1px solid var(--loop);border-radius:999px;padding:5px 14px}
+.hero h1{font-size:clamp(30px,6vw,44px);font-weight:900;margin:18px 0 10px;line-height:1.25}
+.hero .lede{font-size:18px;color:var(--ink2);line-height:1.75;margin:0}
+.verdict{margin:26px 0 6px;border:2px solid var(--ink);border-radius:14px;padding:20px 22px;background:var(--surface)}
+.verdict .v-title{font-family:"Noto Serif SC",serif;font-weight:900;font-size:18px;margin-bottom:6px}
+.verdict p{margin:6px 0}
+.verdict strong.loop{color:var(--loop-ink)}
+.meta-row{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:16px;font-size:13.5px;color:var(--muted)}
+.meta-row span b{color:var(--ink2);font-weight:600}
+
+/* TOC */
+.toc{margin:28px 0 4px;border:1px solid var(--line);border-radius:12px;padding:14px 18px;background:var(--surface)}
+.toc .t{font-weight:700;font-size:14px;margin-bottom:6px}
+.toc ol{margin:0;padding-left:22px;columns:2;column-gap:28px}
+.toc li{margin:2px 0;font-size:14.5px;break-inside:avoid}
+.toc a{color:var(--ink2);text-decoration:none;display:inline-block;padding:3px 0;min-height:32px}
+.toc a:hover{color:var(--link);text-decoration:underline}
+@media (max-width:640px){ .toc ol{columns:1} h3{font-size:17px} }
+
+/* badges */
+.badge{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;vertical-align:2px;white-space:nowrap}
+.b-first{background:var(--ok-bg);color:var(--ok);border:1px solid var(--ok)}
+.b-vendor{background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn-line)}
+.b-second{background:var(--surface2);color:var(--ink2);border:1px solid var(--line2)}
+.b-calc{background:var(--loop-bg);color:var(--loop-ink);border:1px solid var(--loop)}
+.b-acad{background:var(--post-bg);color:var(--post-ink);border:1px solid var(--post)}
+
+/* quotes */
+blockquote{margin:16px 0;padding:16px 20px;background:var(--quote-bg);border-left:4px solid var(--ink);border-radius:0 10px 10px 0}
+blockquote p{margin:4px 0;font-size:16px}
+blockquote .en{font-family:Georgia,"Times New Roman",serif;font-style:italic;color:var(--ink)}
+blockquote .src{font-size:13px;color:var(--muted);margin-top:8px}
+blockquote.loopq{border-left-color:var(--loop)}
+blockquote.postq{border-left-color:var(--post)}
+
+/* callouts */
+.callout{border-radius:12px;padding:16px 20px;margin:18px 0;border:1px solid}
+.callout .c-t{font-weight:700;margin-bottom:4px}
+.callout p{margin:4px 0}
+.warnbox{background:var(--warn-bg);border-color:var(--warn-line)}
+.warnbox .c-t{color:var(--warn)}
+.badbox{background:var(--bad-bg);border-color:var(--bad)}
+.badbox .c-t{color:var(--bad)}
+.okbox{background:var(--ok-bg);border-color:var(--ok)}
+.okbox .c-t{color:var(--ok)}
+.plainbox{background:var(--surface);border-color:var(--line)}
+
+/* tables */
+.tbl-wrap{margin:16px 0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+caption{text-align:left;font-weight:700;font-size:15px;padding-bottom:8px;color:var(--ink)}
+th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top;line-height:1.55}
+th{background:var(--surface2);font-weight:700}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td .delta{color:var(--loop-ink);font-weight:700}
+@media (max-width:640px){
+  table{font-size:13.5px}
+  th,td{padding:7px 7px}
+  td.num,th.num{white-space:normal}
+}
+
+/* figure */
+figure{margin:22px 0;border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--surface)}
+figure svg{width:100%;height:auto;display:block}
+figcaption{margin-top:14px;font-size:14px;color:var(--ink2);line-height:1.65}
+figcaption b{color:var(--ink)}
+.fig-title{font-family:"Noto Serif SC",serif;font-weight:700;font-size:16.5px;margin-bottom:12px}
+
+/* lists */
+ul.tight,ol.tight{margin:8px 0;padding-left:24px}
+ul.tight li,ol.tight li{margin:5px 0}
+.checklist{list-style:none;padding:0;margin:12px 0}
+.checklist li{padding:10px 14px;border:1px solid var(--line);border-radius:10px;margin:8px 0;background:var(--surface);font-size:15px}
+.checklist li b{margin-right:6px}
+
+/* two-col cards */
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0}
+@media (max-width:640px){ .duo{grid-template-columns:1fr} }
+.card{border:1px solid var(--line);border-radius:12px;padding:16px 18px;background:var(--surface)}
+.card .ct{font-weight:700;font-size:15.5px;margin-bottom:4px}
+.card p{margin:4px 0;font-size:15px}
+.card.loopcard{border-top:4px solid var(--loop)}
+.card.postcard{border-top:4px solid var(--post)}
+
+/* steps */
+.steps{counter-reset:st;margin:14px 0;padding:0;list-style:none}
+.steps li{counter-increment:st;position:relative;padding:12px 16px 12px 58px;border:1px solid var(--line);border-radius:12px;margin:10px 0;background:var(--surface)}
+.steps li::before{content:counter(st);position:absolute;left:14px;top:12px;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:15px}
+.steps li b{display:block;margin-bottom:2px}
+.steps li p{margin:2px 0;font-size:15px}
+
+footer{margin-top:48px;border-top:1px solid var(--line);padding-top:18px}
+.src-list{margin:10px 0;padding-left:24px}
+.src-list li{margin:7px 0;font-size:15px;line-height:1.65;overflow-wrap:anywhere}
+.src-list a{overflow-wrap:anywhere}
+h3{overflow-wrap:anywhere}
+.formula{font-family:"IBM Plex Mono",monospace;background:var(--surface2);border-radius:8px;padding:10px 14px;display:block;margin:12px 0;font-size:15px;overflow-wrap:anywhere}
+.kv-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}
+@media (max-width:640px){ .kv-stats{grid-template-columns:1fr} }
+.stat{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--surface);text-align:center}
+.stat .n{font-family:"Noto Serif SC",serif;font-size:27px;font-weight:900}
+.stat .n.loopn{color:var(--loop-ink)}
+.stat .l{font-size:13px;color:var(--muted);margin-top:2px;line-height:1.5}
+
+/* ===== Beamsters animation replica ===== */
+.anim-wrap{margin:22px 0;border:1px solid var(--line2);border-radius:14px;overflow:hidden;background:var(--surface)}
+.anim-head{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;justify-content:space-between;padding:14px 18px 10px;border-bottom:1px solid var(--line)}
+.anim-head .ah-t{font-family:"Noto Serif SC",serif;font-weight:900;font-size:19px}
+.anim-head .ah-s{font-size:12.5px;color:var(--muted);font-family:"IBM Plex Mono",monospace;letter-spacing:.08em}
+.anim-cols{display:grid;grid-template-columns:1fr 1fr;gap:0}
+@media (max-width:640px){ .anim-cols{grid-template-columns:1fr} }
+.anim-col{padding:14px 16px 16px}
+.anim-col + .anim-col{border-left:1px solid var(--line)}
+@media (max-width:640px){ .anim-col + .anim-col{border-left:none;border-top:1px solid var(--line)} }
+.anim-col .ac-t{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.anim-col .ac-name{font-weight:700;font-size:15px}
+.anim-col.std .ac-name{color:#175cd3}
+.anim-col.loop .ac-name{color:var(--loop-ink)}
+@media (prefers-color-scheme: dark){ .anim-col.std .ac-name{color:#84adff} }
+.anim-count{font-family:"IBM Plex Mono",monospace;font-size:14px;font-weight:600}
+.anim-count small{color:var(--muted);font-weight:400}
+.seg{position:relative;border:1.5px solid var(--line2);border-radius:9px;padding:8px 12px;margin:7px 0;font-size:13.5px;line-height:1.45;background:var(--bg);color:var(--muted);transition:background .25s,border-color .25s,color .25s}
+.seg b{color:inherit}
+.seg .seg-sub{display:block;font-size:12px;opacity:.85}
+.seg.done{color:var(--ink2)}
+.anim-col.std .seg.done{border-color:#175cd3;background:#eaf1fe}
+.anim-col.loop .seg.done{border-color:var(--loop);background:var(--loop-bg)}
+@media (prefers-color-scheme: dark){ .anim-col.std .seg.done{background:#16283f} }
+.seg.now{color:var(--ink);font-weight:700;box-shadow:0 0 0 2px var(--line2) inset}
+.anim-col.std .seg.now{border-color:#175cd3;background:#dbe9fd}
+.anim-col.loop .seg.now{border-color:var(--loop);background:var(--loop-bg)}
+@media (prefers-color-scheme: dark){ .anim-col.std .seg.now{background:#1d3556} }
+.seg.gate{border-style:dashed;text-align:center;font-size:13px}
+.seg.loopback{text-align:center;border-style:dotted;font-size:13px}
+.seg.loopback.now{color:var(--loop-ink)}
+.anim-scenes{background:#14161a;color:#e9ebee;padding:18px}
+@media (prefers-color-scheme: light){ .anim-scenes{background:#191d22} }
+.anim-scenes .sc-k{font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.14em;color:#fb923c}
+.anim-scenes .sc-h{font-family:"Noto Serif SC",serif;font-size:20px;font-weight:900;margin:4px 0 10px;color:#fff}
+.anim-scenes .sc-f{font-size:13px;color:#aeb6c0;margin-top:10px}
+.anim-scenes svg{width:100%;height:auto;display:block}
+.scene{display:none}
+.scene.on{display:block}
+.anim-ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;border-top:1px solid var(--line);background:var(--surface)}
+.anim-ctrl button{border:1px solid var(--line2);background:var(--bg);color:var(--ink);border-radius:9px;padding:7px 14px;font-size:14px;font-weight:600;cursor:pointer;min-height:40px}
+.anim-ctrl button:hover{border-color:var(--ink2)}
+.anim-ctrl input[type=range]{flex:1 1 140px;min-width:120px;accent-color:var(--loop);min-height:40px}
+.scene-tabs{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 12px;background:var(--surface)}
+.scene-tabs button{border:1px solid var(--line2);background:var(--bg);color:var(--ink2);border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer;min-height:36px}
+.scene-tabs button.on{border-color:var(--loop);color:var(--loop-ink);background:var(--loop-bg);font-weight:700}
+
+</style>
+</head>
+<body>
+<main class="wrap">
+
+<!-- ============ HERO ============ -->
+<header class="hero">
+  <span class="hero-tag">核验专文 · 逐条带权威引用</span>
+  <h1>GLM-5.4 核验：Loop 改造的来龙去脉</h1>
+  <p class="lede">一个最容易读错的问题：GLM-5.4 是不是在 GLM-5.3 的基础上、再用 Loop Transformer 训了一遍？答案是否定的——它绕回更早的 GLM-5 预训练基座做架构改造，与 5.3 是同基座分出的两条支线。本页把血统、改造方法、三项工程细节、唯一的受控证据和全部未披露事项，逐条钉在官方原文上。</p>
+
+  <div class="verdict">
+    <div class="v-title">一句话结论</div>
+    <p>GLM-5.4 <strong>不是</strong>在 GLM-5.3 成品之上再训一遍，而是回到 <strong>GLM-5 预训练基座（744B-A40B、78 层）</strong>，通过<strong class="loop">继续训练（continued training）</strong>把其中 <strong class="loop">28 层改造成权重共享、执行两遍</strong>的 Loop Transformer。它与 GLM-5.3 是同基座分出的两条支线：5.3 的全部增益来自后训练，5.4 的增益来自架构改造 + 继续训练。</p>
+    <p>厂商宣称其智能水平相当于 2T–3T 参数模型，但<strong>旗舰本身没有任何公开基准表</strong>，唯一受控证据是同架构 30B 模型的等参数消融。</p>
+  </div>
+
+  <div class="meta-row">
+    <span>主要一手来源：<b>Z.ai 官方技术博客《Toward Generalized Coding with Our First Loop Transformer》</b>（z.ai/blog/glm-5.4，2026-11-23）</span>
+    <span>基座规格：<b>GLM-5 技术报告</b>（arXiv:2602.15763）</span>
+  </div>
+
+  <div class="callout plainbox">
+    <div class="c-t">本页的引用分级（先说清口径）</div>
+    <p><span class="badge b-first">一手权威</span> Z.ai 官方技术博客 / 官方开发者文档 / 官方 Hugging Face 模型卡 / GLM-5 技术报告。&nbsp;<span class="badge b-acad">学术权威</span> 同行评审论文。&nbsp;<span class="badge b-second">二手</span> 主流科技媒体与规格站转述——仅用于转录官方博客图片中的消融数字等一手页面不易提取的内容，逐处标注。&nbsp;<span class="badge b-vendor">厂商自报</span> 效果数字为厂商自家实验、无独立复现时，明确标出。&nbsp;<span class="badge b-calc">本文推算</span> 由官方数字推导、非官方原话时，明确标出。</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="目录">
+  <div class="t">目录</div>
+  <ol>
+    <li><a href="#s1">血统：三条官方原文钉死的事实</a></li>
+    <li><a href="#s2">起点基座：GLM-5 本体是什么规格</a></li>
+    <li><a href="#s3">改造方法：继续训练具体指什么</a></li>
+    <li><a href="#s4">循环规格：28 层 × 2 遍</a></li>
+    <li><a href="#s4b">动态图示：单个 token 的双轨迹（中文复刻）</a></li>
+    <li><a href="#s5">三项架构改造（750B 规模）</a></li>
+    <li><a href="#s6">证据：验证阶梯与 30B 消融</a></li>
+    <li><a href="#s7">推理效率（厂商服务口径）</a></li>
+    <li><a href="#s8">产品形态：Generalized Coding 与视觉</a></li>
+    <li><a href="#s9">可用性与计费</a></li>
+    <li><a href="#s10">厂商自曝的短板与下一步</a></li>
+    <li><a href="#s11">宣称 vs 证据：逐条核验表</a></li>
+    <li><a href="#s12">未披露事项单列</a></li>
+    <li><a href="#s13">来源清单</a></li>
+  </ol>
+</nav>
+
+<!-- ============ 1 血统 ============ -->
+<section class="sec" id="s1">
+  <div class="sec-kicker">SECTION 01 · LINEAGE</div>
+  <h2>血统：三条官方原文钉死的事实</h2>
+  <p>版本号相邻，不等于血统上下代。GLM-5.4 与 GLM-5.3 的关系，官方原文分三处交代，合起来才能读对。</p>
+
+  <figure>
+    <div class="fig-title">图 1 · GLM-5 家族血统图：一个基座，两条支线</div>
+    <svg viewBox="0 0 760 330" role="img" aria-label="血统图：GLM-5 基座向下分出后训练线 GLM-5.1 到 5.3 与架构线 GLM-5.4 两条支线">
+      <defs>
+        <marker id="ar1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker>
+        <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--loop)"/></marker>
+        <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--post)"/></marker>
+      </defs>
+      <rect x="230" y="14" width="300" height="62" rx="10" fill="var(--surface2)" stroke="var(--line2)" stroke-width="1.5"/>
+      <text x="380" y="40" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink)">GLM-5 预训练基座</text>
+      <text x="380" y="62" text-anchor="middle" font-size="12.5" fill="var(--muted)">744B-A40B · 78 层 · 28.5T tokens</text>
+      <path d="M330,76 C300,110 250,118 205,132" fill="none" stroke="var(--post)" stroke-width="2.5" marker-end="url(#ar3)"/>
+      <path d="M430,76 C460,110 510,118 555,132" fill="none" stroke="var(--loop)" stroke-width="2.5" marker-end="url(#ar2)"/>
+      <text x="215" y="112" font-size="12.5" font-weight="700" fill="var(--post-ink)">支线 A · 后训练线</text>
+      <text x="470" y="112" font-size="12.5" font-weight="700" fill="var(--loop-ink)">支线 B · 架构线</text>
+      <rect x="60" y="136" width="290" height="118" rx="10" fill="var(--post-bg)" stroke="var(--post)" stroke-width="1.5"/>
+      <text x="80" y="166" font-size="15.5" font-weight="700" fill="var(--ink)">GLM-5.1 → 5.2 → 5.3</text>
+      <text x="80" y="192" font-size="13" fill="var(--ink2)">同一个基座，不动架构</text>
+      <text x="80" y="214" font-size="13" fill="var(--ink2)">每一步增益全部来自后训练</text>
+      <text x="80" y="236" font-size="13" fill="var(--ink2)">（SFT / RL）——官方原文</text>
+      <rect x="410" y="136" width="290" height="118" rx="10" fill="var(--loop-bg)" stroke="var(--loop)" stroke-width="1.5"/>
+      <text x="430" y="166" font-size="15.5" font-weight="700" fill="var(--ink)">GLM-5.4</text>
+      <text x="430" y="192" font-size="13" fill="var(--ink2)">回到基座本体，不经 5.3</text>
+      <text x="430" y="214" font-size="13" fill="var(--ink2)">继续训练改造成 Loop Transformer</text>
+      <text x="430" y="236" font-size="13" fill="var(--ink2)">28 层权重共享 × 2 遍——官方原文</text>
+      <rect x="130" y="278" width="500" height="38" rx="8" fill="var(--surface)" stroke="var(--line2)"/>
+      <text x="380" y="302" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ink)">版本号相邻 ≠ 血统上下代：5.4 不是 5.3 的下一代</text>
+    </svg>
+    <figcaption><b>一句话总结：</b>5.1 / 5.2 / 5.3 是同一基座上不断换后训练的迭代；5.4 是从基座另分出来的一条架构改造线。两条支线在官方原文里各有出处，见下文 1.1 与 1.2。</figcaption>
+  </figure>
+
+  <h3>1.1 GLM-5.4 的起点是 GLM-5 基座，不是 GLM-5.3 <span class="badge b-first">一手权威</span></h3>
+  <p>Z.ai 官方技术博客《Toward Generalized Coding with Our First Loop Transformer》（z.ai/blog/glm-5.4，2026-11-23）原话分两句，一句定循环对象，一句定改造方式：</p>
+  <blockquote class="loopq">
+    <p class="en">"GLM-5.4 loops 28 layers of the GLM-5 base model for two iterations."</p>
+    <p>译：GLM-5.4 把 <b>GLM-5 基座模型</b>的 28 层循环执行两遍。注意主语是 GLM-5 base model，不是 GLM-5.3。</p>
+    <p class="src">出处：Z.ai 官方技术博客 z.ai/blog/glm-5.4</p>
+  </blockquote>
+  <blockquote class="loopq">
+    <p class="en">"Instead of pre-training from scratch, we adapted an already pre-trained base model into a Loop Transformer through continued training. This lets us raise the intelligence ceiling with a relatively small compute overhead."</p>
+    <p>译：不是从零预训练，而是把一个已经预训练好的基座，通过继续训练改造成 Loop Transformer；这样能以相对小的算力开销抬高智能上限。</p>
+    <p class="src">出处：Z.ai 官方技术博客 z.ai/blog/glm-5.4，"From Pre-Trained Base to Loop Transformer" 一节</p>
+  </blockquote>
+  <p>为什么不从零训？官方同节给了理由——从零训的 looped 模型，在同等预训练算力下仍落后于非共享（普通）模型：</p>
+  <blockquote>
+    <p class="en">"looped models trained from scratch still lag behind unshared models under the same pre-training compute budget."</p>
+    <p class="src">出处：Z.ai 官方技术博客 z.ai/blog/glm-5.4（厂商经验陈述，无公开原始数据）</p>
+  </blockquote>
+
+  <h3>1.2 GLM-5.3 的增益全部来自后训练，与 5.4 不是上下代 <span class="badge b-first">一手权威</span></h3>
+  <p>Z.ai 官方 GLM-5.3 博客的标题句就把这条线的性质说死了：</p>
+  <blockquote class="postq">
+    <p class="en">"Scaling post-training is all we did for GLM-5.3."</p>
+    <p class="en">"It uses the same base model as GLM-5.2 — every gain comes from post-training."</p>
+    <p>译：GLM-5.3 用的还是与 GLM-5.2 相同的基座模型，每一分增益都来自后训练。官方 Hugging Face 模型卡 zai-org/GLM-5.3 同句复述。</p>
+    <p class="src">出处：Z.ai 官方博客 z.ai/blog/glm-5.3；官方模型卡 huggingface.co/zai-org/GLM-5.3</p>
+  </blockquote>
+
+  <h3>1.3 唯一把 5.4 与 5.3 并提的句子，是成本对比，不是血统</h3>
+  <p>官方博客里确实有一句同时出现 5.4 和 5.3，但它出自混合 KV Cache 一节，讲的是部署成本：</p>
+  <blockquote>
+    <p class="en">"At 1M context lengths, this keeps GLM-5.4's deployment cost increase over GLM-5.3 well under control."</p>
+    <p>译：在 1M 上下文长度下，这使 GLM-5.4 相对 GLM-5.3 的部署成本涨幅被控制得很好。</p>
+    <p class="src">出处：Z.ai 官方技术博客 z.ai/blog/glm-5.4，混合 KV Cache 一节</p>
+  </blockquote>
+  <div class="callout warnbox">
+    <div class="c-t">⚠ 最常见的误读点</div>
+    <p>这句话是<b>成本对比口径</b>，极易被误读成「5.4 基于 5.3」。按 1.1、1.2 的官方原文，血统关系是：5.3 = 基座 + 后训练，5.4 = 基座 + 架构改造，两者并行，不是接续。</p>
+  </div>
+</section>
+
+<!-- ============ 2 基座 ============ -->
+<section class="sec" id="s2">
+  <div class="sec-kicker">SECTION 02 · THE BASE MODEL</div>
+  <h2>起点基座：GLM-5 本体是什么规格</h2>
+  <p>要理解 5.4 改了什么，先要知道它回到的那个基座有多大。以下规格全部出自 GLM-5 技术报告与官方可执行配置。 <span class="badge b-first">一手权威</span></p>
+
+  <div class="kv-stats">
+    <div class="stat"><div class="n">744B / 40B</div><div class="l">总参数 / 激活参数（MoE，256 个 routed experts）；相比 GLM-4.5 的 355B / 32B 翻倍</div></div>
+    <div class="stat"><div class="n">28.5T</div><div class="l">预训练 tokens（GLM-4.5 为 23T）</div></div>
+    <div class="stat"><div class="n">78 层</div><div class="l">官方配置 num_hidden_layers = 78（3 层 dense + 75 层 MoE，MTP 层不计入）</div></div>
+  </div>
+
+  <div class="tbl-wrap">
+    <table>
+      <caption>表 1 · GLM-5 基座规格（技术报告 + 官方配置）</caption>
+      <thead><tr><th style="width:26%">项目</th><th style="width:38%">数值</th><th>出处</th></tr></thead>
+      <tbody>
+        <tr><td>规模</td><td>744B 总参数、40B 激活参数（MoE，256 个 routed experts）</td><td>GLM-5 技术报告，arXiv:2602.15763</td></tr>
+        <tr><td>与上一代对比</td><td>GLM-4.5 为 355B / 32B，GLM-5 翻倍</td><td>GLM-5 技术报告</td></tr>
+        <tr><td>训练量</td><td>预训练数据 28.5T tokens（GLM-4.5 为 23T）</td><td>GLM-5 技术报告</td></tr>
+        <tr><td>注意力</td><td>采用 DeepSeek Sparse Attention (DSA)，降低训练与推理成本、保持长上下文保真度</td><td>GLM-5 技术报告</td></tr>
+        <tr><td>RL 基础设施</td><td>异步 RL 基础设施 slime</td><td>GLM-5 技术报告</td></tr>
+        <tr><td>层数</td><td>78 层（3 层 dense + 75 层 MoE；另有 MTP 层，不计入 hidden layers）</td><td>Hugging Face Transformers 官方文档 GlmMoeDsaConfig 默认值（对应 zai-org/GLM-5）</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout warnbox">
+    <div class="c-t">口径出入，照实标明：78 层还是 80 层？</div>
+    <p>技术报告正文另有 “reduces its layer count to 80” 的表述，与官方可执行配置的 78 层不一致。本专文以<b>可执行配置的 78 层为准</b>，并在此标明这一出入——官方未见勘误（见第 13 节未披露事项第 6 条）。后续所有有效深度推算都建立在 78 层之上。</p>
+  </div>
+  <p class="small">来源：GLM-5 Team，《GLM-5: from Vibe Coding to Agentic Engineering》，arXiv:2602.15763，智谱 AI 与清华大学，2026-02 提交；层数另据 Hugging Face Transformers 官方文档 model_doc/glm_moe_dsa。</p>
+</section>
+
+<!-- ============ 3 改造方法 ============ -->
+<section class="sec" id="s3">
+  <div class="sec-kicker">SECTION 03 · CONTINUED TRAINING</div>
+  <h2>改造方法：「继续训练」具体指什么</h2>
+  <p>「用继续训练改造、而不是从零训」——用户直觉对的正是这一半。官方在 “From Pre-Trained Base to Loop Transformer” 一节给出了完整逻辑链：</p>
+
+  <ol class="steps">
+    <li><b>先分清两种网络：一次跑完 vs 同一组层跑多遍</b>
+      <p>标准 Transformer 每层每次前向只跑一次；Loop Transformer 让一组权重共享层跑多遍，逐遍精炼上一遍的隐状态——网络变深，但参数不增。</p>
+      <blockquote style="margin:10px 0 2px"><p class="en">"a group of weight-shared layers runs for multiple iterations, refining the hidden states from the previous pass."</p><p class="src">出处：Z.ai 官方技术博客 z.ai/blog/glm-5.4</p></blockquote>
+    </li>
+    <li><b>思想源头：2018 年 Universal Transformer 的权重共享深度</b>
+      <p>权重共享、同一组层反复执行的思想源头是 Dehghani et al. 的 Universal Transformer（ICLR 2019，arXiv:1807.03819）。<span class="badge b-acad">学术权威</span> 近年 recurrent depth / looped language model 工作已在小规模验证收益：Geiping et al.（NeurIPS 2025，arXiv:2502.05171）、Saunshi et al.（ICLR 2025，arXiv:2502.17416）。<span class="badge b-acad">学术背景</span></p>
+    </li>
+    <li><b>路线选择：从零训不行，改走「基座 + 继续训练」</b>
+      <p>从零训 looped 在同等预训练算力下落后于非共享模型（原文见 1.1）→ 改走「已预训练基座 + 继续训练」路线，用小开销抬上限。这不是推理时简单把层跑两遍就完事：权重必须重新学会「被用两次」，而且直接改会出问题（见第 6 节三项改造）。</p>
+    </li>
+    <li><b>研发节奏：过去三个月，深度与规模并行放大</b>
+      <blockquote style="margin:6px 0 2px"><p class="en">"Over the past three months, we have aggressively scaled both loop depth and model size in parallel."</p><p>译：过去三个月，我们并行地、激进地放大了 loop 深度和模型规模两个维度。</p><p class="src">出处：Z.ai 官方技术博客 z.ai/blog/glm-5.4</p></blockquote>
+    </li>
+  </ol>
+
+  <div class="callout badbox">
+    <div class="c-t">未披露（不得脑补）</div>
+    <p>继续训练用的<b>数据构成、token 量、阶段划分（是否含 SFT/RL、配比）、学习率等超参</b>，官方博客与发布页均未公布。另一个关键空白：<b>GLM-5.3 的后训练成果是否被 5.4 继承、继承多少，未说明</b>——从血统看 5.4 起点是基座，不能默认它包含 5.3 的全部后训练收益，这也是它暂时无法与 5.3 直接横比的原因之一。</p>
+  </div>
+</section>
+
+<!-- ============ 4 循环规格 ============ -->
+<section class="sec" id="s4">
+  <div class="sec-kicker">SECTION 04 · LOOP SPEC</div>
+  <h2>循环规格：28 层 × 2 遍，有效深度怎么算</h2>
+  <p>官方口径 <span class="badge b-first">一手权威</span>：改造在博客 “Architectural Modifications at 750B Scale” 一节交代——循环对象为 GLM-5 基座的 <b>28 层</b>，迭代 <b>2 次</b>；规模口径为 <b>750B scale</b>。</p>
+
+  <div class="kv-stats">
+    <div class="stat"><div class="n">78 层</div><div class="l">存储层数（基座实际拥有的权重层）</div></div>
+    <div class="stat"><div class="n loopn">28 层 × 2</div><div class="l">其中 28 层权重共享、执行两遍</div></div>
+    <div class="stat"><div class="n loopn">106 次</div><div class="l">每 token 的层执行总次数 = 78 + 28 <span class="badge b-calc">本文推算</span></div></div>
+  </div>
+  <p><span class="formula">有效执行次数 = 存储 78 层 + 循环层多执行的 28 次 = 106 次（本文推算，非官方原话）</span></p>
+  <p>结构形态是三段式：前段非循环层 + 中段 28 层循环块（×2）+ 后段非循环层。参数没有变多——多出来的 28 次执行，复用的是同一套权重。</p>
+
+  <figure>
+    <div class="fig-title">图 2 · 层栈结构：78 层存储，106 次执行</div>
+    <svg viewBox="0 0 760 400" role="img" aria-label="纵向层栈图：Embedding 之上是前段非循环层，中段 28 层循环块执行两遍，后段非循环层，最后是 LM Head；右侧标尺显示存储 78 层、执行 106 次">
+      <defs>
+        <marker id="arL" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--loop)"/></marker>
+      </defs>
+      <rect x="200" y="10" width="300" height="34" rx="8" fill="var(--surface2)" stroke="var(--line2)"/>
+      <text x="350" y="32" text-anchor="middle" font-size="13.5" fill="var(--ink)">LM Head（输出）</text>
+      <rect x="200" y="56" width="300" height="62" rx="8" fill="var(--surface)" stroke="var(--line2)" stroke-width="1.5"/>
+      <text x="350" y="82" text-anchor="middle" font-size="14.5" font-weight="700" fill="var(--ink)">后段非循环层</text>
+      <text x="350" y="103" text-anchor="middle" font-size="12.5" fill="var(--muted)">只跑 1 次</text>
+      <rect x="200" y="130" width="300" height="118" rx="10" fill="var(--loop-bg)" stroke="var(--loop)" stroke-width="2"/>
+      <text x="350" y="158" text-anchor="middle" font-size="15.5" font-weight="700" fill="var(--loop-ink)">中段循环块 · 28 层</text>
+      <text x="350" y="182" text-anchor="middle" font-size="13" fill="var(--ink2)">第 1 遍 → 第 2 遍（同一套权重）</text>
+      <text x="350" y="204" text-anchor="middle" font-size="13" fill="var(--ink2)">权重共享 · 参数不增</text>
+      <text x="350" y="226" text-anchor="middle" font-size="12.5" fill="var(--muted)">执行 56 次，存储只算 28 层</text>
+      <path d="M522,150 C566,168 566,212 524,230" fill="none" stroke="var(--loop)" stroke-width="2.5" marker-end="url(#arL)"/>
+      <text x="578" y="184" font-size="12.5" font-weight="700" fill="var(--loop-ink)">循环 ×2</text>
+      <text x="578" y="202" font-size="12" fill="var(--muted)">同一套权重</text>
+      <rect x="200" y="260" width="300" height="62" rx="8" fill="var(--surface)" stroke="var(--line2)" stroke-width="1.5"/>
+      <text x="350" y="286" text-anchor="middle" font-size="14.5" font-weight="700" fill="var(--ink)">前段非循环层</text>
+      <text x="350" y="307" text-anchor="middle" font-size="12.5" fill="var(--muted)">只跑 1 次</text>
+      <rect x="200" y="334" width="300" height="34" rx="8" fill="var(--surface2)" stroke="var(--line2)"/>
+      <text x="350" y="356" text-anchor="middle" font-size="13.5" fill="var(--ink)">Embedding（输入）</text>
+      <line x1="90" y1="56" x2="90" y2="322" stroke="var(--line2)" stroke-width="2"/>
+      <line x1="80" y1="56" x2="100" y2="56" stroke="var(--line2)" stroke-width="2"/>
+      <line x1="80" y1="322" x2="100" y2="322" stroke="var(--line2)" stroke-width="2"/>
+      <text x="62" y="182" font-size="12.5" fill="var(--muted)" transform="rotate(-90 62 189)" text-anchor="middle">存储 78 层</text>
+      <line x1="660" y1="56" x2="660" y2="322" stroke="var(--loop)" stroke-width="2" stroke-dasharray="5 4"/>
+      <text x="676" y="182" font-size="12.5" font-weight="700" fill="var(--loop-ink)" transform="rotate(-90 676 189)" text-anchor="middle">执行 106 次（推算）</text>
+    </svg>
+    <figcaption><b>一句话总结：</b>多花的不是参数，是时间——同一套 28 层权重被执行两遍。右侧 106 次为本文按官方 78 层与 28 层 × 2 推算，官方未直接给出该数字。层位说明：本图只画「中段」示意，<b>具体层位官方未公布</b>（见下方保留意见）。</figcaption>
+  </figure>
+
+  <div class="duo">
+    <div class="card">
+      <div class="ct">层位口径保留 <span class="badge b-second">二手 · 官方未确认</span></div>
+      <p>官方博客未公布这 28 层的具体层位。「第 27–54 层」（即前 26 层不循环、后 24 层不循环）只见于二手图解与媒体转述（如 The Decoder、VKTR 及社交平台流传的架构图），官方原文未确认。本页引用时按二手口径标注，不画成官方定论。</p>
+    </div>
+    <div class="card">
+      <div class="ct">参数口径保留</div>
+      <p>官方对 GLM-5.4 只给 “750B scale” 约数，未公布确切总参数 / 激活参数（基座为 744B-A40B）。发布前流传的「700B」说法源自无出处爆料，已被官方 750B 口径取代，本页不再引用。</p>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============ 5 动态图示（Beamsters 动画中文复刻） ============ -->
+<section class="sec" id="s4b">
+  <div class="sec-kicker">SECTION 05 · ANIMATED TRACE — 中文复刻</div>
+  <h2>动态图示：单个 token 的双轨迹</h2>
+  <p>X 用户 Beamsters（@Beamsters1）2026-11-23 发布了一段 18.7 秒动画，把 GLM-5.3 与 GLM-5.4 处理<b>同一个 token</b> 的过程并排画了出来：左边标准解码器一口气走完 78 步，右边循环解码器走 106 步，中段 28 层走两遍。本节按原动画逐帧复刻为可播放、可拖动、可步进的页面内动画，<b>图内文字全部译为中文</b>（专名、公式与层号保留原文记法）。 <span class="badge b-second">二手 · 第三方解读动画</span></p>
+  <blockquote>
+    <p class="en">"GLM 5.4 vs 5.3 loop transformer, side by side. GLM 5.4 uses layer 1-26 and 55-78 to stabilise the loops and demands 1.35x more compute rather than 2x. The model has a weakness on marathon thinking occasionally but the reasoning loop itself improved the model overall."</p>
+    <p>帖子正文译：GLM-5.4 与 5.3 的循环 Transformer 并排对比。GLM-5.4 用第 1–26 层与第 55–78 层来稳定循环，计算量只多 1.35 倍而不是 2 倍（注：1.35 倍系 106 ÷ 78 ≈ 1.36 的约数，<span class="badge b-calc">本文推算口径</span>）。模型偶有「马拉松思考」的弱点，但推理循环本身让模型整体变强了。</p>
+    <p class="src">出处：Beamsters（@Beamsters1）X 帖子，2026-11-23 10:45 UTC，帖内自注 “Source / Z.ai GLM-5.4”。原帖：<a href="https://x.com/Beamsters1/status/2124816549341278633" target="_blank" rel="noopener">x.com/Beamsters1/status/2124816549341278633</a></p>
+  </blockquote>
+
+  <div class="anim-wrap" id="beamAnim">
+    <div class="anim-head">
+      <span class="ah-t">78 层存储，106 步执行</span>
+      <span class="ah-s">单个 token 的执行轨迹 · SINGLE-TOKEN TRACE</span>
+    </div>
+
+    <div class="anim-cols">
+      <div class="anim-col std" aria-label="GLM-5.3 标准解码器轨迹">
+        <div class="ac-t"><span class="ac-name">GLM-5.3 · 标准解码器</span><span class="anim-count"><span id="cntStd">00</span><small> / 78 步</small></span></div>
+        <div class="seg" data-col="std" data-a="0" data-b="0">词嵌入<span class="seg-sub">embedding</span></div>
+        <div class="seg" data-col="std" data-a="1" data-b="26"><b>L01–26</b><span class="seg-sub">每层只跑 1 次</span></div>
+        <div class="seg" data-col="std" data-a="27" data-b="54"><b>L27–54</b><span class="seg-sub">每层只跑 1 次</span></div>
+        <div class="seg" data-col="std" data-a="55" data-b="78"><b>L55–78</b><span class="seg-sub">每层只跑 1 次</span></div>
+        <div class="seg" data-col="std" data-a="78" data-b="78">最终 RMSNorm → <b>LM 输出头</b></div>
+      </div>
+      <div class="anim-col loop" aria-label="GLM-5.4 循环解码器轨迹">
+        <div class="ac-t"><span class="ac-name">GLM-5.4 · 循环解码器</span><span class="anim-count"><span id="cntLoop">00</span><small> / 106 步</small></span></div>
+        <div class="seg" data-col="loop" data-a="0" data-b="0">词嵌入<span class="seg-sub">embedding</span></div>
+        <div class="seg" data-col="loop" data-a="1" data-b="26"><b>前段 Prelude · L01–26</b><span class="seg-sub">只跑 1 次</span></div>
+        <div class="seg" data-col="loop" data-a="27" data-b="54"><b>L27–54 · 第 1 遍</b><span class="seg-sub">稀疏注意力（场景 1）</span></div>
+        <div class="seg gate" data-col="loop" data-a="54" data-b="58"><b>门 1</b> · 小幅写回后喂回循环（场景 2）</div>
+        <div class="seg loopback" data-col="loop" data-a="55" data-b="58">↺ 沿回环返回 L27–54 顶部 · L54 → L27</div>
+        <div class="seg" data-col="loop" data-a="55" data-b="82"><b>L27–54 · 第 2 遍</b><span class="seg-sub">同一套权重 · 稀疏 MLA（场景 3）</span></div>
+        <div class="seg gate" data-col="loop" data-a="82" data-b="86"><b>门 2</b> · 全量写回精炼结果</div>
+        <div class="seg" data-col="loop" data-a="83" data-b="106"><b>后段 Coda · L55–78</b><span class="seg-sub">只跑 1 次</span></div>
+        <div class="seg" data-col="loop" data-a="106" data-b="106">最终 RMSNorm → <b>LM 输出头</b></div>
+      </div>
+    </div>
+
+    <div class="anim-scenes" aria-live="off">
+      <div class="scene" data-scene="1">
+        <div class="sc-k">场景 1 / 4 · 第 1 遍 / 稀疏注意力</div>
+        <div class="sc-h">每 4 层共享一次索引检索</div>
+        <svg viewBox="0 0 720 170" role="img" aria-label="场景1：L27 索引器选出共享的 top-k 索引，L28、L29、L30 复用该索引">
+          <defs><marker id="ba1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#fb923c"/></marker></defs>
+          <rect x="20" y="55" width="130" height="56" rx="9" fill="#22262c" stroke="#fb923c" stroke-width="2"/>
+          <text x="85" y="80" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">L27</text>
+          <text x="85" y="100" text-anchor="middle" font-size="12" fill="#aeb6c0">索引器</text>
+          <path d="M150,83 L250,83" stroke="#fb923c" stroke-width="2.5" marker-end="url(#ba1)"/>
+          <text x="330" y="30" font-size="13" fill="#fdba74">共享的 top-k 索引</text>
+          <path d="M330,38 L330,58 M330,38 L480,38 L480,58 M330,38 L610,38 L610,58" stroke="#fb923c" stroke-width="1.6" fill="none"/>
+          <g font-size="14" font-weight="700" fill="#fff">
+            <rect x="265" y="58" width="130" height="46" rx="9" fill="#22262c" stroke="#3d444e"/><text x="330" y="86" text-anchor="middle">L28 · 复用索引</text>
+            <rect x="415" y="58" width="130" height="46" rx="9" fill="#22262c" stroke="#3d444e"/><text x="480" y="86" text-anchor="middle">L29 · 复用索引</text>
+            <rect x="565" y="58" width="130" height="46" rx="9" fill="#22262c" stroke="#3d444e"/><text x="630" y="86" text-anchor="middle">L30 · 复用索引</text>
+          </g>
+          <text x="360" y="140" text-anchor="middle" font-size="13.5" fill="#e9ebee">7 组 × 每组 4 层 = 28 层</text>
+        </svg>
+        <p class="sc-f">一组里只有第一层跑索引器选位置，其余层直接复用——省掉重复的索引检索。</p>
+      </div>
+
+      <div class="scene" data-scene="2">
+        <div class="sc-k">场景 2 / 4 · L54 → L27 · 门控写回</div>
+        <div class="sc-h">门 1 把状态喂回循环</div>
+        <svg viewBox="0 0 720 190" role="img" aria-label="场景2：x0 一路跳跃直达门1，另一路经 L27-54 循环块得到 h1 再入门 1，公式 x1 等于 x0 加 g1 乘 h1 减 x0，输出 x1">
+          <defs><marker id="ba2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#fb923c"/></marker></defs>
+          <rect x="20" y="70" width="80" height="48" rx="9" fill="#22262c" stroke="#3d444e"/>
+          <text x="60" y="100" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">x₀</text>
+          <path d="M100,78 C220,20 380,20 500,60" fill="none" stroke="#7dd3fc" stroke-width="2" marker-end="url(#ba2)"/>
+          <text x="290" y="18" text-anchor="middle" font-size="12.5" fill="#7dd3fc">跳跃连接（直达）</text>
+          <path d="M100,110 L196,110" stroke="#fb923c" stroke-width="2.5" marker-end="url(#ba2)"/>
+          <rect x="204" y="82" width="170" height="56" rx="9" fill="#2b1d12" stroke="#fb923c" stroke-width="2"/>
+          <text x="289" y="106" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">L27–54 循环块</text>
+          <text x="289" y="126" text-anchor="middle" font-size="12" fill="#aeb6c0">第 1 遍候选更新 h₁</text>
+          <path d="M374,110 L492,110" stroke="#fb923c" stroke-width="2.5" marker-end="url(#ba2)"/>
+          <rect x="500" y="66" width="100" height="88" rx="10" fill="#22262c" stroke="#fb923c" stroke-width="2"/>
+          <text x="550" y="102" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">门 1</text>
+          <text x="550" y="124" text-anchor="middle" font-size="12" fill="#aeb6c0">g₁ 按比例</text>
+          <path d="M600,110 L652,110" stroke="#fb923c" stroke-width="2.5" marker-end="url(#ba2)"/>
+          <text x="672" y="104" font-size="16" font-weight="700" fill="#fff">x₁</text>
+          <text x="672" y="124" font-size="11.5" fill="#aeb6c0">喂入第 2 遍</text>
+          <text x="360" y="176" text-anchor="middle" font-size="15" fill="#fdba74" font-family="IBM Plex Mono,monospace">x₁ = x₀ + g₁ · ( h₁ − x₀ )</text>
+        </svg>
+        <p class="sc-f">逐 token 门控：第 1 遍只做小幅更新——先保住数值尺度，再把状态送回 L27 顶部跑第 2 遍（对照第 6 节 6.1 门控渐进写回）。</p>
+      </div>
+
+      <div class="scene" data-scene="3">
+        <div class="sc-k">场景 3 / 4 · 第 2 遍 / 稀疏 MLA</div>
+        <div class="sc-h">两组 KV 库喂给同一个 softmax</div>
+        <svg viewBox="0 0 720 200" role="img" aria-label="场景3：第1遍的稀疏前缀 KV 与第2遍的局部窗口 KV 两路汇入同一个注意力 softmax，第2遍的 Q 从上方输入">
+          <defs><marker id="ba3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2dd4bf"/></marker></defs>
+          <text x="520" y="24" text-anchor="middle" font-size="13" fill="#e9ebee">第 2 遍的 Q ↓</text>
+          <rect x="20" y="40" width="240" height="62" rx="9" fill="#0f2a27" stroke="#2dd4bf" stroke-width="2"/>
+          <text x="140" y="66" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">稀疏前缀</text>
+          <text x="140" y="88" text-anchor="middle" font-size="12" fill="#aeb6c0">第 1 遍的 KV · top-k = 2,048</text>
+          <rect x="20" y="122" width="240" height="62" rx="9" fill="#2b1d12" stroke="#fb923c" stroke-width="2"/>
+          <text x="140" y="148" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">局部窗口</text>
+          <text x="140" y="170" text-anchor="middle" font-size="12" fill="#aeb6c0">第 2 遍的 KV · 128 个 token 的窗口</text>
+          <path d="M260,71 C360,71 380,92 448,98" fill="none" stroke="#2dd4bf" stroke-width="2.5" marker-end="url(#ba3)"/>
+          <path d="M260,153 C360,153 380,124 448,114" fill="none" stroke="#fb923c" stroke-width="2.5" marker-end="url(#ba3)"/>
+          <rect x="456" y="62" width="170" height="88" rx="10" fill="#22262c" stroke="#e9ebee" stroke-width="2"/>
+          <text x="541" y="100" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">注意力</text>
+          <text x="541" y="122" text-anchor="middle" font-size="12.5" fill="#aeb6c0">同一个 softmax</text>
+        </svg>
+        <p class="sc-f">第 2 遍复用第 1 遍的索引；长程上下文查稀疏前缀，自己刚算出的内容查局部窗口，两路在一次注意力里合并（对照第 6 节 6.2 混合 KV Cache）。</p>
+      </div>
+
+      <div class="scene" data-scene="4">
+        <div class="sc-k">场景 4 / 4 · 解码器深度</div>
+        <div class="sc-h">循环深度多加了 28 步</div>
+        <svg viewBox="0 0 720 190" role="img" aria-label="场景4：深度条形对比，5.3 为 26 加 28 加 24 等于 78；5.4 为 26 加 28 加 28 加 24 等于 106，多出的 28 高亮">
+          <text x="20" y="34" font-size="14" font-weight="700" fill="#fff">GLM-5.3</text>
+          <g font-size="13" font-weight="700">
+            <rect x="110" y="16" width="143" height="30" rx="5" fill="#3d5a80"/><text x="181" y="36" text-anchor="middle" fill="#fff">26</text>
+            <rect x="257" y="16" width="154" height="30" rx="5" fill="#3d5a80"/><text x="334" y="36" text-anchor="middle" fill="#fff">28</text>
+            <rect x="415" y="16" width="132" height="30" rx="5" fill="#3d5a80"/><text x="481" y="36" text-anchor="middle" fill="#fff">24</text>
+          </g>
+          <text x="560" y="36" font-size="15" font-weight="700" fill="#fff">= 78 步</text>
+          <text x="20" y="104" font-size="14" font-weight="700" fill="#fff">GLM-5.4</text>
+          <g font-size="13" font-weight="700">
+            <rect x="110" y="86" width="143" height="30" rx="5" fill="#7c4a21"/><text x="181" y="106" text-anchor="middle" fill="#fff">26</text>
+            <rect x="257" y="86" width="154" height="30" rx="5" fill="#7c4a21"/><text x="334" y="106" text-anchor="middle" fill="#fff">28 · 第 1 遍</text>
+            <rect x="415" y="86" width="154" height="30" rx="5" fill="#fb923c"/><text x="492" y="106" text-anchor="middle" fill="#1a1206">28 · 第 2 遍</text>
+            <rect x="573" y="86" width="132" height="30" rx="5" fill="#7c4a21"/><text x="639" y="106" text-anchor="middle" fill="#fff">24</text>
+          </g>
+          <text x="110" y="140" font-size="14" font-weight="700" fill="#fdba74">= 106 步：参数没多，深度多了 28 步</text>
+          <text x="110" y="166" font-size="12.5" fill="#aeb6c0">计算量 ≈ 106 ÷ 78 ≈ 1.35 倍，而不是把整个模型跑两遍的 2 倍。</text>
+        </svg>
+        <p class="sc-f">L27–54 复用同一套权重：多花的只有第 2 遍的计算，没有新增参数。</p>
+      </div>
+    </div>
+
+    <div class="anim-ctrl">
+      <button type="button" id="btnPlay" aria-label="播放或暂停动画">▶ 播放</button>
+      <button type="button" id="btnStepB" aria-label="后退一步">‹ 步退</button>
+      <button type="button" id="btnStepF" aria-label="前进一步">步进 ›</button>
+      <input type="range" id="rngProg" min="0" max="1000" value="0" aria-label="动画进度" />
+      <button type="button" id="btnReplay" aria-label="重新播放">↺ 重播</button>
+    </div>
+    <div class="scene-tabs" role="group" aria-label="跳转到场景">
+      <button type="button" data-jump="1">场景 1 · 稀疏注意力</button>
+      <button type="button" data-jump="2">场景 2 · 门 1 喂回循环</button>
+      <button type="button" data-jump="3">场景 3 · 稀疏 MLA</button>
+      <button type="button" data-jump="4">场景 4 · 解码器深度</button>
+    </div>
+  </div>
+
+  <div class="callout warnbox">
+    <div class="c-t">出处与口径：这是第三方解读动画的中文复刻，不是官方物料</div>
+    <p>原动画 © Beamsters（@Beamsters1），基于 Z.ai 官方博客制作，本页为中文复刻，未直接嵌入 X 的视频（其 CDN 链接会过期）。证据等级 <b>D 级 / 二手</b>。与官方口径的出入必须同框看：</p>
+    <ul class="tight">
+      <li><b>层位 L27–54 系动画口径</b>：动画把循环层位钉死为 L27–54、并称 L01–26 与 L55–78 用于「稳定循环」；层位划分官方博客未公布（见第 13 节未披露事项第 2 条），「稳定」是作者概括——官方只说门控解决激活范数爆炸。</li>
+      <li><b>场景 1 的「每 4 层共享一次索引检索、7 组 × 4 = 28」属作者推演</b>：官方 GLM-5.4 博客只说第二遍复用第一遍索引；「每 4 层共享 indexer」对应的是 GLM-5.2 的 IndexShare 设计（官方 GLM-5.2 材料），动画将其套入循环块作图。</li>
+      <li><b>场景 3 的数字一有一无</b>：top-k = 2,048 与 GLM-5 官方配置 index_topk = 2048 一致；但「128 个 token 的局部窗口」官方 GLM-5.4 博客未给出（只说 local sliding window），属<b>动画作者口径</b>。</li>
+      <li><b>与官方一致的部分</b>：78 层存储、106 步执行、门公式 x₁ = x₀ + g₁(h₁ − x₀) 与官方「逐 token 门按比例写回」的描述一致，第二遍复用第一遍索引与混合 KV 的画法与官方三项改造（第 6 节）对应。</li>
+    </ul>
+  </div>
+  <p><b>一句话总结：</b>这段动画把第 4 节的静态层栈变成了时间轴——同一个 token 在 5.3 里走 78 步直达输出，在 5.4 里走到第 54 步被门 1 拦下、送回 L27 再走一遍，最终 106 步出头；多出的 28 步就是「循环」二字的全部含义。</p>
+</section>
+
+<!-- ============ 5 三项改造 ============ -->
+<section class="sec" id="s5">
+  <div class="sec-kicker">SECTION 06 · THREE MODIFICATIONS AT 750B SCALE</div>
+  <h2>三项架构改造：把现成模型改成能循环，没那么简单</h2>
+  <p>直接把中段层跑两遍会出问题，官方逐项写了问题与解法。以下三项均为官方原文 <span class="badge b-first">一手权威</span>，其中效果数字为 <span class="badge b-vendor">厂商自报实验</span>。</p>
+
+  <h3>6.1 门控渐进写回（Gated Progressive Updates）</h3>
+  <p><b>问题</b>——把现成模型的中段层改成多遍循环时，直接覆盖隐状态会让激活范数在迭代间爆炸：</p>
+  <blockquote class="loopq">
+    <p class="en">"When converting middle layers of an existing model into a multi-pass loop, directly overwriting hidden states causes activation norms to blow up across iterations. Downstream layers then receive representations outside their expected scale and distribution."</p>
+    <p>译：直接覆盖隐状态会使激活范数在迭代间爆炸，下游层随即收到超出其预期尺度和分布的表示。</p>
+    <p class="src">出处：Z.ai 官方技术博客 z.ai/blog/glm-5.4</p>
+  </blockquote>
+  <p><b>解法</b>——为每一轮迭代加独立的逐 token 门（gate），按比例把候选更新写回残差流，而不是整份覆盖。示意公式：</p>
+  <span class="formula">x<sub>t+1</sub> = x<sub>t</sub> + b<sub>t</sub> · ( h<sub>t+1</sub> − x<sub>t</sub> )　（示意式：b<sub>t</sub> 为第 t 遍的逐 token 门）</span>
+  <p><b>训练后涌现的分工</b>——门没有被手工设定，却在训练后自己分化出两遍的不同角色：</p>
+  <blockquote class="loopq">
+    <p class="en">"The first pass builds global context and writes conservatively with small gate values to keep scales stable. The second pass reuses this state to refine the output, opening the gates to write full updates."</p>
+    <p>译：第一遍构建全局上下文，门开得小、保守写回以保持尺度稳定；第二遍复用这一状态做精炼，门全开、写回完整更新。</p>
+    <p class="src">出处：Z.ai 官方技术博客 z.ai/blog/glm-5.4</p>
+  </blockquote>
+  <p><b>难度自适应</b>——门还按 token 难度动态调步长：难 token 上第一遍写得更积极，使复杂预测从迭代精炼中获益更多（官方原文）。</p>
+
+  <figure>
+    <div class="fig-title">图 3 · 门控渐进写回：两遍，两种开度</div>
+    <svg viewBox="0 0 760 240" role="img" aria-label="残差流示意图：输入 x0 经第一遍小门写回得到 x1，再经第二遍全开门写回得到 x2">
+      <defs>
+        <marker id="arG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker>
+      </defs>
+      <rect x="16" y="86" width="86" height="52" rx="10" fill="var(--surface2)" stroke="var(--line2)" stroke-width="1.5"/>
+      <text x="59" y="118" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink)">x₀</text>
+      <line x1="102" y1="112" x2="196" y2="112" stroke="var(--muted)" stroke-width="2.5" marker-end="url(#arG)"/>
+      <rect x="204" y="66" width="150" height="92" rx="10" fill="var(--surface)" stroke="var(--loop)" stroke-width="2"/>
+      <text x="279" y="94" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">第 1 遍 · 门 b₁ 小</text>
+      <text x="279" y="116" text-anchor="middle" font-size="12.5" fill="var(--ink2)">候选更新 h₁ 小比例写回</text>
+      <text x="279" y="136" text-anchor="middle" font-size="12.5" fill="var(--muted)">保守 · 建全局上下文 · 保尺度</text>
+      <rect x="382" y="86" width="86" height="52" rx="10" fill="var(--surface2)" stroke="var(--line2)" stroke-width="1.5"/>
+      <text x="425" y="118" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink)">x₁</text>
+      <line x1="468" y1="112" x2="196" y2="112" stroke="none"/>
+      <line x1="468" y1="112" x2="562" y2="112" stroke="var(--muted)" stroke-width="2.5" marker-end="url(#arG)"/>
+      <rect x="570" y="66" width="150" height="92" rx="10" fill="var(--loop-bg)" stroke="var(--loop)" stroke-width="2"/>
+      <text x="645" y="94" text-anchor="middle" font-size="14" font-weight="700" fill="var(--loop-ink)">第 2 遍 · 门 b₂ 大</text>
+      <text x="645" y="116" text-anchor="middle" font-size="12.5" fill="var(--ink2)">候选更新 h₂ 全量写回</text>
+      <text x="645" y="136" text-anchor="middle" font-size="12.5" fill="var(--muted)">全开 · 精炼输出</text>
+      <rect x="570" y="176" width="150" height="44" rx="10" fill="var(--surface2)" stroke="var(--line2)"/>
+      <text x="645" y="203" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">→ x₂ 输出</text>
+      <text x="279" y="196" text-anchor="middle" font-size="12.5" fill="var(--muted)">难 token 上 b₁ 会增大：第一遍就写得更积极</text>
+      <text x="59" y="170" text-anchor="middle" font-size="12.5" fill="var(--muted)">残差流主干 →</text>
+    </svg>
+    <figcaption><b>一句话总结：</b>门控解决的是「改循环先别把数值改炸」——第一遍小步保稳定，第二遍大步做精炼，分工是训练后涌现的，不是手工设定的。</figcaption>
+  </figure>
+
+  <div class="callout warnbox">
+    <div class="c-t">别读过头：这不是逐 token 变轮数</div>
+    <p>5.1 的门控是「每遍写回多少」的门控，<b>不是</b>「每个 token 自选循环次数」。官方在文末把「难 token 动态获得更多迭代次数」明确列为<b>未来探索方向</b>（见第 11 节），不得把 5.4 写成已实现逐 token 变轮数。</p>
+  </div>
+
+  <h3>6.2 混合 KV Cache（全局共享 + 独立滑动窗口）</h3>
+  <p><b>问题</b>——朴素做法每轮存一份完整 KV，内存随轮数翻倍：</p>
+  <blockquote class="loopq">
+    <p class="en">"A naive implementation keeps a full KV cache for every loop iteration, multiplying memory usage with the loop count."</p>
+    <p class="src">出处：Z.ai 官方技术博客 z.ai/blog/glm-5.4</p>
+  </blockquote>
+  <p><b>解法</b>——在跨循环 KV 共享之上，为新一遍补一个局部滑动窗口：第二遍复用第一遍选出的稀疏 KV，同时把自己新生成的 KV 只留在滑动窗口内；两路 KV 可在相同位置重叠，模型能同时注意到第一遍的上下文表示与第二遍更新后的局部表示。</p>
+  <blockquote class="loopq">
+    <p class="en">"an extra loop only costs one sliding window of KV cache rather than a full context cache"</p>
+    <p>译：多循环一遍，只多付一份滑动窗口 KV 的成本，而不是一份完整的上下文缓存。由此得出 1M 上下文下相对 GLM-5.3 的部署成本涨幅可控（成本口径提醒见 1.3）。</p>
+    <p class="src">出处：Z.ai 官方技术博客 z.ai/blog/glm-5.4</p>
+  </blockquote>
+
+  <figure>
+    <div class="fig-title">图 4 · 混合 KV Cache：多一轮 ≠ 多一份全量缓存</div>
+    <svg viewBox="0 0 760 250" role="img" aria-label="KV 缓存对比图：朴素做法第二遍再存一份完整 KV；GLM-5.4 第二遍复用第一遍稀疏 KV，只新增一份滑动窗口 KV">
+      <text x="16" y="30" font-size="14" font-weight="700" fill="var(--muted)">朴素做法（对照）</text>
+      <rect x="16" y="42" width="330" height="34" rx="7" fill="var(--surface2)" stroke="var(--line2)"/>
+      <text x="181" y="64" text-anchor="middle" font-size="13" fill="var(--ink2)">第 1 遍完整 KV</text>
+      <rect x="362" y="42" width="330" height="34" rx="7" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="6 4"/>
+      <text x="527" y="64" text-anchor="middle" font-size="13" fill="var(--muted)">第 2 遍又一份完整 KV ✕</text>
+      <text x="16" y="122" font-size="14" font-weight="700" fill="var(--loop-ink)">GLM-5.4 混合做法</text>
+      <rect x="16" y="134" width="330" height="34" rx="7" fill="var(--post-bg)" stroke="var(--post)" stroke-width="1.5"/>
+      <text x="181" y="156" text-anchor="middle" font-size="13" fill="var(--ink)">第 1 遍稀疏 KV（被第 2 遍复用）</text>
+      <rect x="362" y="134" width="130" height="34" rx="7" fill="var(--loop-bg)" stroke="var(--loop)" stroke-width="1.5"/>
+      <text x="427" y="156" text-anchor="middle" font-size="13" fill="var(--ink)">滑动窗口 KV</text>
+      <text x="506" y="156" font-size="13" fill="var(--ink2)">← 第 2 遍仅新增这一份</text>
+      <rect x="16" y="192" width="676" height="42" rx="8" fill="var(--surface)" stroke="var(--line2)"/>
+      <text x="354" y="218" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ink)">多一轮的缓存成本：一份滑动窗口，而不是一份全量上下文</text>
+    </svg>
+    <figcaption><b>一句话总结：</b>循环的代价本来会随轮数翻倍记在 KV 内存上；混合缓存把第二遍的增量压到一个局部窗口，这是 5.4 能在 1M 上下文下控制部署成本的关键一招。</figcaption>
+  </figure>
+
+  <h3>6.3 稀疏注意力索引复用（Sparse Attention Index Reuse）</h3>
+  <p>基座本身用稀疏注意力（DSA），每遍本来都要先跑 indexer 选位置。5.4 让第二遍直接沿用第一遍的索引：</p>
+  <blockquote class="loopq">
+    <p class="en">"GLM-5.4's base model uses sparse attention. The second loop directly reuses the attention indices generated by the first loop's indexer, adding zero indexing overhead. Our experiments show this performs nearly identically to recomputing indices on every pass."</p>
+    <p>译：第二遍直接复用第一遍 indexer 生成的注意力索引，零额外索引开销；厂商实验称其表现与每遍重算索引几乎无差别。</p>
+    <p class="src">出处：Z.ai 官方技术博客 z.ai/blog/glm-5.4（「几乎无差别」为 <span class="badge b-vendor">厂商自报实验</span>，无独立复现）</p>
+  </blockquote>
+</section>
+
+<!-- ============ 6 证据 ============ -->
+<section class="sec" id="s6">
+  <div class="sec-kicker">SECTION 07 · EVIDENCE</div>
+  <h2>证据：验证阶梯与 30B 等参数消融</h2>
+
+  <h3>7.1 验证阶梯：先在四档规模验证，才押注旗舰 <span class="badge b-first">一手权威</span></h3>
+  <blockquote>
+    <p class="en">"we validated the Loop architecture progressively across 1B, 4B, 30B, and 750B base models."</p>
+    <p>译：我们在 1B、4B、30B、750B 四档基座上逐步验证了 Loop 架构。对应章节名为 “Scaling Correctness &amp; Controlled Iso-Parameter Ablations”——厂商把循环当作必须通过规模正确性检验的架构变更。</p>
+    <p class="src">出处：Z.ai 官方技术博客 z.ai/blog/glm-5.4</p>
+  </blockquote>
+  <div class="kv-stats">
+    <div class="stat"><div class="n">1B · 4B</div><div class="l">小规模先行验证</div></div>
+    <div class="stat"><div class="n loopn">30B</div><div class="l">受控等参数消融（本节主证据）</div></div>
+    <div class="stat"><div class="n">750B</div><div class="l">旗舰规模（即 GLM-5.4）</div></div>
+  </div>
+
+  <h3>7.2 30B 消融：唯一的受控定量证据</h3>
+  <p><b>实验条件</b>（官方原文）：与 750B 基座同架构的 30B 模型，等参数对照，循环版总训练算力多约 10%（“only ~10% more total training compute”）；评测在 200K 长上下文 SFT 之后、开启 thinking 模式下进行。</p>
+  <blockquote>
+    <p class="en">"On a 30B model with the exact same architecture as our 750B base, we ran a controlled iso-parameter comparison."</p>
+    <p class="src">出处：Z.ai 官方技术博客 z.ai/blog/glm-5.4</p>
+  </blockquote>
+
+  <div class="tbl-wrap">
+    <table>
+      <caption>表 2 · 30B 等参数消融：非循环 vs +Loop（官方博客图片数据，<span class="badge b-second">二手转录</span>）</caption>
+      <thead><tr><th>基准</th><th class="num">非循环</th><th class="num">+Loop</th><th class="num">增幅</th><th class="num">输出长度变化</th></tr></thead>
+      <tbody>
+        <tr><td>AIME25（数学）</td><td class="num">19.17</td><td class="num">30.42</td><td class="num"><span class="delta">+11.25</span></td><td class="num">−2.0%</td></tr>
+        <tr><td>GPQA-Diamond（科学推理）</td><td class="num">47.58</td><td class="num">56.26</td><td class="num"><span class="delta">+8.68</span></td><td class="num">−11.7%</td></tr>
+        <tr><td>AA-LCR（长上下文）</td><td class="num">40.33</td><td class="num">47.67</td><td class="num"><span class="delta">+7.34</span></td><td class="num">−9.7%</td></tr>
+        <tr><td>MMLU-Pro（知识）</td><td class="num">71.65</td><td class="num">75.05</td><td class="num"><span class="delta">+3.40</span></td><td class="num">−14.9%</td></tr>
+        <tr><td>IFBench（指令）</td><td class="num">50.20</td><td class="num">53.47</td><td class="num"><span class="delta">+3.27</span></td><td class="num">−13.0%</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="small">转录说明：官方博客以图片形式发布该表，上表数字为二手转录，经 MarkTechPost 与 LLMLearner 两家独立转录交叉一致。证据条件同框：30B 规模、非等算力（循环版 +10%）、厂商自测、无第三方复现。</p>
+
+  <figure>
+    <div class="fig-title">图 5 · 30B 消融五项增幅（百分点）</div>
+    <svg viewBox="0 0 760 300" role="img" aria-label="横向条形图：AIME25 增幅 11.25，GPQA-Diamond 8.68，AA-LCR 7.34，MMLU-Pro 3.40，IFBench 3.27">
+      <line x1="196" y1="16" x2="196" y2="262" stroke="var(--line2)" stroke-width="1.5"/>
+      <g font-size="13.5">
+        <text x="184" y="44" text-anchor="end" fill="var(--ink)">AIME25</text>
+        <rect x="196" y="28" width="450" height="24" rx="5" fill="var(--loop)"/>
+        <text x="656" y="45" font-weight="700" fill="var(--loop-ink)">+11.25</text>
+        <text x="184" y="92" text-anchor="end" fill="var(--ink)">GPQA-Diamond</text>
+        <rect x="196" y="76" width="347" height="24" rx="5" fill="var(--loop)"/>
+        <text x="553" y="93" font-weight="700" fill="var(--loop-ink)">+8.68</text>
+        <text x="184" y="140" text-anchor="end" fill="var(--ink)">AA-LCR</text>
+        <rect x="196" y="124" width="294" height="24" rx="5" fill="var(--post)"/>
+        <text x="500" y="141" font-weight="700" fill="var(--post-ink)">+7.34</text>
+        <text x="184" y="188" text-anchor="end" fill="var(--ink)">MMLU-Pro</text>
+        <rect x="196" y="172" width="136" height="24" rx="5" fill="var(--muted)"/>
+        <text x="342" y="189" font-weight="700" fill="var(--ink2)">+3.40</text>
+        <text x="184" y="236" text-anchor="end" fill="var(--ink)">IFBench</text>
+        <rect x="196" y="220" width="131" height="24" rx="5" fill="var(--muted)"/>
+        <text x="337" y="237" font-weight="700" fill="var(--ink2)">+3.27</text>
+      </g>
+      <text x="196" y="288" font-size="12.5" fill="var(--muted)">横轴：分数增幅（百分点）。橙 = 数学 / 科学推理，青 = 长上下文，灰 = 知识 / 指令。</text>
+    </svg>
+    <figcaption><b>一句话总结：</b>涨幅最大的恰是长推理链任务（数学 +11.25、科学 +8.68、长上下文 +7.34），知识与指令类涨幅最小——与厂商「推理受益、知识不靠循环」的解读一致。数据源与证据边界见表 2 注。</figcaption>
+  </figure>
+
+  <p><b>厂商两点解读</b>（官方原文）：① 长推理链任务获益最大——数学、科学推理、长上下文居前；② 思考所花的 token 变少——GPQA、MMLU-Pro 等平均输出长度降 10–14%：</p>
+  <blockquote>
+    <p class="en">"part of the reasoning shifts from explicit output tokens into the implicit depth of the loop"</p>
+    <p>译：一部分推理从显式输出的 token，转移进了循环的隐式深度里。</p>
+    <p class="src">出处：Z.ai 官方技术博客 z.ai/blog/glm-5.4</p>
+  </blockquote>
+
+  <div class="callout badbox">
+    <div class="c-t">证据边界（必须同框看）</div>
+    <p>这是 <b>30B、非等算力（+10%）、厂商自测、无第三方复现</b>的一组消融。它证明的是「同参数下加循环有用」，<b>不证明</b>「750B 旗舰相当于 2T–3T 参数模型」。旗舰基准表官方至今未公布——宣称与证据之间的这道缺口，是本页第 12 节核验表的核心一条。</p>
+  </div>
+</section>
+
+<!-- ============ 7 效率 ============ -->
+<section class="sec" id="s7">
+  <div class="sec-kicker">SECTION 08 · SERVING SPEED</div>
+  <h2>推理效率：200 tok/s 是服务口径，不是模型固有速度</h2>
+  <blockquote>
+    <p class="en">"GLM-5.4 reaches up to 200 tokens/s during off-peak hours and maintains 70–80 tokens/s at peak load."</p>
+    <p>译：GLM-5.4 在闲时最高达 200 tokens/s，峰值负载下维持 70–80 tokens/s。</p>
+    <p class="src">出处：Z.ai 官方技术博客 z.ai/blog/glm-5.4</p>
+  </blockquote>
+  <p>实现手段：除第 6 节的 KV 与稀疏索引节省外，还有系统级融合核心 kernel，减少循环放大的中间读写开销——原文 “we fused core kernels at the systems level”。</p>
+  <div class="callout warnbox">
+    <div class="c-t">口径提醒 <span class="badge b-vendor">厂商托管服务口径</span></div>
+    <p>这是 Z.ai 自家托管服务的吞吐，非单卡 / 本地部署数字，与部署规模、并发、上下文长度强相关，不得当作模型固有速度引用。</p>
+  </div>
+</section>
+
+<!-- ============ 8 产品形态 ============ -->
+<section class="sec" id="s8">
+  <div class="sec-kicker">SECTION 09 · PRODUCT FORM</div>
+  <h2>产品形态：Generalized Coding 与视觉</h2>
+  <p>官方定位：GLM-5.4 是 “Generalized Coding” 的起点——以代码为基础解决更广任务。</p>
+  <blockquote>
+    <p class="en">"Driven by improvements in both coding and vision, GLM-5.4 generalizes well beyond traditional software development."</p>
+    <p>译：在代码与视觉两方面改进的驱动下，GLM-5.4 的泛化远远超出传统软件开发。</p>
+    <p class="src">出处：Z.ai 官方技术博客 z.ai/blog/glm-5.4</p>
+  </blockquote>
+  <p>官方演示四类（均为厂商自述演示）：</p>
+  <div class="duo">
+    <div class="card"><div class="ct">视频</div><p>用代码生成 / 剪辑视频，自述音乐视频 “Hello World”。</p></div>
+    <div class="card"><div class="ct">工程 CAD</div><p>FreeCAD 工程级 CAD 建模：六轴机械臂。</p></div>
+    <div class="card"><div class="ct">完整游戏</div><p>含角色移动 / 物理 / 地图 / 战斗 / 美术资产。</p></div>
+    <div class="card"><div class="ct">交互式 3D</div><p>纯数学几何 + 自定义 GLSL 的交互式 3D 观鸟。</p></div>
+  </div>
+  <div class="callout plainbox">
+    <div class="c-t">输入规格口径 <span class="badge b-second">开发者文档口径 · 二手核对</span></div>
+    <p>官方博客未给出结构化规格表。「文本 / 图像 / 视频 / 文件输入、文本输出、1M 上下文、最大输出 128K」见于 Z.ai 开发者文档的二手引述（VentureBeat 等）：与博客的 1M 上下文表述一致，但最大输出 128K 未在博客出现，引用时按此口径标注。</p>
+  </div>
+</section>
+
+<!-- ============ 9 可用性与计费 ============ -->
+<section class="sec" id="s9">
+  <div class="sec-kicker">SECTION 10 · AVAILABILITY &amp; QUOTA</div>
+  <h2>可用性与计费</h2>
+  <h3>入口 <span class="badge b-first">一手权威</span></h3>
+  <ul class="tight">
+    <li>已可用：<b>GLM Coding Plan、ZCode、Z.ai Chat</b>（官方博客 Getting Started）。</li>
+    <li>API：<b>“API (Coming Soon)”</b>——尚未上线。</li>
+    <li>开放权重：安全加固后负责任地开源，未给日期、未承诺许可证：</li>
+  </ul>
+  <blockquote>
+    <p class="en">"We plan to open-source the model weights responsibly after completing necessary safety hardening."</p>
+    <p class="src">出处：Z.ai 官方技术博客 z.ai/blog/glm-5.4</p>
+  </blockquote>
+  <h3>套餐额度系数 <span class="badge b-first">一手权威</span></h3>
+  <div class="tbl-wrap">
+    <table>
+      <caption>表 3 · GLM Coding Plan 额度系数（Z.ai 官方开发者文档 docs.z.ai/devpack/overview）</caption>
+      <thead><tr><th>模型</th><th class="num">输入系数</th><th class="num">缓存输入系数</th><th class="num">输出系数</th></tr></thead>
+      <tbody>
+        <tr><td><b>GLM-5.4</b></td><td class="num">4.6</td><td class="num">1.1</td><td class="num">16</td></tr>
+        <tr><td>GLM-5.3</td><td class="num">6.9</td><td class="num">1.7</td><td class="num">24</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul class="tight">
+    <li>同 token 量下，5.4 的额度消耗约为 5.3 的<b>三分之二</b>；官方口径「周配额套餐用户可用量为 5.3 的 1.5 倍」与此自洽。</li>
+    <li>闲时（off-peak）按标准系数的 <b>50%</b> 计费。</li>
+    <li>全部套餐（Lite / Pro / Max）均支持 GLM-5.4、GLM-5.3 与 GLM-5.3-Flash（同文档）。</li>
+  </ul>
+</section>
+
+<!-- ============ 10 短板与下一步 ============ -->
+<section class="sec" id="s10">
+  <div class="sec-kicker">SECTION 11 · LIMITATIONS &amp; NEXT STEPS</div>
+  <h2>厂商自曝的短板与下一步</h2>
+  <h3>短板：「马拉松思考」</h3>
+  <blockquote class="loopq">
+    <p class="en">"The model still has some limitations. Most notably, it tends to get caught in overly long 'marathon thinking' loops, though this prolonged reflection and self-correction does consistently improve accuracy beyond its parameter count."</p>
+    <p>译：模型仍有局限，最突出的是容易陷入过长的「马拉松思考」循环；不过厂商同时称，这种延长的反思与自我修正确实持续提升了超出其参数量的准确率。</p>
+    <p class="src">出处：Z.ai 官方技术博客 z.ai/blog/glm-5.4（后半句为厂商自述，无独立验证）</p>
+  </blockquote>
+  <h3>未决问题：自适应算力与循环收益曲线</h3>
+  <blockquote>
+    <p class="en">"several questions remain open. We are exploring how to achieve adaptive compute so harder tokens dynamically get more iterations, and how the returns of looping behave as both loop count and model size keep growing."</p>
+    <p>译：几个问题仍未解决：如何实现自适应算力、让更难的 token 动态获得更多迭代次数；以及当循环次数与模型规模继续增大时，循环的收益如何变化。</p>
+    <p class="src">出处：Z.ai 官方技术博客 z.ai/blog/glm-5.4——这也再次确认：逐 token 变轮数在 5.4 上尚未实现（对照 6.1 的保留意见）</p>
+  </blockquote>
+  <h3>路线：深度与规模，两条都要</h3>
+  <blockquote>
+    <p class="en">"We are not choosing between scaling depth and scaling model size; we are pursuing both."</p>
+    <p>译：我们不在放大深度与放大模型规模之间二选一，两条都做。下一代显著更大的模型将继承本次全部经验——原文 “It will be ready soon.”（厂商预告，无日期）。</p>
+    <p class="src">出处：Z.ai 官方技术博客 z.ai/blog/glm-5.4</p>
+  </blockquote>
+</section>
+
+<!-- ============ 11 核验表 ============ -->
+<section class="sec" id="s11">
+  <div class="sec-kicker">SECTION 12 · CLAIM-BY-CLAIM</div>
+  <h2>宣称 vs 证据：逐条核验表</h2>
+  <div class="tbl-wrap">
+    <table>
+      <caption>表 4 · 八条宣称的核验结论</caption>
+      <thead><tr><th style="width:24%">宣称</th><th style="width:18%">出处</th><th>核验结论</th></tr></thead>
+      <tbody>
+        <tr><td>首个 Loop Transformer 旗舰</td><td>官方博客</td><td>厂商定位语；同期 Thinking Machines Inkling 2 Mini（2026-11-20）同为 looped 产品，「首个」仅限其自家旗舰线口径。</td></tr>
+        <tr><td>智能相当于 2T–3T 参数模型</td><td>官方博客首句</td><td><b>无旗舰基准表支撑，属未证实宣称</b>；唯一受控证据为 30B 消融。</td></tr>
+        <tr><td>28 层 × 2、源自 GLM-5 基座、继续训练改造</td><td>官方博客</td><td>一手原文明确，本专文核心事实。</td></tr>
+        <tr><td>从零训 looped 同算力落后</td><td>官方博客</td><td>厂商经验陈述，与 Meta《How to Loop Your Transformer》（2026，预印本）的消融张力方向一致，无公开原始数据。</td></tr>
+        <tr><td>三项改造（门控 / 混合 KV / 索引复用）</td><td>官方博客</td><td>机制描述完整；效果数字（近乎无损、成本可控）为厂商自报实验。</td></tr>
+        <tr><td>200 tok/s 闲时、70–80 峰值</td><td>官方博客</td><td>厂商托管服务口径，非独立测速。</td></tr>
+        <tr><td>30B 五项全涨、输出变短</td><td>官方博客图片 + 二手转录</td><td>两家转录交叉一致；30B、+10% 算力、厂商自测。</td></tr>
+        <tr><td>与 5.3 是上下代迭代</td><td>常见误读</td><td><b>证伪</b>：5.3 同 5.2 基座纯后训练（官方原文），5.4 回 GLM-5 基座做架构改造，两条支线。</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ 12 未披露 ============ -->
+<section class="sec" id="s12">
+  <div class="sec-kicker">SECTION 13 · UNDISCLOSED</div>
+  <h2>未披露事项单列</h2>
+  <p>以下六项官方至今没有给出答案。本页把它们明写出来，而不是用推测填平：</p>
+  <ul class="checklist">
+    <li><b>1.</b>GLM-5.4 确切总参数 / 激活参数——只有 “750B scale” 约数。</li>
+    <li><b>2.</b>28 个循环层的具体层位——27–54 为二手口径，官方未确认。</li>
+    <li><b>3.</b>继续训练的数据、token 量、阶段与超参；GLM-5.3 后训练成果的继承情况。</li>
+    <li><b>4.</b>旗舰基准成绩——任何一项均未公布；独立第三方评测（Artificial Analysis、LMArena 等）尚无 GLM-5.4 成绩。</li>
+    <li><b>5.</b>API 上线时间与定价；开放权重的日期与许可证。</li>
+    <li><b>6.</b>GLM-5 技术报告「80 层」表述与官方配置 78 层的出入，官方未见勘误。</li>
+  </ul>
+</section>
+
+<!-- ============ 13 来源 ============ -->
+<section class="sec" id="s13">
+  <div class="sec-kicker">SECTION 14 · SOURCES</div>
+  <h2>来源清单（按权威性排序）</h2>
+  <h3>一手权威</h3>
+  <ol class="src-list">
+    <li>Z.ai, <i>Toward Generalized Coding with Our First Loop Transformer</i>（GLM-5.4 官方技术博客）, 2026-11-23. <a href="https://z.ai/blog/glm-5.4" target="_blank" rel="noopener">https://z.ai/blog/glm-5.4</a></li>
+    <li>Z.ai, <i>GLM-5.3: Frontier Coding with Emergent Cyber Capabilities</i>（官方博客）. <a href="https://z.ai/blog/glm-5.3" target="_blank" rel="noopener">https://z.ai/blog/glm-5.3</a></li>
+    <li>GLM-5 Team, <i>GLM-5: from Vibe Coding to Agentic Engineering</i>, arXiv:2602.15763. <a href="https://arxiv.org/abs/2602.15763" target="_blank" rel="noopener">https://arxiv.org/abs/2602.15763</a></li>
+    <li>Z.ai 官方发布页 GLM-5.4 / Releases（openlm.ai/glm-5.4，含 GLM-5.3 同基座声明）. <a href="https://openlm.ai/glm-5.4/" target="_blank" rel="noopener">https://openlm.ai/glm-5.4/</a></li>
+    <li>Z.AI Developer Document, <i>GLM Coding Plan Overview</i>（额度系数表）. <a href="https://docs.z.ai/devpack/overview" target="_blank" rel="noopener">https://docs.z.ai/devpack/overview</a></li>
+    <li>Hugging Face Transformers 官方文档, GlmMoeDsaConfig（num_hidden_layers=78）. <a href="https://huggingface.co/docs/transformers/en/model_doc/glm_moe_dsa" target="_blank" rel="noopener">https://huggingface.co/docs/transformers/en/model_doc/glm_moe_dsa</a></li>
+    <li>Z.ai 官方模型卡 zai-org/GLM-5.3（HF）. <a href="https://huggingface.co/zai-org/GLM-5.3" target="_blank" rel="noopener">https://huggingface.co/zai-org/GLM-5.3</a></li>
+  </ol>
+  <h3>学术权威（背景）</h3>
+  <ol class="src-list" start="8">
+    <li>Dehghani et al., <i>Universal Transformers</i>, ICLR 2019. arXiv:1807.03819</li>
+    <li>Geiping et al., <i>Scaling up Test-Time Compute with Latent Reasoning</i>, NeurIPS 2025. arXiv:2502.05171</li>
+    <li>Saunshi et al., <i>Reasoning with Latent Thoughts</i>, ICLR 2025. arXiv:2502.17416</li>
+  </ol>
+  <h3>二手（仅转录 / 交叉核对，页内逐处标注）</h3>
+  <ol class="src-list" start="11">
+    <li>MarkTechPost, <i>Z AI Releases GLM-5.4…</i>, 2026-11-23（消融表转录）。</li>
+    <li>LLMLearner, <i>GLM-5.4: Specs</i>（消融表与输出 token 绝对降幅转录）。</li>
+    <li>VentureBeat / The Decoder / VKTR 等发布报道（层位 27–54、开发者文档输入规格等口径来源）。</li>
+    <li>Beamsters（@Beamsters1），<i>GLM 5.4 vs 5.3 loop transformer, side by side</i>（X 帖子，附 18.7 秒并排轨迹动画，自注来源 Z.ai GLM-5.4），2026-11-23. <a href="https://x.com/Beamsters1/status/2124816549341278633" target="_blank" rel="noopener">https://x.com/Beamsters1/status/2124816549341278633</a>——第 5 节动态图示的原动画出处；第三方解读（D 级 / 二手），非 Z.ai 官方物料。</li>
+  </ol>
+</section>
+
+<footer>
+  <p class="small">本页为核验专文：每个关键数字都带出处与口径，厂商自报与独立证据分开标注，推算与二手口径逐处标明，未披露事项单列不填。官方原文引文以英文原句呈现、附中文译文；如与官方后续更新冲突，以官方最新文本为准。</p>
+</footer>
+
+</main>
+
+<script>
+(function(){
+  var wrap = document.getElementById('beamAnim');
+  if(!wrap) return;
+  var DUR = 16700; /* close to the original 18.7s, trimmed of its static head/tail */
+  var p = 0, playing = false, lastTs = null, raf = null;
+  var cntStd = document.getElementById('cntStd'), cntLoop = document.getElementById('cntLoop');
+  var rng = document.getElementById('rngProg'), btn = document.getElementById('btnPlay');
+  var segs = wrap.querySelectorAll('.seg');
+  var scenes = wrap.querySelectorAll('.scene');
+  var tabs = wrap.querySelectorAll('.scene-tabs button');
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function pad(n){ return (n<10?'0':'')+n; }
+  function sceneFor(r){
+    if(r<=54) return 1;
+    if(r<=60) return 2;
+    if(r<=82) return 3;
+    return 4;
+  }
+  function render(){
+    var rs = Math.round(p*106), ss = Math.round(p*78);
+    cntLoop.textContent = pad(rs); cntStd.textContent = pad(ss);
+    rng.value = Math.round(p*1000);
+    for(var i=0;i<segs.length;i++){
+      var el = segs[i], a=+el.getAttribute('data-a'), b=+el.getAttribute('data-b');
+      var cur = (el.getAttribute('data-col')==='loop') ? rs : ss;
+      el.classList.toggle('done', cur>=b && b>0 || (b===0 && cur>=0 && p>0));
+      el.classList.toggle('now', cur>=a && cur<=b);
+      if(b===0){ el.classList.toggle('done', p>0); el.classList.toggle('now', cur===0); }
+    }
+    var sc = sceneFor(rs);
+    for(var j=0;j<scenes.length;j++){ scenes[j].classList.toggle('on', +scenes[j].getAttribute('data-scene')===sc); }
+    for(var k=0;k<tabs.length;k++){ tabs[k].classList.toggle('on', +tabs[k].getAttribute('data-jump')===sc); }
+  }
+  function tick(ts){
+    if(!playing) return;
+    if(lastTs===null) lastTs = ts;
+    p += (ts-lastTs)/DUR; lastTs = ts;
+    if(p>=1){ p=1; pause(); }
+    render();
+    if(playing) raf = requestAnimationFrame(tick);
+  }
+  function play(){ if(p>=1) p=0; playing=true; lastTs=null; btn.textContent='❚❚ 暂停'; raf=requestAnimationFrame(tick); }
+  function pause(){ playing=false; btn.textContent='▶ 播放'; if(raf) cancelAnimationFrame(raf); }
+  btn.addEventListener('click', function(){ playing ? pause() : play(); });
+  document.getElementById('btnReplay').addEventListener('click', function(){ p=0; render(); play(); });
+  document.getElementById('btnStepF').addEventListener('click', function(){ pause(); p=Math.min(1, p + 4/106); render(); });
+  document.getElementById('btnStepB').addEventListener('click', function(){ pause(); p=Math.max(0, p - 4/106); render(); });
+  rng.addEventListener('input', function(){ pause(); p = rng.value/1000; render(); });
+  for(var k=0;k<tabs.length;k++){
+    tabs[k].addEventListener('click', function(){
+      pause();
+      var s = +this.getAttribute('data-jump');
+      p = (s===1?0 : s===2?55/106 : s===3?61/106 : 84/106);
+      render();
+    });
+  }
+  render();
+  if(!reduce){ play(); }
+})();
+</script>
+</body>
+</html>
