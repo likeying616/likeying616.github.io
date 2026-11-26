@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>图片与视频怎么放</title>
+  <meta name="description" content="给文章建一个同名文件夹，把图片和视频放进去，用相对路径引用即可。">
+  <meta name="date" content="2026-11-24">
+  <meta name="keywords" content="图片, 视频">
+  <link rel="stylesheet" href="../assets/article.css">
+</head>
+<body>
+  <nav class="bar"><a class="back" id="back" href="../">← 返回目录</a></nav>
+  <article>
+    <h1>图片与视频怎么放</h1>
+    <p>文章里用到图片或视频时，在同一个主题文件夹里建一个<strong>与文章同名</strong>的文件夹，把它们都放进去。这样每篇文章的素材都在一起，删文章时一并删掉即可。</p>
+
+    <figure>
+      <img src="图片与视频/同名文件夹.svg" alt="文章与同名文件夹的位置关系">
+      <figcaption>文章与它的素材文件夹</figcaption>
+    </figure>
+
+    <h2>在文章里引用</h2>
+    <p>写相对于文章文件的路径就行：</p>
+<pre>&lt;img src="图片与视频/截图.png" alt="图片说明"&gt;
+&lt;video src="图片与视频/演示.mp4" controls&gt;&lt;/video&gt;</pre>
+    <p>本页顶部那张示意图，就是这样放在 <code>图片与视频/</code> 文件夹里的。</p>
+
+    <h2>封面</h2>
+    <p>在这个文件夹里放一张名为 <code>cover.jpg</code> 的图（<code>.png</code>、<code>.webp</code> 也可以），它会自动成为这篇文章在列表里的封面。本篇就是这样做的。</p>
+
+    <h2>注意</h2>
+    <ul>
+      <li>GitHub 单个文件上限 100MB，视频太大建议先压缩，或改放网盘后贴链接。</li>
+      <li>整个站点建议控制在 1GB 以内。</li>
+    </ul>
+  </article>
+  <script>
+    if (history.length > 1 && document.referrer.startsWith(new URL('../', location.href).href)) {
+      document.getElementById('back').addEventListener('click', function (event) {
+        event.preventDefault();
+        history.back();
+      });
+    }
+  </script>
+</body>
+</html>

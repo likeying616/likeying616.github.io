@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!--
+    使用方法：把本文件复制到某个主题文件夹里，改个名字。
+    列表里显示的标题取自下面的 <title>，与文件名无关。
+  -->
+
+  <!-- ===== 目录页会读取下面几行，按需修改 ===== -->
+  <title>文章标题</title>
+  <meta name="description" content="一句话摘要，显示在文章列表里。">
+  <meta name="date" content="2026-11-26">
+  <meta name="keywords" content="标签一, 标签二">
+
+  <!-- 可选：封面图，显示在列表右侧。想用的话取消下面这一行的注释；
+       也可以不动这里，直接在与本文件同名的文件夹里放一张 cover.jpg（或 .png / .webp） -->
+  <!-- <meta name="cover" content="文章标题/cover.jpg"> -->
+  <!-- ===== 以上是目录页需要的信息 ===== -->
+
+  <link rel="stylesheet" href="../assets/article.css">
+</head>
+<body>
+  <nav class="bar"><a class="back" id="back" href="../">← 返回目录</a></nav>
+  <article>
+    <h1>文章标题</h1>
+    <p>在这里写正文。</p>
+
+    <h2>小标题</h2>
+    <p>图片和视频放在与本文件同名的文件夹里，用相对路径引用：</p>
+    <img src="文章标题/图片.png" alt="图片说明">
+  </article>
+
+  <script>
+    // 从目录点进来时“返回”回到上一页；直接打开本文件时回到站点首页
+    if (history.length > 1 && document.referrer.startsWith(new URL('../', location.href).href)) {
+      document.getElementById('back').addEventListener('click', (event) => {
+        event.preventDefault();
+        history.back();
+      });
+    }
+  </script>
+</body>
+</html>

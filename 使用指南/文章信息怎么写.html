@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>文章信息怎么写</title>
+  <meta name="description" content="标题、摘要、日期、标签、封面都写在 HTML 的 head 里，列表页会自动读取，与文件名无关。">
+  <meta name="date" content="2026-11-25">
+  <meta name="keywords" content="元信息, head">
+  <link rel="stylesheet" href="../assets/article.css">
+</head>
+<body>
+  <nav class="bar"><a class="back" id="back" href="../">← 返回目录</a></nav>
+  <article>
+    <h1>文章信息怎么写</h1>
+    <p>目录页列出文章时，不读文件名，而是打开每个 HTML 文件，读取 <code>&lt;head&gt;</code> 里的信息。所以文件名可以随意取，显示什么完全由文章自己决定。</p>
+
+    <table>
+      <thead>
+        <tr><th>列表里显示</th><th>写在 head 里</th><th>不写时</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>标题</td><td><code>&lt;title&gt;…&lt;/title&gt;</code></td><td>依次用正文里的 <code>&lt;h1&gt;</code>、文件名</td></tr>
+        <tr><td>摘要</td><td><code>&lt;meta name="description"&gt;</code></td><td>依次用 <code>og:description</code>、正文第一段</td></tr>
+        <tr><td>日期</td><td><code>&lt;meta name="date"&gt;</code></td><td>排在有日期的文章后面，按标题排序</td></tr>
+        <tr><td>标签</td><td><code>&lt;meta name="keywords"&gt;</code></td><td>不显示</td></tr>
+        <tr><td>封面</td><td><code>&lt;meta name="cover"&gt;</code></td><td>用同名文件夹里的 <code>cover.jpg</code>，没有则不显示</td></tr>
+      </tbody>
+    </table>
+
+    <h2>示例</h2>
+<pre>&lt;head&gt;
+  &lt;title&gt;文章标题&lt;/title&gt;
+  &lt;meta name="description" content="一句话摘要，显示在列表里。"&gt;
+  &lt;meta name="date" content="2026-11-25"&gt;
+  &lt;meta name="keywords" content="标签一, 标签二"&gt;
+&lt;/head&gt;</pre>
+
+    <h2>几点说明</h2>
+    <ul>
+      <li>日期格式为 <code>年-月-日</code>。文章按日期从新到旧排列，新文章记得写上日期。</li>
+      <li>标签用逗号或空格分隔，最多显示 5 个。</li>
+      <li>摘要建议控制在两行以内，超出的部分会被截断。</li>
+      <li>文件需要保存为 UTF-8 编码。</li>
+    </ul>
+  </article>
+  <script>
+    if (history.length > 1 && document.referrer.startsWith(new URL('../', location.href).href)) {
+      document.getElementById('back').addEventListener('click', function (event) {
+        event.preventDefault();
+        history.back();
+      });
+    }
+  </script>
+</body>
+</html>

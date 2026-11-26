@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>添加主题与文章</title>
+  <meta name="description" content="文件夹就是主题，HTML 文件就是文章。推送后刷新页面即可看到，不需要任何构建。">
+  <meta name="date" content="2026-11-26">
+  <meta name="keywords" content="入门">
+  <link rel="stylesheet" href="../assets/article.css">
+</head>
+<body>
+  <nav class="bar"><a class="back" id="back" href="../">← 返回目录</a></nav>
+  <article>
+    <h1>添加主题与文章</h1>
+    <p>整个站点只有两条规则：<strong>仓库根目录下的每个文件夹是一个主题，主题文件夹里的每个 HTML 文件是一篇文章。</strong>其余交给脚本自动完成。</p>
+
+    <h2>三步添加</h2>
+    <ol>
+      <li>进入一个主题文件夹（没有就新建一个）。</li>
+      <li>把 <code>.html</code> 文件放进去。在 GitHub 网页上操作的话，点 <code>Add file → Upload files</code>，把文件拖进去即可。</li>
+      <li>等部署完成（通常几十秒），刷新站点。</li>
+    </ol>
+
+    <h2>哪些不会被列出</h2>
+    <ul>
+      <li>以 <code>.</code> 或 <code>_</code> 开头的文件和文件夹，例如 <code>_草稿.html</code>。</li>
+      <li><code>assets</code> 文件夹，那里放的是站点自己的样式和脚本。</li>
+      <li>主题文件夹下的子文件夹，它们用来放图片、视频。</li>
+      <li>非 HTML 文件。</li>
+    </ul>
+
+    <h2>修改主题名称、简介和顺序</h2>
+    <p>默认情况下主题名就是文件夹名。想换成别的名字、加一句简介，或者调整排序，在主题文件夹里放一个 <code>_topic.json</code>：</p>
+<pre>{
+  "title": "自定义的主题名称",
+  "description": "显示在首页卡片上的一句简介",
+  "order": 1
+}</pre>
+    <p><code>order</code> 越小越靠前；不写的主题排在后面，按名称排序。</p>
+
+    <h2>写新文章</h2>
+    <p>复制仓库根目录的 <code>_template.html</code> 到主题文件夹，改个名字就是一篇新文章。文章里可以声明哪些信息，见<a href="文章信息怎么写.html">文章信息怎么写</a>。</p>
+  </article>
+  <script>
+    if (history.length > 1 && document.referrer.startsWith(new URL('../', location.href).href)) {
+      document.getElementById('back').addEventListener('click', function (event) {
+        event.preventDefault();
+        history.back();
+      });
+    }
+  </script>
+</body>
+</html>

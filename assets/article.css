@@ -1,0 +1,169 @@
+/* 文章排版 —— 给用 _template.html 写的文章使用（文章里通过 <link> 引入） */
+
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --ink: #1f2328;
+  --muted: #5f6772;
+  --line: #e3e6ea;
+  --accent: #3454d1;
+  --soft: #f5f6f8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f0f11;
+    --ink: #e8e8eb;
+    --muted: #a3a3ad;
+    --line: #2a2a30;
+    --accent: #93a8f8;
+    --soft: #17171a;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", "Noto Sans SC", "Source Han Sans SC", "Helvetica Neue", Arial, sans-serif;
+  font-size: 17px;
+  line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.bar {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 22px 24px 0;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--muted);
+  text-decoration: none;
+  transition: color 0.15s;
+}
+
+.back:hover {
+  color: var(--accent);
+}
+
+article {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 28px 24px 96px;
+}
+
+article h1 {
+  margin: 0.2em 0 1em;
+  font-size: 2.1em;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+article h2 {
+  margin: 2em 0 0.7em;
+  font-size: 1.5em;
+  line-height: 1.35;
+}
+
+article h3 {
+  margin: 1.6em 0 0.6em;
+  font-size: 1.2em;
+}
+
+article p,
+article ul,
+article ol {
+  margin: 0 0 1.1em;
+}
+
+article ul,
+article ol {
+  padding-left: 1.5em;
+}
+
+article li + li {
+  margin-top: 0.3em;
+}
+
+article a {
+  color: var(--accent);
+}
+
+article img,
+article video {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 1.4em auto;
+  border-radius: 10px;
+}
+
+article figcaption {
+  margin: -0.6em 0 1.6em;
+  text-align: center;
+  font-size: 0.85em;
+  color: var(--muted);
+}
+
+article pre {
+  margin: 1.2em 0;
+  padding: 14px 16px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--soft);
+  font-size: 0.88em;
+  line-height: 1.65;
+}
+
+article code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
+}
+
+article :not(pre) > code {
+  padding: 0.15em 0.4em;
+  border-radius: 5px;
+  background: var(--soft);
+  font-size: 0.88em;
+}
+
+article blockquote {
+  margin: 1.2em 0;
+  padding: 0.3em 1.1em;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  background: var(--soft);
+  color: var(--muted);
+}
+
+article table {
+  width: 100%;
+  margin: 1.2em 0;
+  border-collapse: collapse;
+  font-size: 0.94em;
+}
+
+article th,
+article td {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+article th {
+  background: var(--soft);
+}
+
+article hr {
+  margin: 2.4em 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}

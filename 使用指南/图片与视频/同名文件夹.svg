@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 360" width="800" height="360" role="img" aria-label="文章文件与同名文件夹并排放置">
+  <rect width="800" height="360" rx="20" fill="#f4f5f8"/>
+
+  <!-- 文章文件 -->
+  <rect x="60" y="100" width="240" height="160" rx="16" fill="#fff6ef" stroke="#f6dcc6"/>
+  <path d="M166 126h30l16 16v40a5 5 0 0 1-5 5h-41a5 5 0 0 1-5-5v-51a5 5 0 0 1 5-5z" fill="#ffffff" stroke="#e07a3f" stroke-width="2.5"/>
+  <path d="M196 126v16h16" fill="none" stroke="#e07a3f" stroke-width="2.5"/>
+  <text x="180" y="228" text-anchor="middle" font-size="21" font-weight="600" fill="#1f2328" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">我的文章.html</text>
+
+  <text x="350" y="194" text-anchor="middle" font-size="40" fill="#9a9aa3">+</text>
+
+  <!-- 同名文件夹 -->
+  <rect x="410" y="56" width="330" height="248" rx="16" fill="#edf1ff" stroke="#c9d3f5"/>
+  <text x="432" y="94" font-size="20" font-weight="600" fill="#3454d1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">我的文章/</text>
+  <rect x="432" y="112" width="286" height="50" rx="10" fill="#ffffff" stroke="#dfe3ea"/>
+  <text x="450" y="144" font-size="17" fill="#1f2328" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">cover.jpg（自动作为封面）</text>
+  <rect x="432" y="172" width="286" height="50" rx="10" fill="#ffffff" stroke="#dfe3ea"/>
+  <text x="450" y="204" font-size="17" fill="#1f2328" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">截图.png</text>
+  <rect x="432" y="232" width="286" height="50" rx="10" fill="#ffffff" stroke="#dfe3ea"/>
+  <text x="450" y="264" font-size="17" fill="#1f2328" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif">演示.mp4</text>
+</svg>
