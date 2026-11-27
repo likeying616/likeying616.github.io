@@ -1,0 +1,805 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Gemini 蒸馏服务核验报告</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@600;700;900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#f4f4f1;
+    --surface:#ffffff;
+    --surface-2:#ececea;
+    --ink:#1b1d1f;
+    --ink-2:#45484c;
+    --ink-3:#6d7074;
+    --line:#d8d8d2;
+    --line-strong:#b9bab2;
+    --accent:#0e6b62;
+    --accent-ink:#0a4f48;
+    --accent-soft:#e2efed;
+    --warn:#9a5b00;
+    --warn-soft:#f7ecd4;
+    --bad:#a92c1d;
+    --bad-soft:#f9e4e0;
+    --grade-a:#0e6b62;
+    --grade-b:#3d6391;
+    --grade-c:#9a5b00;
+    --grade-d:#a92c1d;
+    --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+    --sans:"Noto Sans SC",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    --serif:"Noto Serif SC","Songti SC","SimSun",serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#121416;
+      --surface:#1b1e21;
+      --surface-2:#24282c;
+      --ink:#eceee9;
+      --ink-2:#c3c7c2;
+      --ink-3:#9a9e99;
+      --line:#33373b;
+      --line-strong:#4a4f54;
+      --accent:#4fc3b4;
+      --accent-ink:#7fd8cb;
+      --accent-soft:#173330;
+      --warn:#e0aa4e;
+      --warn-soft:#33270f;
+      --bad:#f0836f;
+      --bad-soft:#3a1d17;
+      --grade-a:#4fc3b4;
+      --grade-b:#8db4dd;
+      --grade-c:#e0aa4e;
+      --grade-d:#f0836f;
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} }
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:var(--sans);font-size:16px;line-height:1.75;
+    -webkit-font-smoothing:antialiased;
+  }
+  button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+  a{color:var(--accent-ink);text-underline-offset:3px;word-break:break-all}
+  .wrap{max-width:1060px;margin:0 auto;padding:0 20px 72px}
+
+  /* ---------- header ---------- */
+  header.top{padding:44px 0 8px}
+  .kicker{
+    font-family:var(--mono);font-size:12.5px;letter-spacing:.14em;
+    color:var(--accent-ink);text-transform:uppercase;margin:0 0 14px;
+  }
+  h1{
+    font-family:var(--serif);font-weight:900;font-size:clamp(30px,5.4vw,46px);
+    line-height:1.22;margin:0 0 14px;letter-spacing:.01em;
+  }
+  .lede{font-size:17.5px;color:var(--ink-2);margin:0 0 22px;max-width:46em}
+  .lede strong{color:var(--ink)}
+  .meta-row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
+  .meta-chip{
+    font-size:13px;color:var(--ink-2);background:var(--surface);
+    border:1px solid var(--line);border-radius:999px;padding:5px 13px;
+  }
+  .meta-chip b{color:var(--ink);font-weight:700}
+
+  /* ---------- verdict banner ---------- */
+  .verdict{
+    margin:26px 0 8px;background:var(--surface);border:1px solid var(--line-strong);
+    border-top:5px solid var(--bad);border-radius:10px;padding:24px 26px 20px;
+  }
+  .verdict h2{font-family:var(--serif);font-size:clamp(21px,3.4vw,27px);margin:0 0 10px;line-height:1.4}
+  .verdict p{margin:0 0 14px;color:var(--ink-2)}
+  .verdict p strong{color:var(--ink)}
+  .verdict-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
+  .vstat{border:1px solid var(--line);border-radius:8px;padding:13px 15px;background:var(--bg)}
+  .vstat .num{font-family:var(--mono);font-size:21px;font-weight:600;color:var(--ink);display:block;line-height:1.3}
+  .vstat .lab{font-size:13px;color:var(--ink-3);display:block;margin-top:3px;line-height:1.5}
+
+  /* ---------- sections ---------- */
+  section{margin-top:52px}
+  .sec-head{display:flex;align-items:baseline;gap:14px;border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:22px}
+  .sec-no{font-family:var(--mono);font-size:14px;color:var(--accent-ink);font-weight:600}
+  .sec-head h2{font-family:var(--serif);font-size:clamp(22px,3.6vw,29px);font-weight:900;margin:0;line-height:1.3}
+  h3{font-family:var(--serif);font-size:19px;font-weight:700;margin:30px 0 10px;line-height:1.45}
+  p{margin:0 0 14px}
+  .small{font-size:13.5px;color:var(--ink-3)}
+  code,.mono{font-family:var(--mono);font-size:.92em}
+  .src{font-size:13px;color:var(--ink-3)}
+  .src::before{content:"来源："}
+  ul.tight{margin:0 0 14px;padding-left:1.3em}
+  ul.tight li{margin-bottom:7px}
+
+  /* finding list */
+  ol.findings{list-style:none;counter-reset:f;margin:0;padding:0}
+  ol.findings li{
+    counter-increment:f;background:var(--surface);border:1px solid var(--line);
+    border-radius:10px;padding:16px 18px 12px;margin-bottom:12px;position:relative;
+  }
+  ol.findings li::before{
+    content:counter(f,decimal-leading-zero);font-family:var(--mono);font-weight:600;
+    color:var(--accent-ink);font-size:13px;display:block;margin-bottom:5px;letter-spacing:.08em;
+  }
+  ol.findings .ft{font-weight:700;font-size:16.5px}
+  ol.findings p{color:var(--ink-2);margin:4px 0 8px}
+  ol.findings p strong{color:var(--ink)}
+
+  /* grade badges */
+  .grade{
+    display:inline-block;font-family:var(--mono);font-weight:600;font-size:12px;
+    border-radius:5px;padding:1px 8px;vertical-align:2px;white-space:nowrap;
+  }
+  .gA{background:var(--accent-soft);color:var(--grade-a);border:1px solid var(--grade-a)}
+  .gB{background:transparent;color:var(--grade-b);border:1px solid var(--grade-b)}
+  .gC{background:var(--warn-soft);color:var(--grade-c);border:1px solid var(--grade-c)}
+  .gD{background:var(--bad-soft);color:var(--grade-d);border:1px solid var(--grade-d)}
+
+  /* ---------- figures ---------- */
+  figure{
+    margin:22px 0;background:var(--surface);border:1px solid var(--line);
+    border-radius:10px;padding:20px 20px 14px;
+  }
+  figure .fig-title{font-weight:700;font-size:15.5px;margin:0 0 4px}
+  figure .fig-sub{font-size:13.5px;color:var(--ink-3);margin:0 0 14px}
+  figcaption{font-size:13px;color:var(--ink-3);border-top:1px dashed var(--line);padding-top:10px;margin-top:14px}
+  figcaption b{color:var(--ink-2)}
+  svg.diagram{width:100%;height:auto;display:block}
+  svg text{font-family:var(--sans)}
+  .svg-box{fill:var(--surface-2);stroke:var(--line-strong)}
+  .svg-box-accent{fill:var(--accent-soft);stroke:var(--accent)}
+  .svg-box-bad{fill:var(--bad-soft);stroke:var(--bad)}
+  .svg-t{fill:var(--ink);font-size:14px;font-weight:700}
+  .svg-s{fill:var(--ink-2);font-size:12px}
+  .svg-mono{fill:var(--ink);font-family:var(--mono);font-size:12.5px}
+  .svg-arrow{stroke:var(--ink-3);stroke-width:1.6;fill:none;marker-end:url(#arr)}
+  .svg-bar-in{fill:var(--accent)}
+  .svg-bar-out{fill:#c96a1e}
+  @media (prefers-color-scheme: dark){ .svg-bar-out{fill:#d98a3d} }
+  .svg-axis{stroke:var(--line-strong);stroke-width:1}
+  .svg-grid{stroke:var(--line);stroke-width:1;stroke-dasharray:3 4}
+  .svg-val{fill:var(--ink);font-family:var(--mono);font-size:13px;font-weight:600}
+
+  /* timeline */
+  .timeline{list-style:none;margin:6px 0 0;padding:0;position:relative}
+  .timeline::before{content:"";position:absolute;left:7px;top:8px;bottom:8px;width:2px;background:var(--line-strong)}
+  .timeline li{position:relative;padding:0 0 20px 34px}
+  .timeline li:last-child{padding-bottom:2px}
+  .timeline .dot{
+    position:absolute;left:0;top:6px;width:16px;height:16px;border-radius:50%;
+    background:var(--surface);border:3px solid var(--accent);
+  }
+  .timeline li.hot .dot{border-color:var(--bad)}
+  .timeline li.dim .dot{border-color:var(--line-strong)}
+  .timeline .tdate{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--accent-ink)}
+  .timeline li.hot .tdate{color:var(--bad)}
+  .timeline .tt{font-weight:700}
+  .timeline p{margin:2px 0 0;color:var(--ink-2);font-size:15px}
+
+  /* two-col compare */
+  .duo{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .duo .col{border:1px solid var(--line);border-radius:10px;padding:16px 18px;background:var(--surface)}
+  .duo .col h4{margin:0 0 8px;font-size:16px;font-family:var(--serif)}
+  .duo .col.off{border-color:var(--bad);background:var(--bad-soft)}
+  .duo .col.on{border-color:var(--accent)}
+  .duo ul{margin:0;padding-left:1.25em}
+  .duo li{margin-bottom:6px;font-size:15px}
+  .tagline{font-family:var(--mono);font-size:12px;letter-spacing:.06em}
+
+  /* spec table */
+  .table-scroll{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:15px}
+  th,td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+  thead th{font-size:13px;color:var(--ink-3);font-weight:700;border-bottom:2px solid var(--line-strong);white-space:nowrap}
+  td.k{font-weight:700;white-space:nowrap}
+  .spec-table td:first-child{width:26%}
+
+  /* gates */
+  .gates{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+  .gate{border:1.5px dashed var(--line-strong);border-radius:10px;padding:14px 12px;text-align:center;background:var(--bg)}
+  .gate .gnum{font-family:var(--mono);font-size:12px;color:var(--ink-3);display:block;margin-bottom:4px}
+  .gate .gt{font-weight:700;font-size:15px;display:block;line-height:1.45}
+  .gate .gs{font-size:12.5px;color:var(--ink-3);display:block;margin-top:4px;line-height:1.5}
+
+  /* callouts */
+  .callout{border-radius:10px;padding:18px 20px 10px;margin:20px 0}
+  .callout h3{margin-top:0}
+  .callout.warn{background:var(--warn-soft);border:1px solid var(--warn)}
+  .callout.bad{background:var(--bad-soft);border:1px solid var(--bad)}
+  .callout p,.callout li{color:var(--ink)}
+  blockquote{
+    margin:16px 0;padding:14px 18px;border-left:4px solid var(--accent);
+    background:var(--surface);border-radius:0 8px 8px 0;font-size:15.5px;
+  }
+  blockquote p{margin:0 0 6px}
+  blockquote .bq-src{font-size:13px;color:var(--ink-3)}
+
+  /* verdict table controls */
+  .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+  .chip-btn{
+    font-family:var(--sans);font-size:14px;padding:6px 16px;border-radius:999px;
+    border:1px solid var(--line-strong);background:var(--surface);color:var(--ink-2);
+    cursor:pointer;min-height:2.25rem;
+  }
+  .chip-btn[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+  .search-box{
+    flex:1 1 200px;font-family:var(--sans);font-size:15px;padding:7px 14px;
+    border:1px solid var(--line-strong);border-radius:999px;background:var(--surface);color:var(--ink);
+  }
+  .count-note{font-size:13.5px;color:var(--ink-3);margin:0 0 10px}
+  .verdict-table td.claim{font-weight:500}
+  .verdict-table td.basis{color:var(--ink-2);font-size:14px}
+  .verdict-table tr[hidden]{display:none}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13.5px;color:var(--ink-2);margin:0 0 16px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+
+  /* sources */
+  ol.sources{margin:0;padding-left:1.4em}
+  ol.sources li{margin-bottom:12px}
+  ol.sources .sname{font-weight:700}
+  ol.sources .snote{color:var(--ink-2);font-size:14.5px;display:block}
+  .grade-tag{font-family:var(--mono);font-size:12px;font-weight:600}
+
+  footer{margin-top:56px;border-top:1px solid var(--line);padding-top:18px;font-size:13.5px;color:var(--ink-3)}
+
+  @media (max-width:760px){
+    .verdict-grid{grid-template-columns:1fr}
+    .duo{grid-template-columns:1fr}
+    .gates{grid-template-columns:repeat(2,1fr)}
+    .gates .gate:last-child{grid-column:1/-1}
+    figure{padding:16px 14px 12px}
+    .verdict{padding:20px 18px 16px}
+    td.k{white-space:normal}
+    .verdict-table{font-size:13.5px}
+    .verdict-table th,.verdict-table td{padding:8px 7px}
+    .verdict-table td.basis{font-size:13px;word-break:break-word}
+    .verdict-table td.claim{word-break:break-word}
+    .spec-table{font-size:14px}
+    .spec-table th,.spec-table td{padding:8px 8px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <p class="kicker">Fact-Check Report · 新闻核验</p>
+  <h1>Gemini 蒸馏服务核验报告</h1>
+  <p class="lede">网传「Google 于 2026 年 11 月 26 日正式发布 Gemini 蒸馏服务」。核查结论：<strong>服务真存在过，但流传版本把时间线与状态都说反了</strong>——它早在 2026 年 5 月 8 日就以 Early Access（早期访问、Pre-GA）形态出现，只对白名单客户开放、明确不许用于生产；到 2026 年 11 月 20 日第三方实测时，其官方文档页已被单独下线（404）。11 月这波热度，是旧文档截图翻红加上一篇聚合站的失实稿件。</p>
+  <div class="meta-row">
+    <span class="meta-chip">核查日期 <b>2026-11-27</b>（Asia/Shanghai）</span>
+    <span class="meta-chip">一手来源 <b>Google Cloud 官方 release notes</b></span>
+    <span class="meta-chip">裁定条目 <b>14 条</b></span>
+    <span class="meta-chip">证据分级 <b>A 一手官方 / B 二手复核 / C 转述 / D 无支持或已证伪</b></span>
+  </div>
+</header>
+
+<div class="verdict" role="region" aria-label="核查总判定">
+  <h2>总判定：真有其事，但不是「新发布」，更不是「生产可用」</h2>
+  <p>Google 官方发布说明里唯一的一手记录，是 <strong>2026 年 5 月 8 日</strong>为 Gemini Enterprise Agent Platform（原 Vertex AI）记下的 <strong>“Gemini Distillation Service Early Access”</strong>。此后它从未宣布 GA：无公开定价、无 GA 时间表，文档页现已 404。现行 Google 蒸馏文档里，教师位已经换成第三方的 <strong>GLM 5.2</strong>，不再是 Gemini。</p>
+  <div class="verdict-grid">
+    <div class="vstat"><span class="num">2026-05-08</span><span class="lab">官方唯一一手记录日期：Early Access 上线，而非 11-26「正式发布」</span></div>
+    <div class="vstat"><span class="num">Pre-GA · 白名单</span><span class="lab">早期访问形态：仅 us-central1、明确不许用于生产、无公开定价</span></div>
+    <div class="vstat"><span class="num">404（11-20 实测）</span><span class="lab">原文档页已被单独下线，同级页面仍正常返回 200</span></div>
+  </div>
+</div>
+
+<section id="findings">
+  <div class="sec-head"><span class="sec-no">01</span><h2>核心结论</h2></div>
+  <ol class="findings">
+    <li>
+      <span class="ft">服务真实存在过，唯一一手实锤在官方 release notes 里 <span class="grade gA">A 级</span></span>
+      <p>Gemini Enterprise Agent Platform 官方 release notes 至今留有 2026-05-08 条目：<strong>“Gemini Distillation Service Early Access”</strong>，并链向其文档页——也就是后来被截图传播的那一页。OrcaRouter 的核查注意到原文英文还有一处语法错误（“We're introduction …”），侧面说明这条目当时并未受到多少重视。</p>
+      <p class="src">Google Cloud 官方 release notes（2026-05-08 条目）；OrcaRouter 2026-11-20 核查</p>
+    </li>
+    <li>
+      <span class="ft">唯一配对被锁死：教师 gemini-3.1-pro → 学生 gemini-2.5-flash <span class="grade gB">B 级</span></span>
+      <p>早期访问期间没有其他组合，文档也没给扩充时间表。关键技术点在于 <strong>Raw Thoughts</strong>：普通监督微调（SFT）只能学到教师的最终文本，这个服务额外抓取教师的<strong>内部推理轨迹</strong>，连同最终答案一起训练学生。数据集<strong>只需提供 prompts、无需人工标注答案</strong>——目标输出由教师在作业中自行生成，绕开了标注这个最贵的瓶颈。</p>
+      <p class="src">AI Insiders 2026-07-29、Cocoloop 2026-09-15，两篇基于原始文档的复核，口径一致</p>
+    </li>
+    <li>
+      <span class="ft">门槛远高于宣传图：白名单、单区域、无定价 <span class="grade gB">B 级</span></span>
+      <p>项目须经销售联系人加<strong>白名单</strong>；作业只能跑在 <strong>us-central1</strong>；启动需 Agent Platform Administrator IAM 角色；获准后初始访问期只有 <strong>30 天</strong>。数据建议至少约 1,000 条 prompts、上限 50,000 条／作业，仅支持纯文本。定价、配额上限、GA 时间，文档里<strong>全都没有写</strong>。</p>
+      <p class="src">Cocoloop 2026-09-15 复核（称已对原始文档逐行核对）；AI Insiders 2026-07-29</p>
+    </li>
+    <li>
+      <span class="ft">现状：文档页已单独下线，教师位换成 GLM 5.2 <span class="grade gB">B 级</span></span>
+      <p>截至 2026-11-20 实测，原蒸馏文档页返回 <strong>404</strong>，而同导航树下的 tuning、supervised-tuning、reinforcement-tuning 等同级页面均正常返回 200——是被单独移除，不是全站迁移；<strong>下线具体日期无法确定</strong>。现行「开放模型蒸馏调优」文档中，支持的教师只剩 <strong>GLM 5.2 MaaS（z-ai/glm-5.2-maas）</strong>，学生为 Qwen3 4B/8B/14B/32B 与 Gemma 3 1B/4B/12B/27B，没有 Gemini。此外，原配方里的学生 gemini-2.5-flash 本身已被标弃用：据 Google 定价页，<strong>2026-12-01 起</strong>发往它的请求将自动路由到 gemini-3.5-flash-lite。</p>
+      <p class="src">OrcaRouter 2026-11-20 实测；现行开放模型蒸馏调优文档（2026-11-20 更新）；Google 定价页（经 OrcaRouter 转述）</p>
+    </li>
+    <li>
+      <span class="ft">「竞对投诉导致撤下」与代号「Aura」：均无任何证据 <span class="grade gD">D 级</span></span>
+      <p>X 用户 @chetaslua 于 2026-11-18 发帖称 Anthropic、OpenAI 投诉后 Google 撤下该服务，并提及代号 “Aura”。核查结论：<strong>没有任何文件、声明或第二来源</strong>支持投诉一说，两家公司也未就此发过任何东西；Google 任何页面、模型列表、发布说明里都<strong>没有叫 Aura 的模型或项目</strong>。该帖中唯一有实物支持的部分，是「曾存在 Gemini 教师蒸馏页」——有 Internet Archive 存档截图为证，捕获窗口在 2026-05-18 至 2026-08-09 之间。</p>
+      <p class="src">OrcaRouter 2026-11-20 逐项核查</p>
+    </li>
+    <li>
+      <span class="ft">「11 月 26 日正式发布」稿件：细节全错，不可引用 <span class="grade gD">D 级</span></span>
+      <p>emergent.sh 于 2026-11-27 发文称 Google 于 11 月 26 日 “officially released” 该服务、是 “production-grade” 能力、首批支持从 Gemini 1.5 Pro 与 Gemini 2.0 Flash 蒸馏、可省 60–80% 成本。四点与全部可核查文档证据对不上：<strong>日期错位半年、教师／学生型号全错、状态从 Pre-GA 被拔高成生产级、成本数字无出处</strong>。这是把 11 月 26 日 Threads／Hacker News 上的旧截图转发误当发布日重编的聚合稿。</p>
+      <p class="src">emergent.sh 2026-11-27 稿件，与本报告 A/B 级证据逐项比对</p>
+    </li>
+  </ol>
+</section>
+
+<section id="timeline">
+  <div class="sec-head"><span class="sec-no">02</span><h2>时间线：从低调上线到旧图翻红</h2></div>
+  <figure>
+    <p class="fig-title">图 1 · 事件时间线（2026 年）</p>
+    <p class="fig-sub">一句话总结：真正的「发布」发生在 5 月且只是早期访问；11 月发生的只有传播，没有发布。</p>
+    <ol class="timeline">
+      <li class="dim">
+        <span class="dot"></span>
+        <span class="tdate">2026-02-19</span> <span class="tt">Gemini 3.1 Pro 发布</span>
+        <p>背景事件：后来的蒸馏教师模型先行上线，与蒸馏服务本身无关。</p>
+      </li>
+      <li>
+        <span class="dot"></span>
+        <span class="tdate">2026-05-08</span> <span class="tt">官方 release notes 记 Early Access <span class="grade gA">A 级</span></span>
+        <p>Gemini Enterprise Agent Platform 发布说明记下 “Gemini Distillation Service Early Access”，并给出申请访问的文档链接。这是全案唯一的一手官方记录。</p>
+      </li>
+      <li class="dim">
+        <span class="dot"></span>
+        <span class="tdate">2026-05-18 – 08-09</span> <span class="tt">Wayback 存档窗口</span>
+        <p>Internet Archive 在此窗口内捕获到蒸馏文档页存活，页面列出教师 gemini-3.1-pro、学生 gemini-2.5-flash 的配对。</p>
+      </li>
+      <li>
+        <span class="dot"></span>
+        <span class="tdate">2026-07-29</span> <span class="tt">第一波传播</span>
+        <p>LINUX DO、AI Insiders 及 Facebook 截图帖同日传播；口径一致：Pre-GA、实验阶段、官方警告不建议用于生产。</p>
+      </li>
+      <li>
+        <span class="dot"></span>
+        <span class="tdate">2026-09-15</span> <span class="tt">Cocoloop 复核</span>
+        <p>复核称已对原始文档逐行核对：仍为 preview／early access，参数与准入条件未变。</p>
+      </li>
+      <li class="hot">
+        <span class="dot"></span>
+        <span class="tdate">2026-11-18</span> <span class="tt">X 帖提出「投诉撤下」说与代号 “Aura” <span class="grade gD">D 级</span></span>
+        <p>@chetaslua 发帖称 Anthropic／OpenAI 投诉导致撤下。其中无证据部分见第 01 节结论 5。</p>
+      </li>
+      <li>
+        <span class="dot"></span>
+        <span class="tdate">2026-11-20</span> <span class="tt">OrcaRouter 实测：文档页 404</span>
+        <p>原蒸馏页返回 404、同级页正常 200；同时确认现行开放模型蒸馏页的教师已是 GLM 5.2。下线日期只能定位在 2026-08-09 之后、11-20 之前，无法定日。</p>
+      </li>
+      <li class="hot">
+        <span class="dot"></span>
+        <span class="tdate">2026-11-26</span> <span class="tt">旧截图在 Threads／HN 翻红</span>
+        <p>旧文档截图被二次传播，被不少读者误读为「Google 刚刚发布」。</p>
+      </li>
+      <li class="hot">
+        <span class="dot"></span>
+        <span class="tdate">2026-11-27</span> <span class="tt">emergent.sh 发「正式发布」稿 <span class="grade gD">D 级</span></span>
+        <p>称 11-26 “officially released”、production-grade、教师为 1.5 Pro／2.0 Flash、省 60–80% 成本——与全部文档证据矛盾，判定不可靠。</p>
+      </li>
+    </ol>
+    <figcaption><b>读图要点：</b>把 5 月 8 日与 11 月 26 日对齐看，就能识别这轮新闻的错误来源——传播日期被当成了发布日期。</figcaption>
+  </figure>
+</section>
+
+<section id="how">
+  <div class="sec-head"><span class="sec-no">03</span><h2>这个服务到底是什么</h2></div>
+  <p>它是一条<strong>托管蒸馏流水线</strong>：企业只提供提示词（prompts），教师模型在作业中自行生成目标输出，平台再用这些输出（连同教师的内部推理轨迹）训练学生模型。与序列级蒸馏的经典做法是同一回事，区别在于被 Google 做成了云上托管作业，并锁死在自家一对模型之间。</p>
+
+  <figure>
+    <p class="fig-title">图 2 · 蒸馏流水线</p>
+    <p class="fig-sub">一句话总结：输入端只要 prompts、不要标注答案；教师既出答案、也出「怎么想的」。</p>
+    <svg class="diagram" viewBox="0 0 960 240" role="img" aria-label="蒸馏流水线示意图：Prompts 数据集经教师模型生成答案与原始思考，托管作业训练学生模型">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="var(--ink-3)"></path>
+        </marker>
+      </defs>
+      <rect class="svg-box" x="8" y="70" width="168" height="100" rx="10"></rect>
+      <text class="svg-t" x="92" y="106" text-anchor="middle">Prompts 数据集</text>
+      <text class="svg-mono" x="92" y="130" text-anchor="middle">JSONL · Cloud Storage</text>
+      <text class="svg-s" x="92" y="152" text-anchor="middle">contents 必填 / 系统指令可选</text>
+
+      <line class="svg-arrow" x1="180" y1="120" x2="216" y2="120"></line>
+
+      <rect class="svg-box-accent" x="220" y="52" width="216" height="136" rx="10"></rect>
+      <text class="svg-s" x="328" y="78" text-anchor="middle">教师（唯一）</text>
+      <text class="svg-mono" x="328" y="102" text-anchor="middle">gemini-3.1-pro</text>
+      <text class="svg-t" x="328" y="130" text-anchor="middle">生成最终答案</text>
+      <text class="svg-t" x="328" y="156" text-anchor="middle">＋ Raw Thoughts 推理轨迹</text>
+
+      <line class="svg-arrow" x1="440" y1="120" x2="476" y2="120"></line>
+
+      <rect class="svg-box" x="480" y="70" width="168" height="100" rx="10"></rect>
+      <text class="svg-t" x="564" y="106" text-anchor="middle">托管蒸馏作业</text>
+      <text class="svg-mono" x="564" y="130" text-anchor="middle">us-central1</text>
+      <text class="svg-s" x="564" y="152" text-anchor="middle">仅纯文本 · 白名单项目</text>
+
+      <line class="svg-arrow" x1="652" y1="120" x2="688" y2="120"></line>
+
+      <rect class="svg-box-accent" x="692" y="70" width="168" height="100" rx="10"></rect>
+      <text class="svg-s" x="776" y="94" text-anchor="middle">学生（唯一）</text>
+      <text class="svg-mono" x="776" y="118" text-anchor="middle">gemini-2.5-flash</text>
+      <text class="svg-t" x="776" y="146" text-anchor="middle">微调后的检查点</text>
+
+      <text class="svg-s" x="480" y="222" text-anchor="middle">全程无人工标注环节：目标输出由教师在作业中生成</text>
+    </svg>
+    <figcaption><b>来源：</b>AI Insiders（2026-07-29）与 Cocoloop（2026-09-15）对原始文档的复核。<b>注意：</b>gemini-2.5-flash 已被标弃用（见第 06 节），此配方现已无文档支持。</figcaption>
+  </figure>
+
+  <figure>
+    <p class="fig-title">图 3 · 普通 SFT 与本服务蒸馏的区别</p>
+    <p class="fig-sub">一句话总结：差别不在「学不学教师」，而在学生能看到多少教师的中间过程。</p>
+    <div class="duo">
+      <div class="col">
+        <h4>普通监督微调（SFT）</h4>
+        <ul>
+          <li>训练信号只有教师的<strong>最终文本</strong></li>
+          <li>学生学「答案长什么样」，学不到得出答案的推理路径</li>
+          <li>通常还需要人工准备或筛选目标答案</li>
+        </ul>
+      </div>
+      <div class="col on">
+        <h4>Gemini Distillation Service</h4>
+        <ul>
+          <li>训练信号 = 最终答案 <strong>＋ Raw Thoughts（内部推理轨迹）</strong></li>
+          <li>用教师的完整推理过程做更深的知识迁移</li>
+          <li>只需 prompts，目标输出由教师在作业中生成，<strong>免人工标注</strong></li>
+        </ul>
+      </div>
+    </div>
+    <figcaption><b>来源：</b>AI Insiders 2026-07-29；LINUX DO 2026-07-29 留存的文档摘要口径相同。</figcaption>
+  </figure>
+
+  <h3>官方推荐的四种使用场景</h3>
+  <p>Google 文档给出的四种推荐场景，本质是同一句话——想要 Pro 的推理质量，但只能付 Flash 的成本和延迟：</p>
+  <ul class="tight">
+    <li><strong>成本／延迟 SLA 受限</strong>，线上必须用 Flash 级别模型，但又需要 Pro 级推理；</li>
+    <li>手里有<strong>大量真实查询、却没有高质量标注答案</strong>；</li>
+    <li><strong>多步逻辑、技术文档摘要、复杂代码生成</strong>等 Flash 明显吃力的任务；</li>
+    <li>教师与学生的<strong>质量差距大、且可测量</strong>的任务。</li>
+  </ul>
+  <p class="src">AI Insiders 2026-07-29、Cocoloop 2026-09-15 对文档推荐场景的复核</p>
+</section>
+
+<section id="specs">
+  <div class="sec-head"><span class="sec-no">04</span><h2>硬参数与准入门槛</h2></div>
+  <p>以下规格据当时文档，经 AI Insiders（2026-07-29）与 Cocoloop（2026-09-15）两篇基于原始文档的复核，定级 <span class="grade gB">B 级</span>。先提醒一句口径：<strong>原文档页现已下线，以上细节未能再读到 Google 原文全文</strong>，详见第 11 节口径保留。</p>
+
+  <div class="table-scroll">
+  <table class="spec-table">
+    <thead><tr><th>项目</th><th>文档口径</th></tr></thead>
+    <tbody>
+      <tr><td class="k">教师 / 学生</td><td><span class="mono">gemini-3.1-pro</span> → <span class="mono">gemini-2.5-flash</span>，早期访问期间唯一配对，无扩充时间表</td></tr>
+      <tr><td class="k">训练信号</td><td>教师最终输出 ＋ Raw Thoughts（内部推理轨迹）</td></tr>
+      <tr><td class="k">数据格式</td><td>JSONL，存 Cloud Storage；<span class="mono">contents</span> 必填（用户输入），<span class="mono">systemInstruction</span> 可选；多轮按 user／model 交替</td></tr>
+      <tr><td class="k">数据规模</td><td>建议 ≥ 约 1,000 条多样化 prompts 才看得出增益；上限 50,000 条／作业；文件 ≤ 1 GB</td></tr>
+      <tr><td class="k">长度限制</td><td>单条输入 ≤ 8,000 tokens；教师输出上限 24,000 tokens</td></tr>
+      <tr><td class="k">模态限制</td><td>仅支持纯文本；不支持图片、视频与 function-calling 数据——因此蒸不出 Agent 的工具调用行为</td></tr>
+      <tr><td class="k">区域</td><td>作业只能跑在 <span class="mono">us-central1</span>，没有第二个选项</td></tr>
+      <tr><td class="k">定价 / 配额 / GA</td><td>文档未公布——三项全部缺失</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <figure>
+    <p class="fig-title">图 4 · 五道准入门</p>
+    <p class="fig-sub">一句话总结：它不像能排进产品路线图的工具，更像给已在跑 Gemini Enterprise 的大客户开的一条早期访问通道（Cocoloop）。</p>
+    <div class="gates">
+      <div class="gate"><span class="gnum">门 1</span><span class="gt">项目白名单</span><span class="gs">经销售联系人申请，项目获批后才能用</span></div>
+      <div class="gate"><span class="gnum">门 2</span><span class="gt">区域锁定</span><span class="gs">仅 us-central1，无其他区域可选</span></div>
+      <div class="gate"><span class="gnum">门 3</span><span class="gt">管理员权限</span><span class="gs">启动作业需 Agent Platform Administrator IAM 角色</span></div>
+      <div class="gate"><span class="gnum">门 4</span><span class="gt">30 天初始期</span><span class="gs">获准后的初始访问期只有 30 天</span></div>
+      <div class="gate"><span class="gnum">门 5</span><span class="gt">价格未公开</span><span class="gs">定价、配额上限、GA 时间全部缺失</span></div>
+    </div>
+    <figcaption><b>来源：</b>Cocoloop 2026-09-15 复核；AI Insiders 2026-07-29。</figcaption>
+  </figure>
+</section>
+
+<section id="cost">
+  <div class="sec-head"><span class="sec-no">05</span><h2>成本账：卖蒸馏，就是卖教师推理</h2></div>
+  <p>服务本身没有公开定价，但 OrcaRouter 按公开价算过一笔账，能说明这门生意的收入结构。假设 <strong>100,000 条 prompts、每条约 300 输入 / 1,500 输出 tokens</strong>，教师需要处理约 3,000 万输入 + 1.5 亿输出 tokens。按 Gemini 3.1 Pro 公开价 $2.00 / $12.00 每百万 tokens（≤200K 提示档）计，教师生成约花 <strong>$1,860</strong>（输入 $60 + 输出 $1,800）；换成同负载的 GLM 5.2（$1.40 / $4.40）约 <strong>$702</strong>。相比之下，学生侧的微调成本微不足道——<strong>蒸馏作业最贵的一项，恰恰是教师推理本身</strong>。</p>
+
+  <figure>
+    <p class="fig-title">图 5 · 同负载下两位教师的生成成本对比</p>
+    <p class="fig-sub">一句话总结：10 万条 prompts 的量级下，钱主要花在教师「做题」上，不在学生「上课」上。</p>
+    <svg class="diagram" viewBox="0 0 960 300" role="img" aria-label="成本条形图：Gemini 3.1 Pro 教师约 1860 美元（输入 60、输出 1800），GLM 5.2 教师约 702 美元（输入 42、输出 660）">
+      <!-- gridlines: scale 620px = $2000, so 0.31 px/$ -->
+      <line class="svg-grid" x1="210" y1="30" x2="210" y2="240"></line>
+      <line class="svg-grid" x1="365" y1="30" x2="365" y2="240"></line>
+      <line class="svg-grid" x1="520" y1="30" x2="520" y2="240"></line>
+      <line class="svg-grid" x1="675" y1="30" x2="675" y2="240"></line>
+      <line class="svg-grid" x1="830" y1="30" x2="830" y2="240"></line>
+      <line class="svg-axis" x1="55" y1="240" x2="830" y2="240"></line>
+      <text class="svg-s" x="55" y="282">$0</text>
+      <text class="svg-s" x="210" y="282" text-anchor="middle">$500</text>
+      <text class="svg-s" x="365" y="282" text-anchor="middle">$1,000</text>
+      <text class="svg-s" x="520" y="282" text-anchor="middle">$1,500</text>
+      <text class="svg-s" x="675" y="282" text-anchor="middle">$2,000</text>
+      <!-- Gemini bar: input 60 -> 18.6px, output 1800 -> 558px -->
+      <text class="svg-t" x="55" y="86">Gemini 3.1 Pro（教师）</text>
+      <rect class="svg-bar-in" x="55" y="96" width="19" height="34"></rect>
+      <rect class="svg-bar-out" x="74" y="96" width="558" height="34"></rect>
+      <text class="svg-val" x="642" y="119">≈ $1,860</text>
+      <text class="svg-s" x="55" y="148">输入 $60 ＋ 输出 $1,800（$2.00 / $12.00 每百万 tokens）</text>
+      <!-- GLM bar: input 42 -> 13px, output 660 -> 204.6px -->
+      <text class="svg-t" x="55" y="186">GLM 5.2（同负载对照）</text>
+      <rect class="svg-bar-in" x="55" y="196" width="13" height="34"></rect>
+      <rect class="svg-bar-out" x="68" y="196" width="205" height="34"></rect>
+      <text class="svg-val" x="283" y="219">≈ $702</text>
+      <text class="svg-s" x="55" y="250">输入 $42 ＋ 输出 $660（$1.40 / $4.40 每百万 tokens）</text>
+      <rect class="svg-bar-in" x="560" y="24" width="14" height="14"></rect>
+      <text class="svg-s" x="580" y="36">输入 tokens 费用</text>
+      <rect class="svg-bar-out" x="712" y="24" width="14" height="14"></rect>
+      <text class="svg-s" x="732" y="36">输出 tokens 费用</text>
+    </svg>
+    <figcaption><b>口径：</b>此为 OrcaRouter 按公开价所做的<strong>算术推演，不是任何产品的官方报价</strong>；负载假设为 100,000 条 prompts ×（300 输入 / 1,500 输出 tokens）。<b>来源：</b>OrcaRouter 2026-11-20。</figcaption>
+  </figure>
+</section>
+
+<section id="status">
+  <div class="sec-head"><span class="sec-no">06</span><h2>现状：Gemini 教师页下线，现行教师是 GLM 5.2</h2></div>
+  <p>这条新闻最容易被传错的部分，是把「曾经存在」说成「现在发布」。实际状态是双重的：原来的 Gemini 教师蒸馏页没了；Google 现在记录在案的蒸馏调优，教师已经不是 Gemini。</p>
+
+  <figure>
+    <p class="fig-title">图 6 · 已下线页面 vs 现行页面</p>
+    <p class="fig-sub">一句话总结：想在 Google 文档里找「Gemini 教 Gemini」的路径，现在已经找不到；找得到的是「GLM 教开源模型」。</p>
+    <div class="duo">
+      <div class="col off">
+        <p class="tagline">原页面 · 已下线</p>
+        <h4>Gemini Distillation Service 文档页</h4>
+        <ul>
+          <li>路径：<span class="mono">…/models/tuning/distillation</span></li>
+          <li>2026-11-20 实测返回 <strong>404</strong>；同级 tuning 页面正常 200，系单独移除</li>
+          <li>教师 gemini-3.1-pro → 学生 gemini-2.5-flash</li>
+          <li>下线日期<strong>无法确定</strong>（窗口：2026-08-09 之后至 11-20）</li>
+        </ul>
+      </div>
+      <div class="col on">
+        <p class="tagline">现行页面 · 文档在案</p>
+        <h4>开放模型蒸馏调优</h4>
+        <ul>
+          <li>教师（唯一）：<strong>GLM 5.2 MaaS</strong>（<span class="mono">z-ai/glm-5.2-maas</span>），不是 Gemini</li>
+          <li>学生：Qwen3 4B / 8B / 14B / 32B、Gemma 3 1B / 4B / 12B / 27B</li>
+          <li>无 Gemini 教师，也无 Gemini 学生</li>
+          <li>页面 2026-11-20 仍在更新维护</li>
+        </ul>
+      </div>
+    </div>
+    <figcaption><b>来源：</b>OrcaRouter 2026-11-20 实测与现行文档核查。</figcaption>
+  </figure>
+
+  <div class="callout warn">
+    <h3>雪上加霜：学生模型本身已被弃用</h3>
+    <p>原配方里的学生 <span class="mono">gemini-2.5-flash</span> 已被 Google 标为弃用。据 Google 定价页，<strong>自 2026-12-01 起，发往 gemini-2.5-flash 的 API 请求将自动路由到 gemini-3.5-flash-lite</strong>。也就是说，教师、学生双双换代——这个配方即便没有被下线，也已经自然失效。</p>
+    <p class="src">Google 定价页，经 OrcaRouter 2026-11-20 转述，定级 B 级</p>
+  </div>
+</section>
+
+<section id="rumors">
+  <div class="sec-head"><span class="sec-no">07</span><h2>两条流传说法，逐条拆</h2></div>
+
+  <h3>说法一：「Anthropic／OpenAI 投诉，Google 被迫撤下，还牵扯代号 Aura」</h3>
+  <p>出处是 X 用户 @chetaslua 2026-11-18 的帖子。OrcaRouter 11 月 20 日逐项核查后的结论分三层：</p>
+  <ul class="tight">
+    <li><strong>「曾存在 Gemini 教师蒸馏」——有实物。</strong>截图对应 docs.cloud.google.com 上 <span class="mono">models/tuning/distillation</span> 页面的 Internet Archive 存档，捕获时间在 2026-05-18 至 08-09 之间。</li>
+    <li><strong>「竞对投诉导致撤下」——零证据。</strong>没有任何文件、声明或第二来源，Anthropic／OpenAI 也未就此发过任何东西。</li>
+    <li><strong>「Aura」——查无此物。</strong>Google 任何页面、模型列表、发布说明中都没有名为 Aura 的模型或项目。</li>
+  </ul>
+  <p>另外，「页面确已下线」是实测事实（见第 06 节），但<strong>下线日期无法确定</strong>——任何给出具体撤下日期的说法都是猜测。</p>
+
+  <h3>说法二：「Google 11 月 26 日正式发布，production-grade，省 60–80% 成本」</h3>
+  <div class="callout bad">
+    <p><strong>判定：不可靠的 AI 聚合稿，不要引用。</strong>emergent.sh 2026-11-27 稿件的四处关键细节——发布日期（11-26）、成熟度（production-grade）、首批教师型号（Gemini 1.5 Pro / 2.0 Flash）、成本降幅（60–80%）——与 A/B 级文档证据逐项矛盾。它把 11 月 26 日社交平台上的旧截图转发当成了发布日。</p>
+  </div>
+
+  <h3>条款背景：为什么「自家蒸馏」也需要开例外</h3>
+  <p>Gemini API 附加条款的「使用限制」写明：不得用服务开发与之竞争的模型，不得逆向、提取或复制底层数据或模型（含参数权重）。表面上，用 Gemini 教师蒸馏恰好撞在这条禁令上——<strong>Early Access ＋ 单独申请协议，正是大厂对自家反蒸馏条款开「受控例外」的典型机制</strong>，release notes 里「申请访问」的措辞与此吻合。</p>
+  <p class="small">注：上一句中「受控例外试点」是对条款与 Early Access 关系的<strong>解读（推断层）</strong>，不是 Google 的官方表述。Cocoloop 的点评概括了同一逻辑：同一套技术动作，在授权边界内是产品功能，越界就是违约——区别不在技术，在服务条款。</p>
+</section>
+
+<section id="peers">
+  <div class="sec-head"><span class="sec-no">08</span><h2>横向对比：三家里 Google 最落后</h2></div>
+  <p>把同一件事放到三家云厂商的货架上看，Google 这家的状态最靠后。以下为截至 2026 年 8 月的口径，来自 The Agent Ecosystem 对厂商文档的综述；其中效果数字均为<strong>各厂商自报</strong>，无独立复现。</p>
+
+  <figure>
+    <p class="fig-title">图 7 · 三厂商蒸馏产品成熟度</p>
+    <p class="fig-sub">一句话总结：OpenAI 与 AWS 的同类能力都已 GA，Google 的还停在「不许生产」的早期访问。</p>
+    <svg class="diagram" viewBox="0 0 960 210" role="img" aria-label="三厂商成熟度对比：OpenAI 已 GA，Amazon Bedrock 2025 年 5 月 GA，Google 仍为 Early Access">
+      <rect class="svg-box-accent" x="8" y="30" width="296" height="130" rx="10"></rect>
+      <text class="svg-t" x="156" y="66" text-anchor="middle">OpenAI 蒸馏</text>
+      <text class="svg-mono" x="156" y="94" text-anchor="middle">GA · 已正式可用</text>
+      <text class="svg-s" x="156" y="120" text-anchor="middle">存下前沿模型输出 → 微调便宜模型</text>
+      <text class="svg-s" x="156" y="142" text-anchor="middle">定价随微调产品公开</text>
+
+      <rect class="svg-box-accent" x="332" y="30" width="296" height="130" rx="10"></rect>
+      <text class="svg-t" x="480" y="66" text-anchor="middle">Amazon Bedrock 蒸馏</text>
+      <text class="svg-mono" x="480" y="94" text-anchor="middle">GA · 2025-05</text>
+      <text class="svg-s" x="480" y="120" text-anchor="middle">教师生成合成响应或复用调用日志</text>
+      <text class="svg-s" x="480" y="142" text-anchor="middle">付教师推理 ＋ 学生微调／托管费</text>
+
+      <rect class="svg-box-bad" x="656" y="30" width="296" height="130" rx="10"></rect>
+      <text class="svg-t" x="804" y="66" text-anchor="middle">Google Gemini 蒸馏</text>
+      <text class="svg-mono" x="804" y="94" text-anchor="middle">Early Access · 不许生产</text>
+      <text class="svg-s" x="804" y="120" text-anchor="middle">白名单 ＋ 单区域 ＋ 30 天初始期</text>
+      <text class="svg-s" x="804" y="142" text-anchor="middle">价格未公开 · 文档页现已 404</text>
+
+      <text class="svg-s" x="480" y="192" text-anchor="middle">成熟度排序（截至 2026-08 口径）：OpenAI ＝ Bedrock（GA） ＞ Google（早期访问）</text>
+    </svg>
+    <figcaption><b>来源：</b>The Agent Ecosystem 厂商文档综述。Google 一栏的现状补充至 2026-11-20 实测。</figcaption>
+  </figure>
+
+  <ul class="tight">
+    <li><strong>OpenAI（GA）：</strong>把前沿模型的 completions 存下来，再微调便宜模型。其 cookbook 示例（厂商自报）：未蒸馏的 gpt-4o-mini 准确率 69.00%，教师 gpt-4o 为 81.80%，蒸馏后学生达 79.33%。</li>
+    <li><strong>Amazon Bedrock Model Distillation（2025-05 GA）：</strong>教师生成合成响应或复用既有调用日志，平台自动微调学生；收费 = 教师推理 ＋ 学生微调／托管。早期样例（2024-12 预览期，厂商口径）：Claude 3 Haiku 蒸自 Claude 3.5 Sonnet，在特定任务上达到 Sonnet 级准确率。</li>
+    <li><strong>Google Gemini Distillation Service：</strong>Early Access、不许生产、价格未公开——三家中最落后，且文档页现已下线。</li>
+  </ul>
+</section>
+
+<section id="verdicts">
+  <div class="sec-head"><span class="sec-no">09</span><h2>逐项裁定表（14 条）</h2></div>
+  <p>把围绕这条新闻的每一条具体说法单独拎出来裁定。等级含义：</p>
+  <div class="legend">
+    <span><span class="grade gA">A</span> 一手官方来源</span>
+    <span><span class="grade gB">B</span> 基于原始文档的二手复核</span>
+    <span><span class="grade gC">C</span> 单一来源或转述</span>
+    <span><span class="grade gD">D</span> 无支持或已被证伪</span>
+  </div>
+  <div class="controls" role="group" aria-label="按等级筛选">
+    <button type="button" class="chip-btn" data-filter="all" aria-pressed="true">全部</button>
+    <button type="button" class="chip-btn" data-filter="A" aria-pressed="false">A 级</button>
+    <button type="button" class="chip-btn" data-filter="B" aria-pressed="false">B 级</button>
+    <button type="button" class="chip-btn" data-filter="D" aria-pressed="false">D 级</button>
+    <input type="search" class="search-box" id="claimSearch" placeholder="搜索说法或依据，如：定价、Aura、404…" aria-label="搜索裁定条目" />
+  </div>
+  <p class="count-note" id="countNote">共 14 条</p>
+  <div class="table-scroll">
+  <table class="verdict-table" id="verdictTable">
+    <thead><tr><th style="width:44px">#</th><th>说法</th><th style="width:86px">裁定</th><th>依据</th></tr></thead>
+    <tbody>
+      <tr data-grades="A"><td class="mono">1</td><td class="claim">Google 曾推出 Gemini Distillation Service</td><td><span class="grade gA">A · 成立</span></td><td class="basis">官方 release notes 2026-05-08 条目（Gemini Enterprise Agent Platform）</td></tr>
+      <tr data-grades="A B"><td class="mono">2</td><td class="claim">状态为 Early Access / Pre-GA，明确不许用于生产</td><td><span class="grade gA">A/B · 成立</span></td><td class="basis">release notes 定性 ＋ 文档留存与两篇复核一致</td></tr>
+      <tr data-grades="B"><td class="mono">3</td><td class="claim">教师 gemini-3.1-pro、学生 gemini-2.5-flash 为唯一配对</td><td><span class="grade gB">B · 成立</span></td><td class="basis">Wayback 存档截图 ＋ AI Insiders、Cocoloop 两篇复核一致</td></tr>
+      <tr data-grades="B"><td class="mono">4</td><td class="claim">训练使用教师的 Raw Thoughts，而非仅最终答案</td><td><span class="grade gB">B · 成立</span></td><td class="basis">AI Insiders 2026-07-29；LINUX DO 留存的文档摘要口径相同</td></tr>
+      <tr data-grades="B"><td class="mono">5</td><td class="claim">数据集只需 prompts，无需人工标注答案</td><td><span class="grade gB">B · 成立</span></td><td class="basis">两篇基于原始文档的复核一致：目标输出由教师在作业中生成</td></tr>
+      <tr data-grades="B"><td class="mono">6</td><td class="claim">参数：建议 ≥1,000 条 / 上限 50,000 条 / 输入 ≤8K / 教师输出 ≤24K tokens / 文件 ≤1 GB / 仅纯文本</td><td><span class="grade gB">B · 成立</span></td><td class="basis">Cocoloop 2026-09-15 逐行核对原始文档；AI Insiders 口径一致</td></tr>
+      <tr data-grades="B"><td class="mono">7</td><td class="claim">准入：项目白名单 ＋ 仅 us-central1 ＋ 需 Admin IAM 角色 ＋ 初始访问期 30 天</td><td><span class="grade gB">B · 成立</span></td><td class="basis">Cocoloop 2026-09-15 复核</td></tr>
+      <tr data-grades="B"><td class="mono">8</td><td class="claim">定价未公开（文档无定价、配额与 GA 时间）</td><td><span class="grade gB">B · 成立</span></td><td class="basis">文档缺失此项，两篇复核一致指出</td></tr>
+      <tr data-grades="B"><td class="mono">9</td><td class="claim">原文档页现已返回 404，同级页面正常</td><td><span class="grade gB">B · 成立</span></td><td class="basis">OrcaRouter 2026-11-20 实测；下线具体日期未知</td></tr>
+      <tr data-grades="B"><td class="mono">10</td><td class="claim">现行开放模型蒸馏的教师为 GLM 5.2，学生为 Qwen3 / Gemma 3</td><td><span class="grade gB">B · 成立</span></td><td class="basis">现行文档（2026-11-20 更新），经 OrcaRouter 核查</td></tr>
+      <tr data-grades="B"><td class="mono">11</td><td class="claim">gemini-2.5-flash 已弃用，2026-12-01 起请求自动路由至 gemini-3.5-flash-lite</td><td><span class="grade gB">B · 成立</span></td><td class="basis">Google 定价页，经 OrcaRouter 转述</td></tr>
+      <tr data-grades="D"><td class="mono">12</td><td class="claim">Anthropic / OpenAI 投诉导致 Google 撤下该服务</td><td><span class="grade gD">D · 无支持</span></td><td class="basis">无任何文件、声明或第二来源；仅见于 @chetaslua 单条 X 帖</td></tr>
+      <tr data-grades="D"><td class="mono">13</td><td class="claim">该项目代号为 “Aura”</td><td><span class="grade gD">D · 无支持</span></td><td class="basis">Google 任何页面、模型列表、发布说明中均查无此名</td></tr>
+      <tr data-grades="D"><td class="mono">14</td><td class="claim">2026-11-26 正式发布、production-grade、教师为 1.5 Pro / 2.0 Flash、可省 60–80% 成本</td><td><span class="grade gD">D · 已证伪</span></td><td class="basis">emergent.sh 2026-11-27 稿，四处细节与全部 A/B 级文档证据矛盾</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section id="reading">
+  <div class="sec-head"><span class="sec-no">10</span><h2>解读：这件事真正说明了什么</h2></div>
+
+  <h3>1. 授权边界即商业边界</h3>
+  <p>同一套技术动作，在授权边界内是产品功能，越界就是违约甚至诉讼理由——区别不在技术，在服务条款（Cocoloop）。Google 自家 API 条款本就禁止用其服务开发竞争模型，这个 Early Access 本质上是它对自家反蒸馏条款开的一次受控例外试点（此句为本报告的推断，见口径保留）。</p>
+
+  <h3>2. 它是锁定工具，不只是效率工具</h3>
+  <p>技术上，教师和学生并没有必要同厂。Google 只让 Gemini 教 Gemini，等于把效率增益和微调后的检查点全部留在自家技术栈里，给企业多一个「标准化到 Gemini」的理由（AI Insiders，2026-07）。</p>
+
+  <h3>3. 收入结构：卖蒸馏 = 卖更多 Pro 调用</h3>
+  <p>第 05 节的算例说明，蒸馏作业的成本大头是教师推理（约 $1,860 / 10 万条量级），学生侧微调相对微小。对 Google 而言，蒸馏服务卖得越好，Pro 的调用量涨得越多——这解释了它为什么愿意做这门「教小模型抢自己生意」的生意。</p>
+
+  <h3>4. 政治化氛围下的低调进退——事实与因果必须分开</h3>
+  <p>2026 年，「蒸馏」一词在美国已被高度政治化（美方机构多次指控中国公司蒸馏美国模型）。可核查的事实是：Google 低调试点了 Gemini 教师蒸馏、后来悄然下线该页、现行文档的教师位换成了第三方 GLM 5.2。但<strong>把下线归因于政治压力或竞对投诉，没有任何证据</strong>——事实归事实，因果归因果，本报告不替任何人补因果。</p>
+
+  <h3>5. 对从业者的实际意义</h3>
+  <ul class="tight">
+    <li>现在<strong>没有文档支持的 Gemini 教师蒸馏路径可用</strong>，不要按「已发布」去规划接入。</li>
+    <li>今天文档在案的 Google 路径是 <strong>GLM 5.2 教 Qwen3 / Gemma 3</strong> 的开放模型蒸馏调优；要 Gemini 式的前沿教师蒸馏，现成选项是 OpenAI / Bedrock 的 GA 产品，或自建管线。</li>
+    <li>Google 公布过的参数（1,000–50,000 条 prompts、单条输入 ≤8K tokens、教师输出 ≤24K tokens）仍可作为<strong>自建蒸馏管线时的工程标尺</strong>参考。</li>
+  </ul>
+</section>
+
+<section id="caveats">
+  <div class="sec-head"><span class="sec-no">11</span><h2>口径保留（读结论前先看这里）</h2></div>
+  <div class="callout warn">
+    <ul class="tight" style="margin-bottom:4px">
+      <li><strong>规格细节是二手复核，非原文直引。</strong>原文档页已下线，本报告的服务规格来自 AI Insiders 与 Cocoloop 两篇声称逐行核对过原始文档的复核，加上 Wayback 存档截图；未能再读到 Google 原文全文，故相关条目定级 B 而非 A。</li>
+      <li><strong>404 是 2026-11-20 的实测，不是下线日期。</strong>下线发生在 2026-08-09（最后存档）之后、11-20 之前，只能给窗口，不能定日；任何给出具体撤下日期的说法都是猜测。</li>
+      <li><strong>成本数字是算术推演，不是报价。</strong>$1,860 与 $702 均为 OrcaRouter 按公开单价、按假设负载算出的教师生成成本，服务本身从未公布定价。</li>
+      <li><strong>「受控例外试点」是解读，不是官方表述。</strong>它是对「反蒸馏条款 ＋ Early Access 申请制」这一组合关系的推断，Google 从未这样描述过该服务。</li>
+      <li><strong>横向对比的效果数字均为厂商自报。</strong>OpenAI cookbook 的 69.00% / 79.33% 与 Bedrock 的 Haiku 样例均出自各厂商自家材料，无独立复现；对比口径截至 2026 年 8 月。</li>
+      <li><strong>未决问题：</strong>该服务是否会以其他形态回归、原白名单客户的作业现状如何、文档页下线的内部原因——公开来源均无答案，本报告不猜测。</li>
+    </ul>
+  </div>
+</section>
+
+<section id="sources">
+  <div class="sec-head"><span class="sec-no">12</span><h2>来源清单</h2></div>
+  <h3>A 级 · 一手官方</h3>
+  <ol class="sources">
+    <li>
+      <span class="sname">Google Cloud — Gemini Enterprise Agent Platform release notes</span>（2026-05-08 条目）
+      <span class="snote">唯一一手记录：“Gemini Distillation Service Early Access”。</span>
+      <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes">docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes</a>
+    </li>
+  </ol>
+  <h3>B 级 · 基于原始文档的二手复核</h3>
+  <ol class="sources" start="2">
+    <li>
+      <span class="sname">OrcaRouter —《Gemini 3.1 Pro Distillation: What the Aura Leak Shows》</span>（2026-11-20）
+      <span class="snote">404 实测、同级页对照、Aura／投诉说逐项核查、成本算例、现行 GLM 5.2 教师页核查。</span>
+      <a href="https://www.orcarouter.ai/blog/gemini-3-1-pro-distillation-aura-leak">orcarouter.ai/blog/gemini-3-1-pro-distillation-aura-leak</a>
+    </li>
+    <li>
+      <span class="sname">AI Insiders —《Google lets Gemini Flash inherit Pro's reasoning, not just its text》</span>（2026-07-29）
+      <span class="snote">Raw Thoughts 机制、唯一配对、推荐场景与锁定逻辑的第一波复核。</span>
+      <a href="https://www.aiinsiders.net/article/google-lets-gemini-flash-inherit-pros-reasoning-not-just">aiinsiders.net/article/google-lets-gemini-flash-inherit-pros-reasoning-not-just</a>
+    </li>
+    <li>
+      <span class="sname">Cocoloop —《Gemini Distillation Service Enters Preview, Locked to One Region》</span>（2026-09-15）
+      <span class="snote">自称逐行核对原始文档：参数、准入五道门、定价缺失。</span>
+      <a href="https://news.cocoloop.cn/en/2026/09/gemini-distillation-preview/">news.cocoloop.cn/en/2026/09/gemini-distillation-preview/</a>
+    </li>
+    <li>
+      <span class="sname">The Agent Ecosystem —《Model Distillation for Small Language Models, Explained》</span>
+      <span class="snote">三厂商蒸馏产品综述（截至 2026-08 口径）：OpenAI GA、Bedrock 2025-05 GA 及各自报效果数字。</span>
+      <a href="https://www.theagentecosystem.com/blog/model-distillation-small-language-models">theagentecosystem.com/blog/model-distillation-small-language-models</a>
+    </li>
+  </ol>
+  <h3>C / D 级 · 仅作传闻样本，不作事实依据</h3>
+  <ol class="sources" start="6">
+    <li>
+      <span class="sname">LINUX DO 帖子</span>（2026-07-29）
+      <span class="snote">第一波传播样本，留存了文档摘要（Pre-GA、不建议生产、Raw Thoughts 说法）。</span>
+      <a href="https://linux.do/t/topic/2669630">linux.do/t/topic/2669630</a>
+    </li>
+    <li>
+      <span class="sname">emergent.sh —《Google Launches Gemini Distillation Service for Enterprises》</span>（2026-11-27）
+      <span class="snote">「11-26 正式发布」稿，关键细节已被证伪，列入清单仅为标记不可引用。</span>
+      <a href="https://emergent.sh/news/google-launches-gemini-distillation-service">emergent.sh/news/google-launches-gemini-distillation-service</a>
+    </li>
+    <li>
+      <span class="sname">X 帖 @chetaslua</span>（2026-11-18）
+      <span class="snote">「投诉撤下」说与 “Aura” 代号的唯一出处，均无第二来源支持（原帖无稳定链接，此处仅记出处账号与日期）。</span>
+    </li>
+  </ol>
+</section>
+
+<footer>
+  <p>核查日期：2026-11-27（Asia/Shanghai）。本报告所有数值与说法均标注来源与证据等级；B 级规格来自原文档下线前的二手复核，引用时请连同第 11 节口径保留一并转述。页面为静态快照，后续状态变化需重新核查。</p>
+</footer>
+
+</div>
+<script>
+(function(){
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.chip-btn'));
+  var rows = Array.prototype.slice.call(document.querySelectorAll('#verdictTable tbody tr'));
+  var search = document.getElementById('claimSearch');
+  var note = document.getElementById('countNote');
+  var activeFilter = 'all';
+
+  function apply(){
+    var q = (search.value || '').trim().toLowerCase();
+    var shown = 0;
+    rows.forEach(function(tr){
+      var grades = (tr.getAttribute('data-grades') || '').split(' ');
+      var okGrade = activeFilter === 'all' || grades.indexOf(activeFilter) !== -1;
+      var okText = !q || tr.textContent.toLowerCase().indexOf(q) !== -1;
+      var vis = okGrade && okText;
+      tr.hidden = !vis;
+      if (vis) shown++;
+    });
+    note.textContent = '显示 ' + shown + ' / 共 ' + rows.length + ' 条';
+  }
+  buttons.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      buttons.forEach(function(b){ b.setAttribute('aria-pressed','false'); });
+      btn.setAttribute('aria-pressed','true');
+      activeFilter = btn.getAttribute('data-filter');
+      apply();
+    });
+  });
+  search.addEventListener('input', apply);
+  apply();
+})();
+</script>
+</body>
+</html>
