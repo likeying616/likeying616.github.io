@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jev 底层架构：两种可能形态 · 社区逆向分析图解</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: #f1f5f9; color: #1e293b; padding: 32px 16px 48px; line-height: 1.6;
+  }
+  .page { max-width: 960px; margin: 0 auto; }
+  header.page-head { text-align: center; margin-bottom: 28px; }
+  header.page-head h1 { font-size: 26px; font-weight: 800; letter-spacing: .5px; }
+  header.page-head p { color: #64748b; font-size: 14px; margin-top: 8px; }
+  .card {
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 18px;
+    box-shadow: 0 4px 18px rgba(15, 23, 42, .06);
+    margin-bottom: 28px; overflow: hidden;
+  }
+  .card-head { padding: 20px 28px 6px; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .badge {
+    font-size: 13px; font-weight: 800; color: #fff; border-radius: 999px;
+    padding: 3px 14px; white-space: nowrap;
+  }
+  .b-teal { background: #0f766e; } .b-amber { background: #b45309; } .b-violet { background: #6d28d9; }
+  .card-head h2 { font-size: 20px; font-weight: 800; }
+  .card-head .sub { width: 100%; color: #64748b; font-size: 14px; margin-top: 2px; }
+  .diagram { padding: 8px 12px 4px; }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .takeaway { margin: 6px 20px 22px; border-radius: 12px; padding: 14px 18px; font-size: 14.5px; }
+  .t-teal { background: #f0fdfa; border: 1px solid #99f6e4; color: #134e4a; }
+  .t-amber { background: #fffbeb; border: 1px solid #fde68a; color: #78350f; }
+  .t-violet { background: #f5f3ff; border: 1px solid #ddd6fe; color: #4c1d95; }
+  .takeaway b { font-weight: 800; }
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 28px; }
+  @media (max-width: 640px) { .compare { grid-template-columns: 1fr; } }
+  .cmp {
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px 18px; font-size: 14px;
+  }
+  .cmp h3 { font-size: 15px; margin-bottom: 6px; }
+  .cmp.teal h3 { color: #0f766e; } .cmp.amber h3 { color: #b45309; }
+  .cmp p { color: #475569; }
+  .verdict {
+    background: #1e1b4b; color: #e0e7ff; border-radius: 14px; padding: 18px 22px; font-size: 14.5px; margin-bottom: 24px;
+  }
+  .verdict b { color: #fff; }
+  footer.note { text-align: center; color: #94a3b8; font-size: 12.5px; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="page-head">
+    <h1>Jev 底层架构：两种可能形态</h1>
+    <p>社区逆向分析图解 · 三张可独立使用的图示 · 2026-10-13<br>示例场景：咖啡店小票 —— 同一杯拿铁被扣了两次 ¥129.00，该不该自动退款？</p>
+  </header>
+
+  <!-- ================= 图一：双向编码器 ================= -->
+  <section class="card">
+    <div class="card-head">
+      <span class="badge b-teal">图一</span>
+      <h2>BERT 风格双向编码器</h2>
+      <p class="sub">输入的所有位置互相“看到” —— 天生为分类 / 评分 / 判断类任务而设计</p>
+    </div>
+    <div class="diagram">
+    <svg viewBox="0 0 880 850" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif">
+      <defs>
+        <marker id="arr1" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+          <path d="M0,0 L8,3 L0,6 Z" fill="#0f766e"></path>
+        </marker>
+      </defs>
+
+      <!-- ① 输入 -->
+      <text x="40" y="28" font-size="14" font-weight="700" fill="#64748b">① 输入：state + 问题，一次全部送入</text>
+      <g font-size="15" fill="#134e4a" text-anchor="middle">
+        <rect x="40" y="40" width="64" height="46" rx="12" fill="#ccfbf1" stroke="#14b8a6" stroke-width="1.5"/><text x="72" y="69">[CLS]</text>
+        <rect x="112" y="40" width="190" height="46" rx="12" fill="#ffffff" stroke="#14b8a6" stroke-width="1.5"/><text x="207" y="69">state：小票 + 订单 JSON</text>
+        <rect x="310" y="40" width="64" height="46" rx="12" fill="#ccfbf1" stroke="#14b8a6" stroke-width="1.5"/><text x="342" y="69">[SEP]</text>
+        <rect x="382" y="40" width="110" height="46" rx="12" fill="#ffffff" stroke="#14b8a6" stroke-width="1.5"/><text x="437" y="69">Q1 · Choice</text>
+        <rect x="500" y="40" width="150" height="46" rx="12" fill="#ffffff" stroke="#14b8a6" stroke-width="1.5"/><text x="575" y="69">退款/转人工/驳回</text>
+        <rect x="658" y="40" width="110" height="46" rx="12" fill="#ffffff" stroke="#14b8a6" stroke-width="1.5"/><text x="713" y="69">Q2 · Score</text>
+      </g>
+      <line x1="440" y1="96" x2="440" y2="124" stroke="#0f766e" stroke-width="2" marker-end="url(#arr1)"/>
+      <text x="452" y="117" font-size="13" fill="#0f766e">全部 token 同时送入</text>
+
+      <!-- ② 双向注意力 -->
+      <text x="40" y="152" font-size="14" font-weight="700" fill="#64748b">② 双向注意力：每个位置都能“看到”所有其他位置</text>
+      <g>
+        <g stroke="#0f766e" stroke-width="1">
+          <rect x="200" y="180" width="24" height="24" fill="#5eead4"/><rect x="229" y="180" width="24" height="24" fill="#5eead4"/><rect x="258" y="180" width="24" height="24" fill="#5eead4"/><rect x="287" y="180" width="24" height="24" fill="#5eead4"/><rect x="316" y="180" width="24" height="24" fill="#5eead4"/><rect x="345" y="180" width="24" height="24" fill="#5eead4"/>
+          <rect x="200" y="209" width="24" height="24" fill="#5eead4"/><rect x="229" y="209" width="24" height="24" fill="#5eead4"/><rect x="258" y="209" width="24" height="24" fill="#5eead4"/><rect x="287" y="209" width="24" height="24" fill="#5eead4"/><rect x="316" y="209" width="24" height="24" fill="#5eead4"/><rect x="345" y="209" width="24" height="24" fill="#5eead4"/>
+          <rect x="200" y="238" width="24" height="24" fill="#5eead4"/><rect x="229" y="238" width="24" height="24" fill="#5eead4"/><rect x="258" y="238" width="24" height="24" fill="#5eead4"/><rect x="287" y="238" width="24" height="24" fill="#5eead4"/><rect x="316" y="238" width="24" height="24" fill="#5eead4"/><rect x="345" y="238" width="24" height="24" fill="#5eead4"/>
+          <rect x="200" y="267" width="24" height="24" fill="#5eead4"/><rect x="229" y="267" width="24" height="24" fill="#5eead4"/><rect x="258" y="267" width="24" height="24" fill="#5eead4"/><rect x="287" y="267" width="24" height="24" fill="#5eead4"/><rect x="316" y="267" width="24" height="24" fill="#5eead4"/><rect x="345" y="267" width="24" height="24" fill="#5eead4"/>
+          <rect x="200" y="296" width="24" height="24" fill="#5eead4"/><rect x="229" y="296" width="24" height="24" fill="#5eead4"/><rect x="258" y="296" width="24" height="24" fill="#5eead4"/><rect x="287" y="296" width="24" height="24" fill="#5eead4"/><rect x="316" y="296" width="24" height="24" fill="#5eead4"/><rect x="345" y="296" width="24" height="24" fill="#5eead4"/>
+          <rect x="200" y="325" width="24" height="24" fill="#5eead4"/><rect x="229" y="325" width="24" height="24" fill="#5eead4"/><rect x="258" y="325" width="24" height="24" fill="#5eead4"/><rect x="287" y="325" width="24" height="24" fill="#5eead4"/><rect x="316" y="325" width="24" height="24" fill="#5eead4"/><rect x="345" y="325" width="24" height="24" fill="#5eead4"/>
+        </g>
+        <text x="284" y="376" font-size="14" text-anchor="middle" fill="#334155">双向掩码：全 1（无遮挡）</text>
+        <text x="284" y="398" font-size="14" font-weight="800" text-anchor="middle" fill="#0f766e">✓ 本路线采用</text>
+      </g>
+      <text x="440" y="272" font-size="15" font-weight="800" fill="#94a3b8" text-anchor="middle">VS</text>
+      <g opacity="0.55">
+        <g stroke-width="1">
+          <rect x="510" y="180" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="539" y="180" width="24" height="24" fill="#ffffff" stroke="#cbd5e1" stroke-dasharray="4 3"/><rect x="568" y="180" width="24" height="24" fill="#ffffff" stroke="#cbd5e1" stroke-dasharray="4 3"/><rect x="597" y="180" width="24" height="24" fill="#ffffff" stroke="#cbd5e1" stroke-dasharray="4 3"/><rect x="626" y="180" width="24" height="24" fill="#ffffff" stroke="#cbd5e1" stroke-dasharray="4 3"/><rect x="655" y="180" width="24" height="24" fill="#ffffff" stroke="#cbd5e1" stroke-dasharray="4 3"/>
+          <rect x="510" y="209" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="539" y="209" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="568" y="209" width="24" height="24" fill="#ffffff" stroke="#cbd5e1" stroke-dasharray="4 3"/><rect x="597" y="209" width="24" height="24" fill="#ffffff" stroke="#cbd5e1" stroke-dasharray="4 3"/><rect x="626" y="209" width="24" height="24" fill="#ffffff" stroke="#cbd5e1" stroke-dasharray="4 3"/><rect x="655" y="209" width="24" height="24" fill="#ffffff" stroke="#cbd5e1" stroke-dasharray="4 3"/>
+          <rect x="510" y="238" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="539" y="238" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="568" y="238" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="597" y="238" width="24" height="24" fill="#ffffff" stroke="#cbd5e1" stroke-dasharray="4 3"/><rect x="626" y="238" width="24" height="24" fill="#ffffff" stroke="#cbd5e1" stroke-dasharray="4 3"/><rect x="655" y="238" width="24" height="24" fill="#ffffff" stroke="#cbd5e1" stroke-dasharray="4 3"/>
+          <rect x="510" y="267" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="539" y="267" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="568" y="267" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="597" y="267" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="626" y="267" width="24" height="24" fill="#ffffff" stroke="#cbd5e1" stroke-dasharray="4 3"/><rect x="655" y="267" width="24" height="24" fill="#ffffff" stroke="#cbd5e1" stroke-dasharray="4 3"/>
+          <rect x="510" y="296" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="539" y="296" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="568" y="296" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="597" y="296" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="626" y="296" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="655" y="296" width="24" height="24" fill="#ffffff" stroke="#cbd5e1" stroke-dasharray="4 3"/>
+          <rect x="510" y="325" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="539" y="325" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="568" y="325" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="597" y="325" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="626" y="325" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="655" y="325" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/>
+        </g>
+        <text x="594" y="376" font-size="14" text-anchor="middle" fill="#64748b">因果掩码：下三角（只能看左侧）</text>
+        <text x="594" y="398" font-size="14" font-weight="800" text-anchor="middle" fill="#94a3b8">✗ 本路线不用</text>
+      </g>
+      <line x1="440" y1="410" x2="440" y2="438" stroke="#0f766e" stroke-width="2" marker-end="url(#arr1)"/>
+
+      <!-- ③ Encoder 堆叠 -->
+      <text x="40" y="466" font-size="14" font-weight="700" fill="#64748b">③ N 层 Transformer Encoder（双向自注意力 + 前馈网络）</text>
+      <g font-size="15" fill="#134e4a" text-anchor="middle">
+        <rect x="160" y="486" width="560" height="44" rx="12" fill="#f0fdfa" stroke="#14b8a6" stroke-width="1.5"/><text x="440" y="514">Encoder Layer（双向自注意力 + 前馈）</text>
+        <rect x="160" y="536" width="560" height="44" rx="12" fill="#f0fdfa" stroke="#14b8a6" stroke-width="1.5"/><text x="440" y="564">Encoder Layer（双向自注意力 + 前馈）</text>
+        <rect x="160" y="586" width="560" height="44" rx="12" fill="#f0fdfa" stroke="#14b8a6" stroke-width="1.5"/><text x="440" y="614">Encoder Layer（双向自注意力 + 前馈）</text>
+      </g>
+      <text x="742" y="564" font-size="14" font-weight="800" fill="#0f766e">× N 层</text>
+      <line x1="440" y1="636" x2="440" y2="664" stroke="#0f766e" stroke-width="2" marker-end="url(#arr1)"/>
+
+      <!-- ④ 并行决策头 -->
+      <text x="40" y="692" font-size="14" font-weight="700" fill="#64748b">④ 并行决策头：一次前向，同时输出所有答案</text>
+      <g>
+        <rect x="40" y="710" width="260" height="120" rx="14" fill="#ffffff" stroke="#14b8a6" stroke-width="1.5"/>
+        <text x="170" y="738" font-size="15" font-weight="800" fill="#0f766e" text-anchor="middle">Head · Choice</text>
+        <text x="58" y="764" font-size="13" fill="#334155">退款</text>
+        <rect x="104" y="752" width="150" height="13" rx="6.5" fill="#e2e8f0"/><rect x="104" y="752" width="108" height="13" rx="6.5" fill="#14b8a6"/>
+        <text x="262" y="764" font-size="12" fill="#0f766e">72%</text>
+        <text x="58" y="788" font-size="13" fill="#334155">转人工</text>
+        <rect x="104" y="776" width="150" height="13" rx="6.5" fill="#e2e8f0"/><rect x="104" y="776" width="29" height="13" rx="6.5" fill="#14b8a6"/>
+        <text x="262" y="788" font-size="12" fill="#0f766e">19%</text>
+        <text x="58" y="812" font-size="13" fill="#334155">驳回</text>
+        <rect x="104" y="800" width="150" height="13" rx="6.5" fill="#e2e8f0"/><rect x="104" y="800" width="14" height="13" rx="6.5" fill="#14b8a6"/>
+        <text x="262" y="812" font-size="12" fill="#0f766e">9%</text>
+
+        <rect x="310" y="710" width="260" height="120" rx="14" fill="#ffffff" stroke="#14b8a6" stroke-width="1.5"/>
+        <text x="440" y="738" font-size="15" font-weight="800" fill="#0f766e" text-anchor="middle">Head · Score</text>
+        <text x="440" y="792" font-size="40" font-weight="800" fill="#0f766e" text-anchor="middle">8 / 10</text>
+        <text x="440" y="816" font-size="12" fill="#64748b" text-anchor="middle">重复扣款确信度</text>
+
+        <rect x="580" y="710" width="260" height="120" rx="14" fill="#ffffff" stroke="#14b8a6" stroke-width="1.5"/>
+        <text x="710" y="738" font-size="15" font-weight="800" fill="#0f766e" text-anchor="middle">Head · Noul</text>
+        <text x="710" y="792" font-size="34" font-weight="800" fill="#0f766e" text-anchor="middle">是 · 0.95</text>
+        <text x="710" y="816" font-size="12" fill="#64748b" text-anchor="middle">是否重复扣款</text>
+      </g>
+    </svg>
+    </div>
+    <div class="takeaway t-teal">
+      <b>一句话：</b>天生为“理解后判断”而设计 —— 单次前向、无逐词生成；全局上下文带来强语义理解，天然适合分类 / 评分 / 判断；输出空间预先限定，不可能编造选项之外的答案。
+    </div>
+  </section>
+
+  <!-- ================= 图二：因果解码器改造 ================= -->
+  <section class="card">
+    <div class="card-head">
+      <span class="badge b-amber">图二</span>
+      <h2>被改造为直接预测的因果解码器</h2>
+      <p class="sub">保留 Transformer 解码器结构，但在生成循环开始前就停下，直接用预测头输出决策</p>
+    </div>
+    <div class="diagram">
+    <svg viewBox="0 0 880 810" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif">
+      <defs>
+        <marker id="arr2" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+          <path d="M0,0 L8,3 L0,6 Z" fill="#b45309"></path>
+        </marker>
+        <marker id="arr2g" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+          <path d="M0,0 L8,3 L0,6 Z" fill="#16a34a"></path>
+        </marker>
+      </defs>
+
+      <!-- ① 输入 -->
+      <text x="40" y="28" font-size="14" font-weight="700" fill="#64748b">① 输入</text>
+      <g font-size="15" fill="#78350f" text-anchor="middle">
+        <rect x="110" y="44" width="230" height="46" rx="12" fill="#ffffff" stroke="#d97706" stroke-width="1.5"/><text x="225" y="73">state：小票 + 订单 JSON</text>
+        <rect x="348" y="44" width="120" height="46" rx="12" fill="#ffffff" stroke="#d97706" stroke-width="1.5"/><text x="408" y="73">Q1 · Choice</text>
+        <rect x="476" y="44" width="180" height="46" rx="12" fill="#ffffff" stroke="#d97706" stroke-width="1.5"/><text x="566" y="73">退款 / 转人工 / 驳回</text>
+        <rect x="664" y="44" width="120" height="46" rx="12" fill="#ffffff" stroke="#d97706" stroke-width="1.5"/><text x="724" y="73">Q2 · Score</text>
+      </g>
+      <line x1="445" y1="96" x2="445" y2="122" stroke="#b45309" stroke-width="2" marker-end="url(#arr2)"/>
+
+      <!-- ② 因果解码器 -->
+      <text x="40" y="150" font-size="14" font-weight="700" fill="#64748b">② 因果 Transformer 解码器 —— 注意力只能看到左侧</text>
+      <rect x="170" y="166" width="550" height="66" rx="14" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+      <g stroke-width="1">
+        <rect x="198" y="184" width="13" height="13" fill="#f59e0b" stroke="#d97706"/><rect x="213" y="184" width="13" height="13" fill="none" stroke="#fcd34d" stroke-dasharray="3 2"/><rect x="228" y="184" width="13" height="13" fill="none" stroke="#fcd34d" stroke-dasharray="3 2"/><rect x="243" y="184" width="13" height="13" fill="none" stroke="#fcd34d" stroke-dasharray="3 2"/>
+        <rect x="198" y="199" width="13" height="13" fill="#f59e0b" stroke="#d97706"/><rect x="213" y="199" width="13" height="13" fill="#f59e0b" stroke="#d97706"/><rect x="228" y="199" width="13" height="13" fill="none" stroke="#fcd34d" stroke-dasharray="3 2"/><rect x="243" y="199" width="13" height="13" fill="none" stroke="#fcd34d" stroke-dasharray="3 2"/>
+        <rect x="198" y="214" width="13" height="13" fill="#f59e0b" stroke="#d97706"/><rect x="213" y="214" width="13" height="13" fill="#f59e0b" stroke="#d97706"/><rect x="228" y="214" width="13" height="13" fill="#f59e0b" stroke="#d97706"/><rect x="243" y="214" width="13" height="13" fill="none" stroke="#fcd34d" stroke-dasharray="3 2"/>
+      </g>
+      <text x="500" y="207" font-size="16" font-weight="700" fill="#92400e" text-anchor="middle">Transformer Decoder × N（因果注意力）</text>
+      <line x1="445" y1="238" x2="445" y2="260" stroke="#16a34a" stroke-width="2" marker-end="url(#arr2g)"/>
+
+      <!-- Prefill -->
+      <rect x="170" y="266" width="550" height="62" rx="14" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+      <text x="430" y="304" font-size="16" fill="#166534" text-anchor="middle">Prefill：把输入一次性编码为 KV 缓存</text>
+      <circle cx="688" cy="297" r="14" fill="#16a34a"/>
+      <text x="688" y="302" font-size="14" font-weight="800" fill="#ffffff" text-anchor="middle">✓</text>
+      <text x="742" y="303" font-size="14" font-weight="800" fill="#16a34a">保留</text>
+      <line x1="445" y1="334" x2="445" y2="356" stroke="#b45309" stroke-width="2" marker-end="url(#arr2)"/>
+
+      <!-- 停止横幅 -->
+      <rect x="120" y="362" width="650" height="78" rx="14" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+      <text x="445" y="392" font-size="17" font-weight="800" fill="#b91c1c" text-anchor="middle">✋ 在此停止 —— 不进入逐 token 生成循环</text>
+      <text x="445" y="417" font-size="13" fill="#b91c1c" text-anchor="middle">本该：t₁ → t₂ → t₃ → … 逐词生成（已掐断 ✗）</text>
+      <line x1="445" y1="446" x2="445" y2="468" stroke="#b45309" stroke-width="2" marker-end="url(#arr2)"/>
+
+      <!-- ③ 换头 -->
+      <text x="40" y="496" font-size="14" font-weight="700" fill="#64748b">③ 换头：丢掉 LM Head，换上只给选项打分的 Answer Head</text>
+      <rect x="40" y="512" width="390" height="104" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="7 5"/>
+      <text x="235" y="542" font-size="16" font-weight="700" fill="#64748b" text-anchor="middle">LM Head（语言模型头）</text>
+      <text x="235" y="566" font-size="13" fill="#64748b" text-anchor="middle">对 5 万+ 词表逐个打分 → 生成文字</text>
+      <text x="235" y="592" font-size="14" font-weight="700" fill="#94a3b8" text-anchor="middle">✗ 丢弃：Jev 不生成文字</text>
+      <line x1="434" y1="564" x2="446" y2="564" stroke="#b45309" stroke-width="2" marker-end="url(#arr2)"/>
+      <text x="440" y="550" font-size="12" font-weight="700" fill="#b45309" text-anchor="middle">替换</text>
+      <rect x="450" y="512" width="390" height="104" rx="14" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+      <text x="645" y="542" font-size="16" font-weight="700" fill="#92400e" text-anchor="middle">Answer Head（决策头）</text>
+      <text x="645" y="566" font-size="13" fill="#92400e" text-anchor="middle">只对用户给定的 N 个选项打分</text>
+      <text x="645" y="592" font-size="14" font-weight="700" fill="#b45309" text-anchor="middle">✓ 替换上场：一次给出全部选项分数</text>
+      <line x1="645" y1="622" x2="645" y2="644" stroke="#b45309" stroke-width="2" marker-end="url(#arr2)"/>
+
+      <!-- ④ 输出 -->
+      <text x="40" y="672" font-size="14" font-weight="700" fill="#64748b">④ 一次 softmax，直接输出决策（无自回归循环）</text>
+      <rect x="170" y="688" width="550" height="104" rx="14" fill="#ffffff" stroke="#d97706" stroke-width="2"/>
+      <text x="445" y="714" font-size="14" font-weight="700" fill="#92400e" text-anchor="middle">各选项概率 · 一次前向算出</text>
+      <text x="200" y="742" font-size="13" fill="#78350f">退款</text>
+      <rect x="250" y="730" width="280" height="13" rx="6.5" fill="#fef3c7"/><rect x="250" y="730" width="202" height="13" rx="6.5" fill="#d97706"/>
+      <text x="542" y="742" font-size="12" font-weight="700" fill="#92400e">0.72</text>
+      <text x="200" y="766" font-size="13" fill="#78350f">转人工</text>
+      <rect x="250" y="754" width="280" height="13" rx="6.5" fill="#fef3c7"/><rect x="250" y="754" width="53" height="13" rx="6.5" fill="#d97706"/>
+      <text x="542" y="766" font-size="12" font-weight="700" fill="#92400e">0.19</text>
+      <text x="200" y="790" font-size="13" fill="#78350f">驳回</text>
+      <rect x="250" y="778" width="280" height="13" rx="6.5" fill="#fef3c7"/><rect x="250" y="778" width="25" height="13" rx="6.5" fill="#d97706"/>
+      <text x="542" y="790" font-size="12" font-weight="700" fill="#92400e">0.09</text>
+    </svg>
+    </div>
+    <div class="takeaway t-amber">
+      <b>一句话：</b>复用解码器的大规模预训练知识，只是“停掉写字、换上打分头” —— <b>快</b>（省掉自回归循环）、<b>便宜</b>（无输出 token）、<b>“零幻觉”</b>（数学上不可能输出选项之外的值）。
+    </div>
+  </section>
+
+  <!-- ================= 图三：社区结论 ================= -->
+  <section class="card">
+    <div class="card-head">
+      <span class="badge b-violet">社区结论</span>
+      <h2>社区逆向分析的倾向性结论</h2>
+      <p class="sub">“更像一个双向编码器加并行标签头” —— 社区目前最认可的形态</p>
+    </div>
+    <div class="diagram">
+    <svg viewBox="0 0 880 720" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif">
+      <defs>
+        <marker id="arr3" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+          <path d="M0,0 L8,3 L0,6 Z" fill="#6d28d9"></path>
+        </marker>
+      </defs>
+
+      <!-- 输入 -->
+      <text x="40" y="28" font-size="14" font-weight="700" fill="#64748b">输入：一段 state + 多个类型化问题（一次送入）</text>
+      <rect x="40" y="48" width="300" height="118" rx="14" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+      <text x="190" y="78" font-size="16" font-weight="800" fill="#5b21b6" text-anchor="middle">state</text>
+      <text x="190" y="104" font-size="13" fill="#5b21b6" text-anchor="middle">咖啡店小票 / 订单 JSON</text>
+      <text x="190" y="126" font-size="13" fill="#5b21b6" text-anchor="middle">拿铁 ¥129.00 × 2 次扣款</text>
+      <g font-size="14" fill="#5b21b6" text-anchor="middle">
+        <rect x="380" y="48" width="460" height="34" rx="10" fill="#ffffff" stroke="#8b5cf6" stroke-width="1.5"/><text x="610" y="71">Q1 · Choice（该不该自动退款？）</text>
+        <rect x="380" y="88" width="460" height="34" rx="10" fill="#ffffff" stroke="#8b5cf6" stroke-width="1.5"/><text x="610" y="111">Q2 · Score（重复扣款确信度）</text>
+        <rect x="380" y="128" width="460" height="34" rx="10" fill="#ffffff" stroke="#8b5cf6" stroke-width="1.5"/><text x="610" y="151">Q3 · Noul（是否重复扣款？）</text>
+      </g>
+      <line x1="190" y1="172" x2="190" y2="224" stroke="#6d28d9" stroke-width="2" marker-end="url(#arr3)"/>
+      <line x1="610" y1="168" x2="610" y2="224" stroke="#6d28d9" stroke-width="2" marker-end="url(#arr3)"/>
+
+      <!-- 双向编码器 -->
+      <text x="40" y="252" font-size="14" font-weight="700" fill="#64748b">双向编码器：所有位置互见，一次读懂 state 与全部问题</text>
+      <rect x="140" y="268" width="600" height="76" rx="14" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+      <g>
+        <rect x="170" y="290" width="12" height="12" fill="#8b5cf6"/><rect x="184" y="290" width="12" height="12" fill="#8b5cf6"/><rect x="198" y="290" width="12" height="12" fill="#8b5cf6"/><rect x="212" y="290" width="12" height="12" fill="#8b5cf6"/>
+        <rect x="170" y="304" width="12" height="12" fill="#8b5cf6"/><rect x="184" y="304" width="12" height="12" fill="#8b5cf6"/><rect x="198" y="304" width="12" height="12" fill="#8b5cf6"/><rect x="212" y="304" width="12" height="12" fill="#8b5cf6"/>
+        <rect x="170" y="318" width="12" height="12" fill="#8b5cf6"/><rect x="184" y="318" width="12" height="12" fill="#8b5cf6"/><rect x="198" y="318" width="12" height="12" fill="#8b5cf6"/><rect x="212" y="318" width="12" height="12" fill="#8b5cf6"/>
+      </g>
+      <text x="480" y="302" font-size="17" font-weight="800" fill="#5b21b6" text-anchor="middle">Bidirectional Encoder × N</text>
+      <text x="480" y="326" font-size="13" fill="#6d28d9" text-anchor="middle">共享语义理解：state 与问题互相“看到”</text>
+      <line x1="170" y1="350" x2="170" y2="376" stroke="#6d28d9" stroke-width="2" marker-end="url(#arr3)"/>
+      <line x1="440" y1="350" x2="440" y2="376" stroke="#6d28d9" stroke-width="2" marker-end="url(#arr3)"/>
+      <line x1="710" y1="350" x2="710" y2="376" stroke="#6d28d9" stroke-width="2" marker-end="url(#arr3)"/>
+
+      <!-- 并行标签头 -->
+      <text x="40" y="404" font-size="14" font-weight="700" fill="#64748b">并行标签头：每个问题一个独立打分头，同时输出</text>
+      <g>
+        <rect x="40" y="420" width="260" height="128" rx="14" fill="#ffffff" stroke="#8b5cf6" stroke-width="1.5"/>
+        <text x="170" y="448" font-size="15" font-weight="800" fill="#6d28d9" text-anchor="middle">标签头 ① · Choice</text>
+        <text x="170" y="492" font-size="30" font-weight="800" fill="#5b21b6" text-anchor="middle">退款 0.72</text>
+        <text x="170" y="518" font-size="12" fill="#6d28d9" text-anchor="middle">附完整概率分布</text>
+        <text x="170" y="538" font-size="12" fill="#94a3b8" text-anchor="middle">转人工 0.19 · 驳回 0.09</text>
+
+        <rect x="310" y="420" width="260" height="128" rx="14" fill="#ffffff" stroke="#8b5cf6" stroke-width="1.5"/>
+        <text x="440" y="448" font-size="15" font-weight="800" fill="#6d28d9" text-anchor="middle">标签头 ② · Score</text>
+        <text x="440" y="492" font-size="30" font-weight="800" fill="#5b21b6" text-anchor="middle">8 / 10</text>
+        <text x="440" y="518" font-size="12" fill="#6d28d9" text-anchor="middle">重复扣款确信度</text>
+        <text x="440" y="538" font-size="12" fill="#94a3b8" text-anchor="middle">置信度 0.84</text>
+
+        <rect x="580" y="420" width="260" height="128" rx="14" fill="#ffffff" stroke="#8b5cf6" stroke-width="1.5"/>
+        <text x="710" y="448" font-size="15" font-weight="800" fill="#6d28d9" text-anchor="middle">标签头 ③ · Noul</text>
+        <text x="710" y="492" font-size="30" font-weight="800" fill="#5b21b6" text-anchor="middle">是 · 0.95</text>
+        <text x="710" y="518" font-size="12" fill="#6d28d9" text-anchor="middle">是否重复扣款</text>
+        <text x="710" y="538" font-size="12" fill="#94a3b8" text-anchor="middle">置信度 0.95</text>
+      </g>
+
+      <!-- 社区 verdict -->
+      <rect x="40" y="572" width="800" height="98" rx="14" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+      <text x="70" y="602" font-size="15" font-weight="800" fill="#5b21b6">社区倾向性结论</text>
+      <text x="70" y="628" font-size="14" fill="#4c1d95">“更像一个双向编码器加并行标签头”</text>
+      <text x="70" y="652" font-size="12.5" fill="#6d28d9">开源复刻 Laya（ModernBERT encoder 路线）在 typed-decisions 基准上已证明该形态可行。</text>
+
+      <text x="40" y="696" font-size="12.5" fill="#64748b">诚实标注：小 encoder 复刻得了“形态”，复刻不了 Jev 的知识深度（MMLU 约 84.6%、64K 上下文）—— 这正是“解码器改造派”依然有力的原因。</text>
+    </svg>
+    </div>
+    <div class="takeaway t-violet">
+      <b>一句话：</b>不写字，只给带概率的答案 —— 把“做判断”从 LLM 的副业变成主业。
+    </div>
+  </section>
+
+  <!-- 对比 -->
+  <div class="compare">
+    <div class="cmp teal">
+      <h3>图一 · 双向编码器路线</h3>
+      <p>为“理解”而生：全输入互见，一次编码、并行打分。社区逆向最倾向的形态（Laya 复刻是存在性证明）。</p>
+    </div>
+    <div class="cmp amber">
+      <h3>图二 · 因果解码器改造路线</h3>
+      <p>为“复用知识”而生：保留 decoder 预训练的广博知识，只掐掉生成、换上决策头。最能解释 MMLU 84.6% 与 64K 上下文。</p>
+    </div>
+  </div>
+
+  <div class="verdict">
+    <b>社区共识一句话：</b>两条路线在“产品形态”上是等价的 —— 都是 prefill 一次、并行读出、无自回归循环；分歧只在“底座是大规模 decoder 还是 encoder”。而真正的护城河不在架构，在决策数据的规模、概率校准（RLCD）与规模化 serving。
+  </div>
+
+  <footer class="note">
+    依据 2026-09-27《TypeSafe AI「Jev」实现原理猜测：分类汇总与可行性评估》研究报告整理；Jev 官方未公开架构细节，以上均为社区推测。
+  </footer>
+
+</div>
+</body>
+</html>

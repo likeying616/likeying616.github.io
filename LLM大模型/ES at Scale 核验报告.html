@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>ES at Scale 核验报告</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700;900&family=Noto+Sans+SC:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
+    <style>
+      :root{
+        --bg:#f7f6f3; --surface:#fffdfa; --surface2:#efede7; --ink:#1c1a17; --ink2:#4c463e; --ink3:#7d766a;
+        --line:#ddd8cd; --line2:#c9c2b2;
+        --es:#1d5fa8; --es-soft:#e3edf7; --rl:#8a5a1d; --rl-soft:#f4ead9;
+        --red:#b3352c; --red-soft:#f8e6e3; --green:#1e7a4f; --green-soft:#e2f0e7;
+        --amber:#96690d; --amber-soft:#f6ecd4; --slate:#5b6470; --slate-soft:#e8eaed;
+        --accent:#b3352c;
+        color-scheme: light dark;
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#141311; --surface:#1d1b18; --surface2:#26231f; --ink:#ece7dd; --ink2:#c4bcad; --ink3:#948b7c;
+          --line:#37332c; --line2:#4a453a;
+          --es:#6ea8dd; --es-soft:#22364c; --rl:#d9a45c; --rl-soft:#3d2f1a;
+          --red:#e0786e; --red-soft:#43231f; --green:#5cb98a; --green-soft:#1d3327;
+          --amber:#d9b45c; --amber-soft:#3a3018; --slate:#9aa4b0; --slate-soft:#2b2f36;
+          --accent:#e0786e;
+        }
+      }
+      *{box-sizing:border-box}
+      html{scroll-behavior:smooth}
+      body{margin:0;background:var(--bg);color:var(--ink);
+        font-family:"Noto Sans SC",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+        font-size:16.5px;line-height:1.75;-webkit-font-smoothing:antialiased}
+      .wrap{max-width:920px;margin:0 auto;padding:0 20px 80px}
+      h1,h2,h3{font-family:"Noto Serif SC","Songti SC",serif;line-height:1.35}
+      h2{font-size:26px;font-weight:900;margin:0 0 6px}
+      h3{font-size:19px;font-weight:700;margin:26px 0 8px}
+      p{margin:10px 0}
+      a{color:var(--es);text-decoration-thickness:1px;text-underline-offset:3px;word-break:break-all}
+      .mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.92em}
+      section{margin-top:56px}
+      .sec-head{border-top:3px solid var(--ink);padding-top:14px;margin-bottom:14px}
+      .sec-head .kicker{font-size:13px;letter-spacing:.14em;color:var(--ink3);font-weight:700}
+      .lead{font-size:17.5px;color:var(--ink2)}
+      .concl{border-left:4px solid var(--es);background:var(--es-soft);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0}
+      .warn{border-left:4px solid var(--red);background:var(--red-soft);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0}
+      .notebox{background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:16px 0}
+      header{padding:44px 0 8px}
+      .doc-tag{display:inline-block;font-size:13px;font-weight:700;letter-spacing:.12em;color:var(--accent);
+        border:1.5px solid var(--accent);border-radius:999px;padding:3px 12px}
+      h1{font-size:clamp(30px,6vw,44px);font-weight:900;margin:18px 0 10px}
+      .subtitle{font-size:18px;color:var(--ink2);margin:0 0 20px}
+      .meta-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:18px 0}
+      .meta-cell{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+      .meta-cell .k{font-size:12.5px;color:var(--ink3);font-weight:700;letter-spacing:.06em}
+      .meta-cell .v{font-weight:700;margin-top:2px}
+      .verdict{background:var(--surface);border:2px solid var(--ink);border-radius:12px;padding:20px 22px;margin:22px 0}
+      .verdict h2{font-size:21px;margin-bottom:8px}
+      .verdict ul{margin:8px 0 0;padding-left:20px}
+      .verdict li{margin:6px 0}
+      .chip{display:inline-block;font-weight:700;font-size:13px;border-radius:6px;padding:1px 9px;white-space:nowrap;vertical-align:baseline}
+      .gA{background:var(--green-soft);color:var(--green)}
+      .gB{background:var(--amber-soft);color:var(--amber)}
+      .gC{background:var(--slate-soft);color:var(--slate)}
+      .gD{background:var(--red-soft);color:var(--red)}
+      figure{margin:26px 0;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px 20px 14px}
+      figcaption{margin-top:12px}
+      figcaption .ft{font-weight:700;font-family:"Noto Serif SC",serif;font-size:16.5px;display:block}
+      figcaption .fs{color:var(--ink2);font-size:14.5px;display:block;margin-top:3px}
+      figure svg{width:100%;height:auto;display:block}
+      .loop{display:flex;flex-wrap:wrap;align-items:stretch;gap:0}
+      .step{flex:1 1 150px;background:var(--es-soft);border:1.5px solid var(--es);border-radius:10px;padding:12px 13px;min-width:140px}
+      .step .n{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;
+        background:var(--es);color:#fff;font-weight:700;font-size:14px;margin-bottom:6px}
+      .step .t{font-weight:700;display:block}
+      .step .d{font-size:13.5px;color:var(--ink2);display:block;line-height:1.55}
+      .arrow{align-self:center;font-size:20px;color:var(--es);padding:0 5px;font-weight:700}
+      .loop-back{text-align:center;color:var(--es);font-size:14px;font-weight:700;margin-top:10px}
+      .param-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+      .param{background:var(--surface2);border:1px solid var(--line2);border-radius:8px;padding:5px 12px;font-size:14px}
+      .vs{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+      @media (max-width:640px){.vs{grid-template-columns:1fr}}
+      .vs-panel{border-radius:10px;padding:16px;border:1.5px solid}
+      .vs-panel.rl{border-color:var(--rl);background:var(--rl-soft)}
+      .vs-panel.es{border-color:var(--es);background:var(--es-soft)}
+      .vs-panel h4{margin:0 0 8px;font-size:16px}
+      .tokens{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}
+      .tok{width:26px;height:26px;border-radius:6px;background:var(--surface);border:1.5px solid var(--rl);
+        display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--rl)}
+      .tok.bad{background:var(--red);border-color:var(--red);color:#fff}
+      .bigroll{display:flex;align-items:center;gap:12px;margin:10px 0}
+      .die{width:52px;height:52px;border-radius:10px;background:var(--surface);border:2px solid var(--es);position:relative;flex:none}
+      .die i{position:absolute;width:9px;height:9px;border-radius:50%;background:var(--es)}
+      .tblwrap{margin:18px 0}
+      table{border-collapse:collapse;width:100%;background:var(--surface);font-size:15px}
+      th,td{border:1px solid var(--line);padding:8px 10px;text-align:right}
+      th{background:var(--surface2);font-weight:700;text-align:right}
+      td:first-child,th:first-child{text-align:left;font-weight:600}
+      td.es-col{background:var(--es-soft);font-weight:700}
+      th.es-col{background:var(--es-soft)}
+      .tbl-cap{font-size:13.5px;color:var(--ink3);margin-top:6px}
+      @media (max-width:680px){
+        table.stack thead{display:none}
+        table.stack,table.stack tbody,table.stack tr,table.stack td{display:block;width:100%}
+        table.stack tr{border:1.5px solid var(--line2);border-radius:10px;margin-bottom:12px;background:var(--surface);overflow:hidden}
+        table.stack td{border:none;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:14px;text-align:right;padding:7px 12px}
+        table.stack td:last-child{border-bottom:none}
+        table.stack td::before{content:attr(data-th);font-size:13px;color:var(--ink3);font-weight:700;text-align:left}
+        table.stack td:first-child{background:var(--surface2);font-size:16px}
+        table.stack td:first-child::before{content:""}
+        table.stackblock td{display:block;text-align:left}
+        table.stackblock td::before{display:block;margin-bottom:2px}
+        table.stackblock td:first-child::before{content:""}
+      }
+      .filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 6px}
+      .filters input[type=search]{flex:1 1 200px;padding:9px 12px;border:1.5px solid var(--line2);border-radius:8px;
+        background:var(--surface);color:var(--ink);font-size:15px;min-height:40px;font-family:inherit}
+      .fbtn{border:1.5px solid var(--line2);background:var(--surface);color:var(--ink2);border-radius:999px;
+        padding:6px 14px;font-size:14px;font-weight:700;cursor:pointer;min-height:38px;font-family:inherit}
+      .fbtn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+      table.verdicts{table-layout:fixed}
+      table.verdicts td{text-align:left;vertical-align:top;overflow-wrap:break-word}
+      table.verdicts .basis{color:var(--ink2);font-size:14px}
+      .hidden-row{display:none}
+      nav.toc{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin:24px 0}
+      nav.toc .tt{font-weight:700;font-family:"Noto Serif SC",serif;margin-bottom:6px}
+      nav.toc ol{margin:6px 0;padding-left:22px}
+      nav.toc li{margin:3px 0}
+      nav.toc a{color:var(--ink);text-decoration:none;display:inline-block;padding:2px 0}
+      nav.toc a:hover{text-decoration:underline}
+      .seg{display:inline-flex;border:1.5px solid var(--line2);border-radius:9px;overflow:hidden;margin:8px 0}
+      .seg button{border:none;background:var(--surface);color:var(--ink2);padding:8px 16px;font-size:14.5px;font-weight:700;cursor:pointer;min-height:40px;font-family:inherit}
+      .seg button[aria-pressed=true]{background:var(--es);color:#fff}
+      .src-list{font-size:14.5px;color:var(--ink2)}
+      .src-list li{margin:8px 0}
+      footer{margin-top:64px;border-top:2px solid var(--line);padding-top:16px;color:var(--ink3);font-size:13.5px}
+      .stat-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:18px 0}
+      .stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-align:center}
+      .stat .num{font-family:"IBM Plex Mono",monospace;font-size:24px;font-weight:600;color:var(--es)}
+      .stat .lab{font-size:13px;color:var(--ink2);margin-top:2px}
+      ul.tight li{margin:5px 0}
+      @media print{ .filters,.seg{display:none} body{background:#fff} }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <span class="doc-tag">核验报告 · 已逐项对照一手来源</span>
+        <h1>「强化学习完了」？——ES at Scale 论文与热帖核验</h1>
+        <p class="subtitle">一篇 ICML 2026 正会论文说：不用反向传播、只给模型参数「加噪声试错」，也能微调十亿参数大模型。一条 32 万浏览的 X 热帖把它讲成了「RL 已死」。这份报告先用大白话讲清它到底做了什么，再逐项核对帖子的每个数字。</p>
+        <div class="meta-grid">
+          <div class="meta-cell"><div class="k">被核验帖子</div><div class="v">@CrazyShyyt · 2026-11-24 11:50（北京时间）</div></div>
+          <div class="meta-cell"><div class="k">帖子链接</div><div class="v"><a href="https://x.com/CrazyShyyt/status/2125074496264737147">x.com/CrazyShyyt/status/2125074496264737147</a></div></div>
+          <div class="meta-cell"><div class="k">互动（2026-11-27 10:41 读数，实时变化）</div><div class="v">浏览 325,423 · 赞 2,302 · 收藏 2,660 · 转发 286 · 回复 59 · 引用 96</div></div>
+          <div class="meta-cell"><div class="k">核验日期与口径</div><div class="v">2026-11-27 · 全部数字对照论文正式版 / arXiv 全文逐格核对</div></div>
+        </div>
+        <div class="verdict">
+          <h2>总判断（先说结论）</h2>
+          <ul>
+            <li><b>论文可信度：高。</b>ICML 2026 主会正式发表、代码公开、主表数字可复算，而且比较方式故意对自己不利（RL 逐个调参选最优，ES 只用一套固定参数）——结论只会更保守，不会注水。</li>
+            <li><b>帖子准确度：骨架真，修辞假。</b>方法、30 个种群、一套参数打天下、抗作弊、稳定性数字都源自论文；但它挑了最弱的 RL 变体来对比、把一个实验的数字挪成普遍属性、把「有时作弊」写成「必然作弊」。</li>
+            <li><b>真正的结论不是「RL 要死」。</b>是后训练多了一条不用反向传播的路：奖励只有最终结果、任务链条很长时，ES 是已被十亿参数实证的选项；短任务上 GRPO 仍然更便宜——这一点连作者团队自己的后续论文都承认。</li>
+          </ul>
+        </div>
+      </header>
+
+      <nav class="toc" aria-label="目录">
+        <div class="tt">目录</div>
+        <ol>
+          <li><a href="#plain">第一部分 · 通俗讲解：这事到底在说什么</a></li>
+          <li><a href="#sources">第二部分 · 核验正文：来源与方法</a></li>
+          <li><a href="#table1">Countdown 主结果：全表与复算</a></li>
+          <li><a href="#concise">简洁性实验：作弊与 15.5 倍的出处</a></li>
+          <li><a href="#missing">帖子没说的实验</a></li>
+          <li><a href="#followup">后续论文划出的边界</a></li>
+          <li><a href="#verdicts">逐条裁定总表（13 条）</a></li>
+          <li><a href="#caveats">口径保留清单与未核实项</a></li>
+        </ol>
+      </nav>
+
+      <section id="plain">
+        <div class="sec-head"><div class="kicker">第一部分</div><h2>通俗讲解：先把事情讲明白</h2></div>
+        <p class="lead">结论先行：这篇论文做的事，可以用一句话说完——<b>教大模型做题，不用「讲道理」，只用「多试几版、哪版分高就往哪版靠」。</b>下面用调收音机的比方讲透。</p>
+
+        <h3>1. 两种教法：逐字纠错 vs 整篇打分</h3>
+        <p>现在主流的微调方法（RL，强化学习，如 GRPO、PPO）像一位<b>逐字纠错的语文老师</b>：学生写一句话，老师要判断每个字、每个词用得好不好，再把「哪里错了」的信息一层层传回大脑（这就是反向传播和梯度）。学生写得越长，要追责的字越多——一句话 500 个词，到底哪个词挣了分、哪个词丢了分？很难说清。这叫<b>信用分配难题</b>。</p>
+        <p>这篇论文用的方法（ES，进化策略）像一位<b>只看总分的考官</b>：他不讲题、不纠错。他把同一个学生复制成 30 份，每份的大脑做一点点随机微调（相当于考前心态、习惯略有不同），让 30 份各写一篇完整的答案，最后只看每篇的总分，然后让「原版学生」朝高分那几份的方向挪一小步。如此反复。</p>
+        <p>听起来笨？但它有两个意想不到的好处：一是<b>不需要知道每个词的对错</b>，只有最终结果能打分的任务（比如一道题最终对没对）正好适配；二是<b>整个过程只需要让模型「答题」（推理），不需要「反刍纠错」（反向传播）</b>，省显存、易并行——30 份拷贝分给 30 台机器，每台最后只回传一个分数和一个随机种子编号即可。</p>
+
+        <figure>
+          <div class="loop" role="img" aria-label="ES 五步循环：复制加噪、完整答题、整篇打分、朝高分方向更新、重复">
+            <div class="step"><span class="n">1</span><span class="t">当前模型 θ</span><span class="d">手里有一个十亿参数的大模型，这是本轮的「原版」。</span></div>
+            <div class="arrow">→</div>
+            <div class="step"><span class="n">2</span><span class="t">复制 30 份，各加一点噪声</span><span class="d">每份参数 θ+σε：像把收音机旋钮随机拧偏一丁点，30 台收音机各偏一个方向。</span></div>
+            <div class="arrow">→</div>
+            <div class="step"><span class="n">3</span><span class="t">每份完整答一遍题</span><span class="d">只做推理，不算梯度。答得好不好，中途一概不问。</span></div>
+            <div class="arrow">→</div>
+            <div class="step"><span class="n">4</span><span class="t">只看整篇总分</span><span class="d">每份只得到一个标量奖励 R，归一化后用来加权。</span></div>
+            <div class="arrow">→</div>
+            <div class="step"><span class="n">5</span><span class="t">朝高分方向挪一小步</span><span class="d">更新 θ ← θ + α·Σ R·ε：分越高的扰动方向，权重越大。然后回到第 1 步。</span></div>
+          </div>
+          <div class="loop-back">↺ 重复上千轮，原版模型被一点点「推」向高分区</div>
+          <div class="param-row">
+            <span class="param">种群 N = 30</span>
+            <span class="param">噪声 σ = 0.001</span>
+            <span class="param">步长 α = 5×10<sup>−4</sup></span>
+            <span class="param">全部实验共用这一套，不逐个调</span>
+          </div>
+          <figcaption><span class="ft">图 1 · ES 的一轮迭代：试 30 份、只看总分、往高分方向挪</span>
+          <span class="fs">最反直觉的一点：2017 年 OpenAI 那代 ES，模型只有几百万参数，却要用一万以上的种群；这次十亿参数只用 30 份就够了。为什么？论文把它列为未解之谜，猜测与大模型「真正要调的自由度其实很低」有关。</span></figcaption>
+        </figure>
+
+        <h3>2. 为什么「掷一次骰子」比「掷几百次」稳</h3>
+        <p>想象两个学生写作文。甲生<b>每写一个字都掷一次骰子</b>决定用词——500 字的作文掷 500 次，运气稍差就跑偏，而且最后得分不好，你根本不知道是哪几次掷骰子闯的祸。乙生<b>开写之前只掷一次骰子</b>，决定今天的整体状态，之后整篇一气呵成——得分稳定得多，考官也只需对整篇负责。</p>
+        <p>RL 是甲生：每个 token 都注入一次随机性，方差沿着序列累积；ES 是乙生：整条回答只源于开局那一次参数采样。这也是帖子讲得最准的一段，与论文 §5 的机制解释一致（但注意：这是<b>假说级</b>解释，论文自己标注直接证据待补）。</p>
+
+        <figure>
+          <div class="vs">
+            <div class="vs-panel rl">
+              <h4>RL（GRPO / PPO）：在「动作空间」探索</h4>
+              <div class="tokens" aria-hidden="true">
+                <span class="tok">词</span><span class="tok">词</span><span class="tok">词</span><span class="tok">词</span><span class="tok">词</span><span class="tok">词</span><span class="tok bad">§</span><span class="tok">词</span><span class="tok">词</span><span class="tok">词</span><span class="tok">词</span><span class="tok">词</span>
+              </div>
+              <p style="margin:6px 0;font-size:14.5px">每个 token 掷一次骰子：一篇几百 token 的回答 = 几百次随机。方差累积、功劳难分，还容易偶然撞上一个「作弊 token」（如上图红色符号）被奖励放大。</p>
+            </div>
+            <div class="vs-panel es">
+              <h4>ES：在「参数空间」探索</h4>
+              <div class="bigroll" aria-hidden="true">
+                <div class="die"><i style="left:9px;top:9px"></i><i style="right:9px;top:9px"></i><i style="left:20px;top:20px"></i><i style="left:9px;bottom:9px"></i><i style="right:9px;bottom:9px"></i></div>
+                <div style="font-size:14.5px">开局只掷一次：参数定下来，整条轨迹随之确定。</div>
+              </div>
+              <p style="margin:6px 0;font-size:14.5px">优化的不是「一个解」，而是「一整片解的分布」。单个作弊解周围通常没有一片好解，分布优化天然更难被它骗到。</p>
+            </div>
+          </div>
+          <figcaption><span class="ft">图 2 · 逐 token 掷骰子 vs 一次参数采样</span>
+          <span class="fs">这也是 ES 更稳、更抗作弊的机制假说（论文 §5）：高斯扰动相当于直接在参数空间把锯齿状的奖励地形「磨平」再爬坡；RL 的采样只磨平了采样过程，不保证地形平滑。</span></figcaption>
+        </figure>
+
+        <h3>3. 「作弊」的故事：只奖励写得短，会发生什么</h3>
+        <p>论文做了个很有意思的实验：微调时<b>只奖励「回答简短」，完全不奖励「回答正确」</b>，看模型会不会钻空子。好比只按字数给学生打分、不看内容——正常人都会担心学生交白卷。</p>
+        <p>结果：GRPO 在没有额外约束（KL 罚 β=0 或 0.01）时<b>有时</b>会作弊——输出一串很短但毫无意义的符号，长度分拿满、内容全废；加大约束能堵住，但约束多强要逐题大搜。ES 呢？没人给它任何「不许偏离原模型」的反馈，它只优化简短，却<b>没有出现作弊</b>，简洁奖励还与作弊版 GRPO 相当。原因回到图 2：作弊是一种「单点奇招」，而 ES 优化的是一整片分布，奇招周围没有群众基础，被平均掉了。</p>
+        <p>注意帖子在这里的加工：论文写的是 <span class="mono">sometimes</span>（有时），帖子写成了「GRPO 立刻开始作弊、ES 从不作弊」——方向没错，程度被拉满了。细节见核验正文的简洁性实验一节。</p>
+
+        <h3>4. 通俗版一句话总结</h3>
+        <div class="concl"><b>ES 就像不请家教、只靠反复模考加微调状态来提分：</b>方法土得掉渣，但在这篇论文的考场（奖励只看最终结果的推理任务）里，它考赢了精调细养的 RL，而且全程只用一套默认参数。帖子把「这场考试赢了」喊成了「对方退学了」——下面逐项对账。</div>
+      </section>
+
+      <!-- ============ 第二部分 ============ -->
+      <section id="sources">
+        <div class="sec-head"><div class="kicker">第二部分 · 核验正文</div><h2>来源与方法：先钉死证据等级</h2></div>
+        <p class="lead">结论先行：这不是预印本炒作，而是 <b>ICML 2026 主会正式发表</b>的论文，证据等级 A。帖子的机构说法（MIT + Cognizant）属实，只省略了 UCLA 与 UT Austin。</p>
+        <div class="tblwrap">
+          <table class="stack stackblock">
+            <thead><tr><th>来源</th><th>内容</th><th>等级</th></tr></thead>
+            <tbody>
+              <tr><td data-th="来源">论文正式版（PMLR）</td><td data-th="内容">Qiu et al., <i>Evolution Strategies at Scale: LLM Fine-Tuning Beyond Reinforcement Learning</i>, Proc. of the 43rd ICML, PMLR 306:101987–102015, 2026。<a href="https://proceedings.mlr.press/v306/qiu26f.html">proceedings.mlr.press/v306/qiu26f.html</a></td><td data-th="等级"><span class="chip gA">A</span></td></tr>
+              <tr><td data-th="来源">arXiv 版</td><td data-th="内容">arXiv:2509.24372，2025-09-29 投稿，v3 修订于 2026-07-14，注释标注 Published at ICML 2026 main conference。<a href="https://arxiv.org/abs/2509.24372">arxiv.org/abs/2509.24372</a>（<a href="https://arxiv.org/html/2509.24372v2/">HTML 全文</a>，本报告表格逐格对照此版核对）</td><td data-th="等级"><span class="chip gA">A</span></td></tr>
+              <tr><td data-th="来源">官方代码</td><td data-th="内容">论文摘要页给出：<a href="https://github.com/VsonicV/es-fine-tuning-paper">github.com/VsonicV/es-fine-tuning-paper</a></td><td data-th="等级"><span class="chip gA">A</span></td></tr>
+              <tr><td data-th="来源">后续论文（同团队）</td><td data-th="内容">Liang, Schweighofer, Qiu, Miikkulainen, <i>Dimension Is Free, Horizon Is Not</i>, arXiv:2611.29795, 2026-11-22。<a href="https://arxiv.org/abs/2611.29795v1">arxiv.org/abs/2611.29795v1</a>——预印本，未经同行评审，故降半级。</td><td data-th="等级"><span class="chip gB">A−</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><b>作者阵容（9 人）：</b>Xin Qiu（Cognizant AI Lab，通讯）、Yulu Gan（MIT，共同一作，工作完成于 Cognizant 实习期间）、Conor F. Hayes（Cognizant）、Qiyao Liang（MIT）、Yinggan Xu（UCLA）、Roberto Dailey（Cognizant）、Elliot Meyerson（Cognizant）、Babak Hodjat（Cognizant）、Risto Miikkulainen（Cognizant 兼 UT Austin）。</p>
+        <p><b>证据分级说明（全篇通用）：</b><span class="chip gA">A</span> 一手来源直接证实；<span class="chip gB">B</span> 事实属实，但口径、场景或程度经过加工；<span class="chip gC">C</span> 方向有据、精确数值未在一手来源核实；<span class="chip gD">D</span> 与一手来源矛盾，或来源从未下过此结论。</p>
+
+        <h3>方法核验：帖子的「傻瓜式简单」基本属实</h3>
+        <p>论文 §3、§4.1 的精确做法与图 1 一致：基于种群的零阶优化，无梯度、无反向传播，只需前向推理；每轮 N=30 个扰动版各拿整条回答级的标量奖励，归一化后按 θ ← θ + α·Σ R<sub>n</sub>ε<sub>n</sub> 更新。三个容易被忽略的加分项：</p>
+        <ul class="tight">
+          <li><b>故意用裸版：</b>论文明确移除了 rank transformation、镜像采样、weight decay、虚拟批归一化、Adam 等常见增强——为的是证明效果不是靠技巧堆出来的。</li>
+          <li><b>比较对 ES 保守：</b>ES 全部运行共用一套超参（N=30、σ=0.001、α=5×10<sup>−4</sup>）；RL 每个实验单独网格搜索 β 与学习率并取最优。论文直言这样做是让比较对 ES 保守（conservative）。RL 对这两个参数极其敏感、设不准就几乎没进展——帖子这一点没夸大。</li>
+          <li><b>工程优势真实：</b>只需推理故省显存；天然并行，机器间只传随机种子与标量奖励，不传梯度。</li>
+        </ul>
+      </section>
+
+      <section id="table1">
+        <div class="sec-head"><div class="kicker">核验正文 · 主结果</div><h2>Countdown 主结果：头条数字对得上，但挑了最弱的对手</h2></div>
+        <p class="lead">结论先行：ES 在 7/7 个模型上都是第一，这一点没有水分；但帖子引用的「+36.4 vs +21.4 vs +17.9」全部取自较弱的 <span class="mono">-z</span> 变体。换成同表更强的 <span class="mono">-v</span> 变体，ES 的领先从约 15 个点缩到约 7 个点——仍是第一，但不是「碾压」。</p>
+        <p>Countdown 是符号推理任务：给一组数字和一个目标数，用加减乘除拼出算式。测试覆盖 Qwen2.5（0.5B–7B）与 Llama-3（1B–8B）共 7 个模型。下表为论文 Table 1 全表（准确率 %，已逐格核对），可切换查看相对原始模型的增益：</p>
+        <div class="seg" role="group" aria-label="表格视图切换">
+          <button id="btnAcc" aria-pressed="true">准确率 %</button>
+          <button id="btnGain" aria-pressed="false">相对原始增益（点）</button>
+        </div>
+        <div class="tblwrap">
+          <table class="stack" id="t1">
+            <thead><tr><th>模型</th><th>原始</th><th>PPO-z</th><th>GRPO-z(8)</th><th>GRPO-z(30)</th><th>GRPO-v</th><th>Dr.GRPO-v</th><th class="es-col">ES</th></tr></thead>
+            <tbody>
+              <tr data-o="0.1"><td data-th="">Qwen2.5-0.5B-Instruct</td><td data-th="原始" data-v="0.1">0.1</td><td data-th="PPO-z" data-v="0.3">0.3</td><td data-th="GRPO-z(8)" data-v="0.3">0.3</td><td data-th="GRPO-z(30)" data-v="0.5">0.5</td><td data-th="GRPO-v" data-v="13.0">13.0</td><td data-th="Dr.GRPO-v" data-v="13.5">13.5</td><td data-th="ES" data-v="14.4" class="es-col">14.4</td></tr>
+              <tr data-o="0.7"><td data-th="">Qwen2.5-1.5B-Instruct</td><td data-th="原始" data-v="0.7">0.7</td><td data-th="PPO-z" data-v="14.2">14.2</td><td data-th="GRPO-z(8)" data-v="13.9">13.9</td><td data-th="GRPO-z(30)" data-v="14.8">14.8</td><td data-th="GRPO-v" data-v="27.8">27.8</td><td data-th="Dr.GRPO-v" data-v="31.0">31.0</td><td data-th="ES" data-v="37.3" class="es-col">37.3</td></tr>
+              <tr data-o="10.0"><td data-th="">Qwen2.5-3B-Instruct</td><td data-th="原始" data-v="10.0">10.0</td><td data-th="PPO-z" data-v="20.1">20.1</td><td data-th="GRPO-z(8)" data-v="30.9">30.9</td><td data-th="GRPO-z(30)" data-v="32.5">32.5</td><td data-th="GRPO-v" data-v="37.8">37.8</td><td data-th="Dr.GRPO-v" data-v="43.8">43.8</td><td data-th="ES" data-v="60.5" class="es-col">60.5</td></tr>
+              <tr data-o="31.2"><td data-th="">Qwen2.5-7B-Instruct</td><td data-th="原始" data-v="31.2">31.2</td><td data-th="PPO-z" data-v="55.1">55.1</td><td data-th="GRPO-z(8)" data-v="54.2">54.2</td><td data-th="GRPO-z(30)" data-v="52.8">52.8</td><td data-th="GRPO-v" data-v="57.0">57.0</td><td data-th="Dr.GRPO-v" data-v="57.5">57.5</td><td data-th="ES" data-v="66.8" class="es-col">66.8</td></tr>
+              <tr data-o="0.4"><td data-th="">Llama-3.2-1B-Instruct</td><td data-th="原始" data-v="0.4">0.4</td><td data-th="PPO-z" data-v="11.2">11.2</td><td data-th="GRPO-z(8)" data-v="14.5">14.5</td><td data-th="GRPO-z(30)" data-v="13.0">13.0</td><td data-th="GRPO-v" data-v="14.9">14.9</td><td data-th="Dr.GRPO-v" data-v="13.9">13.9</td><td data-th="ES" data-v="16.8" class="es-col">16.8</td></tr>
+              <tr data-o="3.2"><td data-th="">Llama-3.2-3B-Instruct</td><td data-th="原始" data-v="3.2">3.2</td><td data-th="PPO-z" data-v="35.3">35.3</td><td data-th="GRPO-z(8)" data-v="39.4">39.4</td><td data-th="GRPO-z(30)" data-v="38.8">38.8</td><td data-th="GRPO-v" data-v="42.5">42.5</td><td data-th="Dr.GRPO-v" data-v="47.8">47.8</td><td data-th="ES" data-v="51.6" class="es-col">51.6</td></tr>
+              <tr data-o="8.1"><td data-th="">Llama-3.1-8B-Instruct</td><td data-th="原始" data-v="8.1">8.1</td><td data-th="PPO-z" data-v="42.8">42.8</td><td data-th="GRPO-z(8)" data-v="49.9">49.9</td><td data-th="GRPO-z(30)" data-v="51.3">51.3</td><td data-th="GRPO-v" data-v="46.9">46.9</td><td data-th="Dr.GRPO-v" data-v="50.2">50.2</td><td data-th="ES" data-v="61.2" class="es-col">61.2</td></tr>
+            </tbody>
+          </table>
+          <div class="tbl-cap">表 1 · 论文 Table 1（Countdown 准确率 %）。<span class="mono">-z</span> / <span class="mono">-v</span> 是同一算法的两种实现变体（论文附录 A.2）；GRPO-z 的 (8)/(30) 指组大小。ES 全部运行同一套超参，RL 每实验单独网格搜索取最优。</div>
+        </div>
+
+        <figure>
+          <svg viewBox="0 0 760 330" role="img" aria-label="平均增益条形图：两组口径对比">
+            <text x="10" y="22" font-size="14" font-weight="700" style="fill:var(--ink)">-z 口径（帖子所用的一组）</text>
+            <!-- ES 36.4 -->
+            <text x="10" y="52" font-size="13.5" style="fill:var(--ink2)">ES</text>
+            <rect x="130" y="38" width="510" height="20" rx="4" style="fill:var(--es)"/>
+            <text x="648" y="53" font-size="13.5" font-weight="700" style="fill:var(--ink)">+36.4</text>
+            <!-- GRPO-z(30) 21.4 -->
+            <text x="10" y="86" font-size="13.5" style="fill:var(--ink2)">GRPO-z(30)</text>
+            <rect x="130" y="72" width="300" height="20" rx="4" style="fill:var(--slate)"/>
+            <text x="438" y="87" font-size="13.5" style="fill:var(--ink)">+21.4</text>
+            <!-- GRPO-z(8) 21.3 -->
+            <text x="10" y="120" font-size="13.5" style="fill:var(--ink2)">GRPO-z(8)</text>
+            <rect x="130" y="106" width="298" height="20" rx="4" style="fill:var(--slate)"/>
+            <text x="436" y="121" font-size="13.5" style="fill:var(--ink)">+21.3 ← 帖子的「GRPO +21.4」</text>
+            <!-- PPO-z 17.9 -->
+            <text x="10" y="154" font-size="13.5" style="fill:var(--ink2)">PPO-z</text>
+            <rect x="130" y="140" width="251" height="20" rx="4" style="fill:var(--slate)"/>
+            <text x="389" y="155" font-size="13.5" style="fill:var(--ink)">+17.9</text>
+            <line x1="10" y1="182" x2="750" y2="182" style="stroke:var(--line2)" stroke-width="1"/>
+            <text x="10" y="208" font-size="14" font-weight="700" style="fill:var(--ink)">-v 口径（同一张表里更强的变体，帖子未提）</text>
+            <!-- ES 36.4 -->
+            <text x="10" y="238" font-size="13.5" style="fill:var(--ink2)">ES</text>
+            <rect x="130" y="224" width="510" height="20" rx="4" style="fill:var(--es)"/>
+            <text x="648" y="239" font-size="13.5" font-weight="700" style="fill:var(--ink)">+36.4</text>
+            <!-- Dr.GRPO-v 29.1 -->
+            <text x="10" y="272" font-size="13.5" style="fill:var(--ink2)">Dr.GRPO-v</text>
+            <rect x="130" y="258" width="408" height="20" rx="4" style="fill:var(--rl)"/>
+            <text x="546" y="273" font-size="13.5" style="fill:var(--ink)">+29.1（ES 仅领先 7.3 点）</text>
+            <!-- GRPO-v 26.6 -->
+            <text x="10" y="306" font-size="13.5" style="fill:var(--ink2)">GRPO-v</text>
+            <rect x="130" y="292" width="373" height="20" rx="4" style="fill:var(--rl)"/>
+            <text x="511" y="307" font-size="13.5" style="fill:var(--ink)">+26.6</text>
+          </svg>
+          <figcaption><span class="ft">图 3 · 平均增益（7 个模型，微调后 − 原始，按 Table 1 复算）：换口径，差距立刻缩水</span>
+          <span class="fs">帖子的三个数字（+36.4 / +21.4 / +17.9）算术全部正确，但 GRPO 取的是最弱的 -z(8) 变体。同一张表里 Dr.GRPO-v 做到 +29.1，ES 的领先从「约 15 点」缩到「约 7.3 点」；对 GRPO-v 则领先约 9.8 点。ES 仍是全场第一，但「embarrassed（碾压）」是选变体选出来的。</span></figcaption>
+        </figure>
+
+        <div class="warn"><b>全帖最误导的一句：</b>「Qwen 0.5B 上 RL 最好只到 0.5%，ES 到 14.4%。」0.5% 只是 GRPO-z(30) 一个变体的成绩；同一张表里 GRPO-v 是 13.0%、Dr.GRPO-v 是 13.5%，距 ES 的 14.4% 只差 0.9–1.4 个点。帖子把一个实现变体的失败，写成了「RL 在小模型上彻底不行」。<span class="chip gD">D · 挑变体</span></div>
+      </section>
+
+      <section id="concise">
+        <div class="sec-head"><div class="kicker">核验正文 · 行为实验</div><h2>简洁性实验：作弊是真的，但「15.5 倍」被挪了场景</h2></div>
+        <p class="lead">结论先行：机制讲对了，程度夸大了。GRPO 作弊是 <span class="mono">sometimes</span>（有时）而非必然；「波动小 15.5 倍」是这个实验的数字，不是 Countdown 的，更不是 ES 的普遍属性。</p>
+        <p>实验设置（论文 §4.2）：Qwen2.5-7B-Instruct，只奖励回答简短、不直接奖励答对。结果有三层：</p>
+        <ul class="tight">
+          <li><b>Pareto 前沿：</b>ES 的前沿整体压过 GRPO——同样的简洁奖励下，ES 偏离原模型的程度（KL）更低；且 ES 没有用任何 KL 罚，GRPO 的前沿是靠加 KL 罚 β 才得到的。</li>
+          <li><b>作弊：</b>GRPO 在 β∈{0.0, 0.01} 时<b>有时</b>输出短而无意义的符号串刷分（论文 Table 2 中以 * 标记）；加大 β 可以堵住，但最优 β 因题而异、需要大搜。ES 不接收任何发散反馈、只优化简洁，却未出现作弊，奖励与作弊版 GRPO 相当（0.889 / 0.919 对 0.867* / 0.871*）。</li>
+          <li><b>稳定性：</b>1000 次迭代、4 个独立随机种子，GRPO 简洁奖励的标准差是 ES 的 <b>15.5 倍</b>——数字属实，但出处是 Table 2 这个 7B 单任务实验。</li>
+        </ul>
+        <figure>
+          <svg viewBox="0 0 760 380" role="img" aria-label="简洁性实验 Pareto 散点：横轴 KL 散度，纵轴简洁奖励，数据点取自论文 Table 2">
+            <!-- axes -->
+            <line x1="90" y1="320" x2="720" y2="320" style="stroke:var(--line2)" stroke-width="1.5"/>
+            <line x1="90" y1="40" x2="90" y2="320" style="stroke:var(--line2)" stroke-width="1.5"/>
+            <text x="405" y="352" font-size="13.5" text-anchor="middle" style="fill:var(--ink2)">与原模型的 KL 散度（越往左 = 偏离越小，越好）</text>
+            <text x="26" y="180" font-size="13.5" text-anchor="middle" transform="rotate(-90 26 180)" style="fill:var(--ink2)">简洁奖励（越高越好）</text>
+            <!-- y gridlines: 0.86,0.88,0.90,0.92 -->
+            <g font-size="12" style="fill:var(--ink3)">
+              <text x="80" y="248" text-anchor="end">0.86</text><line x1="90" y1="244" x2="720" y2="244" style="stroke:var(--line)" stroke-dasharray="3 4"/>
+              <text x="80" y="192" text-anchor="end">0.88</text><line x1="90" y1="188" x2="720" y2="188" style="stroke:var(--line)" stroke-dasharray="3 4"/>
+              <text x="80" y="136" text-anchor="end">0.90</text><line x1="90" y1="132" x2="720" y2="132" style="stroke:var(--line)" stroke-dasharray="3 4"/>
+              <text x="80" y="80" text-anchor="end">0.92</text><line x1="90" y1="76" x2="720" y2="76" style="stroke:var(--line)" stroke-dasharray="3 4"/>
+              <text x="90" y="338">0</text><text x="265" y="338">0.5</text><text x="440" y="338">1.0</text><text x="615" y="338">1.5</text>
+            </g>
+            <!-- ES front -->
+            <polyline points="186,183 375,99" fill="none" style="stroke:var(--es)" stroke-width="2.5"/>
+            <!-- GRPO front (non-hack points) -->
+            <polyline points="574,205 647,121" fill="none" style="stroke:var(--rl)" stroke-width="2.5"/>
+            <!-- GRPO hack points -->
+            <g style="fill:var(--red)">
+              <circle cx="391" cy="244" r="7"/>
+              <circle cx="564" cy="233" r="7"/>
+            </g>
+            <text x="391" y="272" font-size="13" text-anchor="middle" font-weight="700" style="fill:var(--red)">GRPO β=0 · 作弊*</text>
+            <text x="564" y="261" font-size="13" text-anchor="middle" font-weight="700" style="fill:var(--red)">GRPO β=0.01 · 作弊*</text>
+            <!-- GRPO ok points -->
+            <g style="fill:var(--rl)">
+              <circle cx="574" cy="205" r="6.5"/>
+              <circle cx="647" cy="121" r="6.5"/>
+            </g>
+            <text x="560" y="186" font-size="13" text-anchor="middle" style="fill:var(--ink2)">GRPO β=0.0464</text>
+            <text x="640" y="102" font-size="13" text-anchor="middle" style="fill:var(--ink2)">GRPO β=0.0167</text>
+            <!-- ES points -->
+            <g style="fill:var(--es)">
+              <circle cx="186" cy="183" r="7"/>
+              <circle cx="375" cy="99" r="7"/>
+            </g>
+            <text x="186" y="162" font-size="13" text-anchor="middle" font-weight="700" style="fill:var(--es)">ES（无 KL 罚）</text>
+            <text x="375" y="78" font-size="13" text-anchor="middle" font-weight="700" style="fill:var(--es)">ES（无 KL 罚）</text>
+            <text x="120" y="60" font-size="13.5" style="fill:var(--ink2)">↖ 左上 = 奖励高、偏离小</text>
+          </svg>
+          <figcaption><span class="ft">图 4 · 简洁性实验的真实数据点（论文 Table 2）：ES 不用罚、没作弊，还站到了左上方</span>
+          <span class="fs">每个点是一组超参训出的模型。红点是 GRPO 作弊的两种配置：奖励不低，但靠输出无意义符号刷出来，且偏离原模型不小。ES 的两个点奖励相当、KL 明显更低——这张图支持帖子的机制叙事，但请注意样本只有一台 7B 模型、一个任务。</span></figcaption>
+        </figure>
+      </section>
+
+      <section id="missing">
+        <div class="sec-head"><div class="kicker">核验正文 · 补全</div><h2>帖子没说的三件事</h2></div>
+        <p class="lead">结论先行：Countdown 之外，ES 只是「有竞争力」而非碾压；而帖子没提的两个谜题结果，反而是全篇最硬的彩蛋。</p>
+        <h3>1. 数学推理：competitive，不是碾压</h3>
+        <p>论文 §4.3：Qwen2.5-Math-7B 在 MATH（难度 3–5）上训练，测 MATH500、OlympiadBench、Minerva、AIME2024、AMC（pass@1）。论文自己的措辞是与 SOTA RL checkpoints（SimpleRL-Zero / GRPO、OatZero / Dr.GRPO、OpenReasoner / PPO，均为文献最优发布版）<b>competitive（有竞争力）</b>；考虑到 ES 是裸版、对方是精调版，这算 promising starting point。帖子对此只字未提。</p>
+        <h3>2. 两个彩蛋：ARC-AGI 与 Sudoku</h3>
+        <div class="stat-strip">
+          <div class="stat"><div class="num">0.2% → 29.5%</div><div class="lab">ARC-AGI · Qwen2.5-14B · ES 微调前后（论文 Table 3）</div></div>
+          <div class="stat"><div class="num">2.5% → 69.5%</div><div class="lab">Sudoku · Qwen2.5-3B · ES 微调前后（论文 Table 3）</div></div>
+          <div class="stat"><div class="num">30 vs ≥10,000</div><div class="lab">种群大小：本文十亿参数 vs 2017 年旧 ES 的几百万参数</div></div>
+        </div>
+        <p>这说明 ES 不只会做 Countdown 一种题：抽象推理（ARC-AGI）和逻辑填数（Sudoku）这类基座模型几乎全灭的任务，它都能从接近零拉起来。</p>
+        <h3>3. 样本效率：方向有据，「不到 20%」未核实</h3>
+        <p>论文主线反复强调 ES 样本效率更高、只需回答级奖励，特别适合稀疏长时程奖励。但「用不到 20% 样本追平 RL」这个精确比例，<b>在正式版正文主表中没有找到统一口径的出处</b>，更像早期版本或二手总结的曲线读数。本报告将其降为 <span class="chip gC">C 级</span>：引用时应说「多组实验中以明显更少的样本达到 RL 水平」，不要把 20% 当成全任务定律。详见文末未核实项。</p>
+      </section>
+
+      <section id="followup">
+        <div class="sec-head"><div class="kicker">核验正文 · 边界</div><h2>后续论文：作者团队自己划出的边界</h2></div>
+        <p class="lead">结论先行：同团队 2026-11-22 的后续论文（发帖前 2 天）表明——ES 的主场是<b>长时程、技能数少、奖励信号不消失</b>的任务；现有 benchmark 里，还没有一个任务真正落进理论预测的 ES 占优区。</p>
+        <p><i>Dimension Is Free, Horizon Is Not</i>（Liang、Schweighofer、Qiu、Miikkulainen，arXiv:2611.29795）把 ES 与策略梯度（PG）看成<b>同一个梯度的两种估计器</b>，区别只在噪声从哪来。由此推出一条干净的分工线：</p>
+        <ul class="tight">
+          <li><b>ES 的成本取决于「有效维度」</b>——任务需要多少个相互独立的技能；</li>
+          <li><b>PG 的成本取决于「有效时程」</b>——多少个 token 真正背着奖励的信用。</li>
+        </ul>
+        <p>实测 20 个 NLP / 数学 / Agent 任务（Qwen2.5-7B）：短时程 PG 领先，中等时程的数学任务打平，<b>没有一个任务落在理论预测 ES 占优的区间</b>。唯一的例外是时程远更长的 Terminal-Bench：初步对比中（Qwen3.5-4B），ES 在没有信用分配机制的情况下超过了随 T<sub>max</sub> 发布的 PG checkpoint——与理论预测一致。换句话说，Agent 任务越长，ES 越有竞争力；现有评测还只站在这个区间的入口。</p>
+        <figure>
+          <svg viewBox="0 0 760 370" role="img" aria-label="后续论文交叉示意图：横轴有效时程，纵轴相对成本，PG 曲线随时程陡升，ES 曲线较平，技能数越多交叉点越靠后">
+            <line x1="80" y1="300" x2="720" y2="300" style="stroke:var(--line2)" stroke-width="1.5"/>
+            <line x1="80" y1="36" x2="80" y2="300" style="stroke:var(--line2)" stroke-width="1.5"/>
+            <text x="400" y="330" font-size="13.5" text-anchor="middle" style="fill:var(--ink2)">有效时程（真正承载奖励信用的长度 →）</text>
+            <text x="24" y="168" font-size="13.5" text-anchor="middle" transform="rotate(-90 24 168)" style="fill:var(--ink2)">达到同等效果的相对成本（越上越贵）</text>
+            <!-- PG curve -->
+            <path d="M90,258 C 300,250 430,152 560,96 C 625,68 675,56 708,50" fill="none" style="stroke:var(--rl)" stroke-width="3"/>
+            <!-- ES few skills -->
+            <path d="M90,142 C 320,134 520,120 708,110" fill="none" style="stroke:var(--es)" stroke-width="3"/>
+            <!-- ES many skills dashed -->
+            <path d="M90,82 C 320,76 520,68 708,62" fill="none" style="stroke:var(--es)" stroke-width="2.5" stroke-dasharray="7 6" opacity="0.65"/>
+            <!-- crossings -->
+            <circle cx="452" cy="140" r="6" style="fill:var(--surface);stroke:var(--ink)" stroke-width="2.5"/>
+            <circle cx="618" cy="80" r="6" style="fill:var(--surface);stroke:var(--ink)" stroke-width="2.5"/>
+            <text x="452" y="120" font-size="13" text-anchor="middle" font-weight="700" style="fill:var(--ink)">交叉点</text>
+            <text x="618" y="112" font-size="13" text-anchor="middle" style="fill:var(--ink2)">技能变多 → 交叉点后移</text>
+            <!-- labels -->
+            <text x="700" y="38" font-size="14" font-weight="700" text-anchor="end" style="fill:var(--rl)">PG（策略梯度）</text>
+            <text x="700" y="98" font-size="14" font-weight="700" text-anchor="end" style="fill:var(--es)">ES（技能少）</text>
+            <text x="700" y="150" font-size="13" text-anchor="end" style="fill:var(--es)" opacity="0.8"></text>
+            <text x="330" y="52" font-size="13" style="fill:var(--es)">ES（技能多，虚线）</text>
+            <!-- region labels -->
+            <text x="185" y="288" font-size="13.5" text-anchor="middle" font-weight="700" style="fill:var(--rl)">短时程：PG 更便宜</text>
+            <text x="452" y="288" font-size="13.5" text-anchor="middle" font-weight="700" style="fill:var(--ink)">中等时程（数学）：打平</text>
+            <text x="648" y="288" font-size="13.5" text-anchor="middle" font-weight="700" style="fill:var(--es)">超长时程：ES 反超</text>
+            <text x="648" y="200" font-size="12.5" text-anchor="middle" style="fill:var(--ink3)">实测仅 Terminal-Bench 落在此区</text>
+          </svg>
+          <figcaption><span class="ft">图 5 · 后续论文的 crossover 示意（据 arXiv:2611.29795 结论绘制，非原文图）</span>
+          <span class="fs">维度（技能数）对 ES 几乎免费，时程对 PG 却昂贵——这是标题「Dimension Is Free, Horizon Is Not」的意思。20 个实测任务无一进入右侧区间，说明 ES 的主场目前更多是理论指认的方向，而非已被普遍实证的现状。</span></figcaption>
+        </figure>
+      </section>
+
+      <section id="verdicts">
+        <div class="sec-head"><div class="kicker">核验正文 · 总表</div><h2>逐条裁定总表：帖子的 13 个说法，一条一条对</h2></div>
+        <p class="lead">结论先行：13 条里 6 条完全属实（A），4 条属实但被加工（B），1 条未核实（C），2 条误导或无出处（D）。帖子的事实底盘是真的，坏在对比口径与程度词。</p>
+        <div class="filters">
+          <input type="search" id="vq" placeholder="搜索说法或依据，如：15.5、变体、作弊…" aria-label="搜索裁定表" />
+          <button class="fbtn" data-g="all" aria-pressed="true">全部</button>
+          <button class="fbtn" data-g="A" aria-pressed="false">A 属实</button>
+          <button class="fbtn" data-g="B" aria-pressed="false">B 有加工</button>
+          <button class="fbtn" data-g="C" aria-pressed="false">C 未核实</button>
+          <button class="fbtn" data-g="D" aria-pressed="false">D 误导</button>
+        </div>
+        <div class="tblwrap">
+          <table class="verdicts" id="vt">
+            <colgroup><col style="width:7%" /><col style="width:26%" /><col style="width:15%" /><col style="width:9%" /><col style="width:43%" /></colgroup>
+            <thead><tr><th style="text-align:left">#</th><th style="text-align:left">帖子说法</th><th style="text-align:left">裁定</th><th style="text-align:left">等级</th><th style="text-align:left">依据</th></tr></thead>
+            <tbody>
+              <tr data-g="A"><td>1</td><td>研究者来自 MIT 与 Cognizant</td><td>属实</td><td><span class="chip gA">A</span></td><td class="basis">作者表核对无误；另有 UCLA、UT Austin 两家被省略。</td></tr>
+              <tr data-g="A"><td>2</td><td>纯进化策略微调十亿参数、零反向传播</td><td>属实</td><td><span class="chip gA">A</span></td><td class="basis">论文摘要：首次把 ES 用于十亿参数级 LLM 的全参数微调，且不做降维。</td></tr>
+              <tr data-g="A"><td>3</td><td>方法五步：30 份、加噪、答题、向高分挪、重复</td><td>属实</td><td><span class="chip gA">A</span></td><td class="basis">论文 §3、§4.1：N=30、σ=0.001、α=5×10⁻⁴，全实验一套。</td></tr>
+              <tr data-g="A"><td>4</td><td>7 个 Qwen / Llama 模型（0.5B–8B）测 Countdown</td><td>属实</td><td><span class="chip gA">A</span></td><td class="basis">Table 1 模型清单逐格核对一致。</td></tr>
+              <tr data-g="B"><td>5</td><td>平均提升 ES +36.4 vs GRPO +21.4 vs PPO +17.9</td><td>算术属实，口径误导</td><td><span class="chip gB">B</span></td><td class="basis">三数按 Table 1 复算无误，但 GRPO 取最弱的 -z(8) 变体；换 Dr.GRPO-v（+29.1），ES 领先缩至约 7.3 点。</td></tr>
+              <tr data-g="C"><td>6</td><td>用不到 20% 样本就追平 RL</td><td>方向有据，精确比例未核实</td><td><span class="chip gC">C</span></td><td class="basis">正式版正文主表未找到该统一口径出处；ES 样本效率更高的大方向有据。</td></tr>
+              <tr data-g="B"><td>7</td><td>运行间波动比 RL 小 15.5 倍</td><td>数字属实，场景被挪用</td><td><span class="chip gB">B</span></td><td class="basis">15.5× 出自简洁性实验（Table 2，1000 迭代、4 种子），不是 Countdown，也非普遍属性。</td></tr>
+              <tr data-g="D"><td>8</td><td>Qwen 0.5B 上 RL 最好只到 0.5%，ES 到 14.4%</td><td>误导</td><td><span class="chip gD">D</span></td><td class="basis">0.5% 只是 GRPO-z(30)；同表 GRPO-v 13.0%、Dr.GRPO-v 13.5%，距 ES 仅约 1 个点。</td></tr>
+              <tr data-g="A"><td>9</td><td>RL 被逐模型定制调参，ES 只用一套默认</td><td>属实</td><td><span class="chip gA">A</span></td><td class="basis">论文明言 RL 每实验单独网格搜索，ES 全程一套超参，并自称此举让比较对 ES 保守。</td></tr>
+              <tr data-g="B"><td>10</td><td>GRPO 没有重罚就会作弊、输出乱码</td><td>部分属实，程度夸大</td><td><span class="chip gB">B</span></td><td class="basis">论文原文是 β∈{0, 0.01} 时 sometimes（有时）作弊；加大 β 可堵住。</td></tr>
+              <tr data-g="B"><td>11</td><td>ES 从不作弊，也没人告诉它不许作弊</td><td>该实验内属实，不可外推</td><td><span class="chip gB">B</span></td><td class="basis">ES 无任何 KL 反馈仍未作弊、奖励与作弊版 GRPO 相当；但这只是一个 7B 单任务实验。</td></tr>
+              <tr data-g="A"><td>12</td><td>原因是 RL 逐 token 掷骰子、ES 只在权重上掷一次并整篇评判</td><td>与论文机制一致（假说级）</td><td><span class="chip gA">A−</span></td><td class="basis">与论文 §5 的参数空间 vs 动作空间、分布 vs 单点解释一致；论文自标为假说，直接证据待补。</td></tr>
+              <tr data-g="D"><td>13</td><td>「RL is officially cooked」（强化学习完了）</td><td>论文从未下此结论</td><td><span class="chip gD">D</span></td><td class="basis">数学任务上论文只称 competitive；后续论文显示短时程任务 PG 仍更便宜。</td></tr>
+            </tbody>
+          </table>
+          <div class="tbl-cap" id="vcount"></div>
+        </div>
+      </section>
+
+      <section id="caveats">
+        <div class="sec-head"><div class="kicker">核验正文 · 保留</div><h2>口径保留清单：引用这篇论文前，先看完这 7 条</h2></div>
+        <ol>
+          <li><b>变体之争（最重要）：</b>Table 1 里每个 RL 算法都有 <span class="mono">-z</span> 与 <span class="mono">-v</span> 两种实现，成绩差距巨大（Qwen 0.5B 的 GRPO 从 0.5% 到 13.0%）。任何只引 -z 的对比都在挑对手；本报告图 3 已把两组口径并列。</li>
+          <li><b>15.5× 的场景：</b>该数字只属于简洁性实验（Qwen2.5-7B、1000 次迭代、4 个种子），不能说成 ES 在 Countdown 或一般任务上「波动小 15.5 倍」。</li>
+          <li><b>作弊的 sometimes：</b>GRPO 作弊发生在 β∈{0, 0.01} 且是「有时」；β 加大后可避免。ES 未作弊的结论同样只限于该实验设置。</li>
+          <li><b>机制是假说：</b>「参数空间平滑地形」「分布优化抗作弊」均为论文 §5 的解释性假说，论文自承直接证据待补，不应当作已证定理引用。</li>
+          <li><b>数学只是 competitive：</b>且对比对象是文献发布的 RL checkpoint（训练数据不完全一致，如 OpenReasoner 用自建数据集），论文提示解读时需计入数据差异。</li>
+          <li><b>后续论文的边界：</b>20 个实测任务无一落入 ES 理论占优区；Terminal-Bench 的反超是初步对比、模型为 Qwen3.5-4B，不应当作已确立的结论。</li>
+          <li><b>种群 30 为何够用，未解：</b>论文将其列为反直觉发现与未来方向（假说指向 LLM 的低内在维度），不是已解决的问题。</li>
+        </ol>
+        <div class="notebox">
+          <b>未核实项（单列）：</b>「ES 用不到 20% 的样本追平 RL」——核验范围：论文正式版（PMLR / arXiv v2 HTML 全文）正文与主表。结果：未找到该比例的统一口径出处；样本效率更高的定性结论在引言与 §4 多处有据。故本报告不采用 20% 这一数字，只保留定性表述，等级 <span class="chip gC">C</span>。若后续在附录曲线中找到出处，应按曲线所属的具体任务与模型引用，不得推广为全任务比例。
+        </div>
+        <h3>最终结论</h3>
+        <p>这篇论文值得认真看：它第一次证明，不用梯度、只靠「加噪—试答—按分挪步」的土办法，就能在十亿参数上把全参数微调做成，并且在长时程、只看结果的奖励下赢过精调的 RL。帖子把这件事讲对了七成，剩下的三成坏在挑选对比口径和程度词上。正确的 takeaway 不是「RL 完了」，而是：<b>当奖励只有最终结果、任务链条很长、RL 调参贵得离谱时，ES 现在是一个已被实证、工程上极简单的选项；任务越短，GRPO 仍越划算。</b></p>
+      </section>
+
+      <footer>
+        <p><b>来源清单</b></p>
+        <ul class="src-list">
+          <li>被核验帖子：@CrazyShyyt, 2026-11-24，<a href="https://x.com/CrazyShyyt/status/2125074496264737147">x.com/CrazyShyyt/status/2125074496264737147</a>（互动数据为 2026-11-27 10:41 经 FxTwitter API 读取，实时变化）</li>
+          <li>Qiu, X., Gan, Y., Hayes, C. F., Liang, Q., Xu, Y., Dailey, R., Meyerson, E., Hodjat, B., &amp; Miikkulainen, R. <i>Evolution Strategies at Scale: LLM Fine-Tuning Beyond Reinforcement Learning.</i> ICML 2026, PMLR 306:101987–102015. <a href="https://proceedings.mlr.press/v306/qiu26f.html">proceedings.mlr.press/v306/qiu26f.html</a></li>
+          <li>同上 arXiv 版：<a href="https://arxiv.org/abs/2509.24372">arxiv.org/abs/2509.24372</a>；HTML 全文 <a href="https://arxiv.org/html/2509.24372v2/">arxiv.org/html/2509.24372v2</a>（本报告 Table 1、Table 2 数据逐格对照此版核对，复算于 2026-11-27）</li>
+          <li>代码：<a href="https://github.com/VsonicV/es-fine-tuning-paper">github.com/VsonicV/es-fine-tuning-paper</a></li>
+          <li>Liang, Q., Schweighofer, S., Qiu, X., &amp; Miikkulainen, R. <i>Dimension Is Free, Horizon Is Not: When Evolution Strategies Rival Policy Gradients for LLM Fine-Tuning.</i> arXiv:2611.29795, 2026-11-22. <a href="https://arxiv.org/abs/2611.29795v1">arxiv.org/abs/2611.29795v1</a></li>
+        </ul>
+        <p>核验报告 · 生成于 2026-11-27 · 图 3、图 4 数据点均取自论文原表复算/抄录；图 5 为依据后续论文结论绘制的示意图，非原文图。</p>
+      </footer>
+    </div>
+
+    <script>
+      (function(){
+        // Table 1 toggle: accuracy <-> gain
+        var t1=document.getElementById('t1'), bA=document.getElementById('btnAcc'), bG=document.getElementById('btnGain');
+        function setMode(gain){
+          bA.setAttribute('aria-pressed', String(!gain));
+          bG.setAttribute('aria-pressed', String(gain));
+          var rows=t1.querySelectorAll('tbody tr');
+          rows.forEach(function(tr){
+            var o=parseFloat(tr.getAttribute('data-o'));
+            tr.querySelectorAll('td[data-v]').forEach(function(td,idx){
+              var v=parseFloat(td.getAttribute('data-v'));
+              if(!gain){ td.textContent=v.toFixed(1); }
+              else if(idx===0){ td.textContent='基准'; }
+              else { var d=v-o; td.textContent=(d>=0?'+':'')+d.toFixed(1); }
+            });
+          });
+        }
+        bA.addEventListener('click',function(){setMode(false);});
+        bG.addEventListener('click',function(){setMode(true);});
+
+        // Verdict table filter
+        var q=document.getElementById('vq'), rows=Array.prototype.slice.call(document.querySelectorAll('#vt tbody tr')),
+            btns=document.querySelectorAll('.fbtn'), cur='all', vc=document.getElementById('vcount');
+        function apply(){
+          var s=q.value.trim().toLowerCase(), n=0;
+          rows.forEach(function(tr){
+            var okG=(cur==='all'||tr.getAttribute('data-g')===cur);
+            var okS=(!s||tr.textContent.toLowerCase().indexOf(s)>=0);
+            var show=okG&&okS;
+            tr.classList.toggle('hidden-row',!show);
+            if(show)n++;
+          });
+          vc.textContent='当前显示 '+n+' / '+rows.length+' 条';
+        }
+        q.addEventListener('input',apply);
+        btns.forEach(function(b){ b.addEventListener('click',function(){
+          btns.forEach(function(x){x.setAttribute('aria-pressed','false');});
+          b.setAttribute('aria-pressed','true'); cur=b.getAttribute('data-g'); apply();
+        });});
+        apply();
+      })();
+    </script>
+  </body>
+</html>
