@@ -105,11 +105,12 @@ dialog button{width:100%;margin-top:8px;padding:12px;border-radius:10px;border:1
     <span class="chip us">左 · 美国组织</span>
     <span class="chip cn">右 · 中国组织</span>
     <span class="chip">图示 12 幅 · 条目 32 条</span>
+    <span class="chip cn">2026-12-02 更新 · 一手来源核实</span>
   </div>
   <div class="verdict">
     <strong>一句话结论 —</strong> 现代开源大模型不存在纯血统：地基是中国 RoPE + 美国 LLaMA / GQA 的混合体；2024 年中国在 MoE 细粒化和注意力压缩（MLA）上反超并开始向外输出；2025 年全行业在「混合注意力 + 稀疏化」上汇合；2026 年图中的箭头大面积从中国流回美国。竞争的真实形态，是同一个全球开源生态以月为单位互相吸收创新。
   </div>
-  <div class="warn"><b>口径说明（先读）：</b>本报告所有模型名、日期、参数量、层数与箭头关系，均以原图图面标注为唯一依据，未逐篇回查各模型论文。尤其是 2026 年条目，是原图作者的收录与归纳，应视为「图作者的说法」，不要当作已独立核实的事实。原图未画出的维度（数据、后训练、推理框架）在第 9 节单列。</div>
+  <div class="warn"><b>口径说明（2026-12-02 更新）：</b>本版已按 arXiv 论文、各家官方技术报告 / 博客与官方 Hugging Face 模型卡逐条回查。原图六个旗舰数字（DeepSeek-V3.2、Kimi K3、Trinity Large、Nemotron 3 Super、Muse Spark Open、MiniMax M3.1-Flash）多数已由一手来源确认，Trinity 与 Muse Spark 的部分细节仍据图库卡／合作方复述（见第 11 节）。仍无法从一手来源确认的条目已在第 11 节明确标为「未核实 / 暂定」，不作事实陈述。原图本身的范围也有更正：Raschka 2026-11-21 的文章《The US-China Open-Weight Feedback Loop》正文表格只记录了 <b>9 条</b>有据可查的借鉴关系，并非全图 32 条的完整族谱——DSA、KDA、AttnRes、LatentMoE 等出现在图库模型卡与图面模型框中，不在那 9 行表格里。</div>
 
   <figure>
     <div class="fig-head"><span class="fig-title">原图全图（点击放大）</span><span class="fig-no">ORIGINAL · 4096 × 3986</span></div>
@@ -128,6 +129,9 @@ dialog button{width:100%;margin-top:8px;padding:12px;border-radius:10px;border:1
     <a href="#s8">8 · 全图条目对照表<span>32 条 · 可搜索筛选</span></a>
     <a href="#s9">9 · 这张图没画什么<span>读图边界</span></a>
     <a href="#s10">10 · 总判断<span>下一轮焦点在哪</span></a>
+    <a href="#s11">11 · 核实与更正（12-02）<span>一手来源逐条对照 · 含未核实清单</span></a>
+    <a href="#s12">12 · 11 月下旬新进展<span>原图之后的新模型与图库更新</span></a>
+    <a href="#s13">13 · 来源<span>arXiv · 官方报告 · 官方模型卡</span></a>
   </nav>
 </header>
 
@@ -278,7 +282,7 @@ dialog button{width:100%;margin-top:8px;padding:12px;border-radius:10px;border:1
 
   <h3>专家路由偏置 <span class="tag cn">DeepSeek + 北京大学</span></h3>
   <p class="small mono">2024-08-28</p>
-  <p>MoE 有个老毛病：路由器爱把 token 都塞给少数热门专家，其他专家饿死。以前靠辅助损失函数硬掰；新办法是给每个专家加一个可调的 bias 偏置项来平衡负载，不干扰主损失。DeepSeek-V3 采用，2026 年 Nemotron 3 Super 也采用。</p>
+  <p>MoE 有个老毛病：路由器爱把 token 都塞给少数热门专家，其他专家饿死。以前靠辅助损失函数硬掰；新办法是给每个专家加一个可调的 bias 偏置项来平衡负载，不干扰主损失。DeepSeek-V3 采用，2026 年 Nemotron 3 Super 也采用。<b>核实补注（NVIDIA 官方预训练文档）：</b>Nemotron 3 Super 并非「只用偏置、完全无辅助损失」——它用 sigmoid 路由 + 专家偏置，无辅助损失式的偏置更新率 10<sup>−3</sup>，<i>同时</i>还配了系数 10<sup>−4</sup> 的标准负载均衡损失，两者并用。把它简化成「无辅助损失」是错的。</p>
 
   <figure>
     <div class="fig-head"><span class="fig-title">MoE 路由治理三代：治理点不断前移</span><span class="fig-no">图 5 / 12</span></div>
@@ -369,12 +373,12 @@ dialog button{width:100%;margin-top:8px;padding:12px;border-radius:10px;border:1
     <div class="card"><h3>局部 + 全局混合</h3>
       <p><b>Gemma 3</b>（2025-03-12）：5 层局部配 1 层全局。<b>gpt-oss-120b</b>（2025-08-05）：128-token 滑窗 + 学到的 attention sinks（注意力汇聚点，给模型一个固定的「锚点」）。<b>MiMo-V2-Flash</b>（2025-12-16，小米）承接 sinks 线：同样 128-token 窗口 + 学到的 sinks。</p></div>
     <div class="card"><h3>线性注意力进入主线机型</h3>
-      <p><b>Qwen3-Next</b>（2025-09-11）：48 层里 36 层 Gated DeltaNet、12 层 gated GQA——Gated Delta Rule 从美国传到阿里。<b>Kimi Linear</b>（2025-10-30）：Kimi Delta Attention（KDA）给通道加门控，是这条线的中国变体。</p></div>
+      <p><b>Qwen3-Next</b>（2025-09-11）：48 层里 36 层 Gated DeltaNet、12 层 gated GQA——Gated Delta Rule 从美国传到阿里。官方卡确认总参 80B；激活量两张卡不一致：Instruct 卡写 3B，Thinking / NVIDIA 卡写 3.9B，引用时需注明版本。<b>Kimi Linear</b>（2025-10-30，arXiv:2510.26692）：Kimi Delta Attention（KDA）给通道加更细粒度的门控，是 Gated DeltaNet 的扩展；与 MLA 按 3:1 混合，预训练模型 48B 总参 / 3B 激活，官方称 KV 缓存最多降 75%、1M 上下文解码吞吐最高约 6 倍。</p></div>
   </div>
 
   <h3>DSA · DeepSeek 稀疏注意力 <span class="tag cn">中国 · DeepSeek</span></h3>
   <p class="small mono">2025-09-29 · DeepSeek-V3.2-Exp 提出</p>
-  <p>每个 query 不再看全部 token，而是先轻量打分「海选」，只挑出最相关的 token（图面标注：每 query 至多约 2,048 个）再做正式注意力。传播：GLM-5（2026-02-11，智谱 Z.ai）用 DSA 做长上下文；MiniMax 的稀疏注意力是同一思路的变体（每层只用 4 个 KV 头）。</p>
+  <p>每个 query 不再看全部 token，而是先轻量打分「海选」，只挑出最相关的 token 再做正式注意力。DeepSeek 官方报告（V3.2-Exp，2025-09-29）原文确认：DSA 是 V3.2-Exp 相对 V3.1-Terminus <i>唯一</i>的架构改动，由 lightning indexer + 细粒度 token 选择组成，在 MLA 的 MQA 模式下实现，稀疏阶段「为每个 query token 选 2,048 个 KV token」。正式版 V3.2（arXiv:2512.02556，2025-12-01）与 Exp 版架构完全相同。传播：GLM-5（模型 2026-02-11 发布、报告 2026-02-17，arXiv:2602.15763）明确「采用 DSA」，规模 744B 总参 / 40B 激活、28.5T 训练 token、配置中 DSA indexer <span class="mono">index_topk: 2048</span>、200K 上下文；MiniMax 的稀疏注意力是同一思路的变体（每层 4 个 KV 头一说来自随附 config，见第 11 节）。</p>
 
   <figure>
     <div class="fig-head"><span class="fig-title">DSA：从「看全部」到「先海选、再细看」</span><span class="fig-no">图 8 / 12</span></div>
@@ -402,7 +406,7 @@ dialog button{width:100%;margin-top:8px;padding:12px;border-radius:10px;border:1
 <!-- ============ 5 ============ -->
 <section id="s5">
   <div class="sec-head"><div class="no">SECTION 05 · 2026</div><h2>第四阶段：箭头大面积「回流」美国</h2></div>
-  <p>这是原图作者真正想让你看到的部分：2026 年那一段，向左的箭头（中国 → 美国）明显变多。以下条目均以图面收录为准，未独立核实。</p>
+  <p>这是原图作者真正想让你看到的部分：2026 年那一段，向左的箭头（中国 → 美国）明显变多。本版已逐条回查一手来源：Kimi K3、Nemotron 3 Super、Instella-MoE、GLM-5 等关键条目均得到确认，个别细节的出处等级（官方原文 vs 配置文件 vs 合作方复述）见第 11 节。</p>
 
   <figure>
     <div class="fig-head"><span class="fig-title">跨境箭头计数：2024 是拐点，2026 向左首次占多数</span><span class="fig-no">图 9 / 12</span></div>
@@ -475,7 +479,7 @@ dialog button{width:100%;margin-top:8px;padding:12px;border-radius:10px;border:1
     <div>
       <h3>Quantile Balancing · 分位数平衡 <span class="tag cn">苏剑林</span></h3>
       <p class="small mono">2026-02-22</p>
-      <p>用路由分数的<b>分位数</b>（相对名次）而不是原始分数来分专家，负载更均匀。Marin Mochi 的「分箱路由分数」是同族做法。一个首尾呼应：全图第一个创新者是苏剑林（2021 年 RoPE），最后一个还是苏剑林（2026 年分位数平衡）——五年里他的两项工作，一头一尾都进了全球模型的血统。</p>
+      <p>用路由分数的<b>分位数</b>（相对名次）而不是原始分数来分专家，负载更均匀。<b>归属更正：</b>Quantile Balancing 是苏剑林的方法（其 2026 年 2 月博客），不是 Open Athena 的发明——Open Athena / Marin 先在 2026 年 4 月以 32B-A5B 规模（326B token、1e22 FLOPs）<i>验证</i>了它（称其为无超参的负载均衡器），再在 Mochi 中<i>采用</i>：Marin 官方架构文原文为「Top-k Quantile Balancing on raw logits, w/ histogram binning for updates」，即对原始 logits 做分位数平衡、用直方图分箱更新。一个首尾呼应：全图第一个创新者是苏剑林（2021 年 RoPE），最后一个还是苏剑林（2026 年分位数平衡）——五年里他的两项工作，一头一尾都进了全球模型的血统。</p>
     </div>
   </div>
 
@@ -506,7 +510,7 @@ dialog button{width:100%;margin-top:8px;padding:12px;border-radius:10px;border:1
 <!-- ============ 6 ============ -->
 <section id="s6">
   <div class="sec-head"><div class="no">SECTION 06 · 终局样本</div><h2>Kimi K3 的解剖：2026 年的「终局形态」</h2></div>
-  <p>图右下的 Kimi K3 剖面图可以当作 2026 年的样本看：<b>2.8T 总参数、104B 激活参数</b>，93 层里 69 层是 Kimi Delta Attention（KDA，线性注意力）、24 层是带门的 MLA，底下是 MoE。</p>
+  <p>图右下的 Kimi K3 剖面图可以当作 2026 年的样本看：<b>2.8T 总参数、104B 激活参数</b>，93 层里 69 层是 Kimi Delta Attention（KDA，线性注意力）、24 层是带门的 MLA，底下是 MoE。Kimi 官方模型卡（2026-07-16 发布）逐字确认了这组数字，并补全：896 个专家、每 token 激活 16 个、上下文 1,048,576、采用 Stable LatentMoE 与 Attention Residuals。</p>
 
   <figure>
     <div class="fig-head"><span class="fig-title">Kimi K3 的 93 层构成</span><span class="fig-no">图 12 / 12</span></div>
@@ -516,7 +520,7 @@ dialog button{width:100%;margin-top:8px;padding:12px;border-radius:10px;border:1
       <text x="340" y="58" text-anchor="middle" font-size="15" font-weight="800" fill="#fff">Kimi Delta Attention（线性）× 69 层 · 74%</text>
       <text x="760" y="58" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">gated MLA × 24 层</text>
       <text x="30" y="104" font-size="13.5">总参数 <b>2.8T</b> · 激活 <b>104B</b> · 激活比仅约 3.7% —— 全图最大的模型，也是稀疏度最高的之一</text>
-      <text x="30" y="132" font-size="13" fill="var(--muted)">层数与参数均为原图图面标注（2026-07-27 条目，以图作者收录为准）</text>
+      <text x="30" y="132" font-size="13" fill="var(--muted)">层数与参数已由 Kimi 官方模型卡逐字确认（发布 2026-07-16；原图条目日 07-27）</text>
     </svg>
     <div class="fig-note"><b>一句话：</b>最前沿的模型里，已经没有一层是 2017 年原教旨 Transformer 的样子——每一层都是这五年里某家某个创新的拼装。</div>
   </figure>
@@ -540,10 +544,10 @@ dialog button{width:100%;margin-top:8px;padding:12px;border-radius:10px;border:1
     <thead><tr><th>模型</th><th>国别</th><th>total</th><th>active</th><th>图面要点</th></tr></thead>
     <tbody>
       <tr><td data-l="模型"><b>Trinity Large</b></td><td data-l="国别">美国</td><td data-l="total">400B</td><td data-l="active">13B</td><td data-l="要点">3 层局部 : 1 层全局</td></tr>
-      <tr><td data-l="模型"><b>DeepSeek-V3.2</b></td><td data-l="国别">中国</td><td data-l="total">671B</td><td data-l="active">37B</td><td data-l="要点">DSA，每 query 至多 2,048 个 token</td></tr>
+      <tr><td data-l="模型"><b>DeepSeek-V3.2</b></td><td data-l="国别">中国</td><td data-l="total">671B*</td><td data-l="active">37B</td><td data-l="要点">DSA，每 query 选 2,048 个 token；*HF 权重含 14B MTP 模块共 685B</td></tr>
       <tr><td data-l="模型"><b>Nemotron 3 Super</b></td><td data-l="国别">美国</td><td data-l="total">120B</td><td data-l="active">12B</td><td data-l="要点">Mamba-2 层 + GQA 层 + LatentMoE 混搭；专家 4,096 → 1,024 投影</td></tr>
-      <tr><td data-l="模型"><b>Muse Spark Open</b></td><td data-l="国别">美国</td><td data-l="total">816B</td><td data-l="active">42B</td><td data-l="要点">仅局部层用 RoPE（2026-10-15，Meta）</td></tr>
-      <tr><td data-l="模型"><b>MiniMax M3.1-Flash</b></td><td data-l="国别">中国</td><td data-l="total">428B</td><td data-l="active">23B</td><td data-l="要点">MiniMax 稀疏注意力，每层 4 个 KV 头（2026-10-23）</td></tr>
+      <tr><td data-l="模型"><b>Muse Spark Open</b></td><td data-l="国别">美国</td><td data-l="total">816B</td><td data-l="active">42B</td><td data-l="要点">62 层：46 局部层（2048 滑窗 + RoPE）+ 16 全局层（NoPE）；1M 上下文（2026-10-15，Meta 模型卡）</td></tr>
+      <tr><td data-l="模型"><b>MiniMax M3.1-Flash</b></td><td data-l="国别">中国</td><td data-l="total">428B</td><td data-l="active">23B</td><td data-l="要点">官方文档确认约 428B / 约 23B / 1M 与每层稀疏注意力；64Q / 4KV 头来自随附 config（2026-10-23）</td></tr>
     </tbody></table></div>
   <p class="small">加上第 6 节的 Kimi K3（2.8T / 104B），即原图两侧的全部 6 个旗舰剖面。</p>
 </section>
@@ -575,26 +579,26 @@ dialog button{width:100%;margin-top:8px;padding:12px;border-radius:10px;border:1
       <tr data-side="cn"><td data-l="时间" class="mono">2024-12-26</td><td data-l="条目"><b>DeepSeek-V3</b></td><td data-l="提出方">DeepSeek（中）</td><td data-l="一句话">MLA + 路由偏置 + MTP 集大成</td><td data-l="采用者">—</td></tr>
       <tr data-side="us"><td data-l="时间" class="mono">2025-03-12</td><td data-l="条目"><b>Gemma 3 27B</b></td><td data-l="提出方">Google（美）</td><td data-l="一句话">5 局部 : 1 全局</td><td data-l="采用者">—</td></tr>
       <tr data-side="cn"><td data-l="时间" class="mono">2025-04-29</td><td data-l="条目"><b>Qwen3-8B-Base</b></td><td data-l="提出方">阿里（中）</td><td data-l="一句话">32 个 Q 头共享 8 个 KV 头（GQA）</td><td data-l="采用者">—</td></tr>
-      <tr data-side="cn"><td data-l="时间" class="mono">2025-07-11</td><td data-l="条目"><b>Kimi K2</b></td><td data-l="提出方">月之暗面（中）</td><td data-l="一句话">采用 MLA</td><td data-l="采用者">—</td></tr>
+      <tr data-side="cn"><td data-l="时间" class="mono">2025-07-11</td><td data-l="条目"><b>Kimi K2</b></td><td data-l="提出方">月之暗面（中）</td><td data-l="一句话">采用 MLA；论文表格 1.04T / 32.6B 激活（摘要与模型卡约作 1T / 32B），61 层、384 专家、64 头</td><td data-l="采用者">—</td></tr>
       <tr data-side="us"><td data-l="时间" class="mono">2025-08-05</td><td data-l="条目"><b>gpt-oss-120b</b></td><td data-l="提出方">OpenAI（美）</td><td data-l="一句话">128 窗口 + 学到的 sinks</td><td data-l="采用者">MiMo-V2-Flash（sinks 线）</td></tr>
       <tr data-side="cn"><td data-l="时间" class="mono">2025-09-11</td><td data-l="条目"><b>Qwen3-Next</b></td><td data-l="提出方">阿里（中）</td><td data-l="一句话">36 线性层 + 12 gated GQA</td><td data-l="采用者">—</td></tr>
       <tr data-side="cn"><td data-l="时间" class="mono">2025-09-29</td><td data-l="条目"><b>DSA</b></td><td data-l="提出方">DeepSeek（中）</td><td data-l="一句话">先筛后算的稀疏注意力</td><td data-l="采用者">GLM-5、MiniMax 线</td></tr>
       <tr data-side="cn"><td data-l="时间" class="mono">2025-10-30</td><td data-l="条目"><b>Kimi Linear</b></td><td data-l="提出方">月之暗面（中）</td><td data-l="一句话">KDA 通道门控</td><td data-l="采用者">Kimi K3</td></tr>
-      <tr data-side="cn"><td data-l="时间" class="mono">2025-12-16</td><td data-l="条目"><b>MiMo-V2-Flash</b></td><td data-l="提出方">小米（中）</td><td data-l="一句话">128 窗口 + sinks</td><td data-l="采用者">—</td></tr>
+      <tr data-side="cn"><td data-l="时间" class="mono">2025-12-16</td><td data-l="条目"><b>MiMo-V2-Flash</b></td><td data-l="提出方">小米（中）</td><td data-l="一句话">309B / 15B；128 窗口滑窗与全局 5:1 + 可学习 sink bias；技术报告为 arXiv 2026-01</td><td data-l="采用者">—</td></tr>
       <tr data-side="us"><td data-l="时间" class="mono">2025-12-24</td><td data-l="条目"><b>LatentMoE</b></td><td data-l="提出方">NVIDIA（美）</td><td data-l="一句话">专家在潜在空间运行</td><td data-l="采用者">Nemotron、Kimi K3（latent experts）</td></tr>
       <tr data-side="us"><td data-l="时间" class="mono">2026-01-27</td><td data-l="条目"><b>Trinity Large Base</b></td><td data-l="提出方">Arcee（美）</td><td data-l="一句话">采用 Qwen 输出门</td><td data-l="采用者">—</td></tr>
       <tr data-side="cn"><td data-l="时间" class="mono">2026-02-11</td><td data-l="条目"><b>GLM-5</b></td><td data-l="提出方">Z.ai（中）</td><td data-l="一句话">用 DSA 做长上下文</td><td data-l="采用者">—</td></tr>
       <tr data-side="cn"><td data-l="时间" class="mono">2026-02-22</td><td data-l="条目"><b>Quantile balancing</b></td><td data-l="提出方">苏剑林（中）</td><td data-l="一句话">按路由分位数均衡</td><td data-l="采用者">Marin Mochi</td></tr>
       <tr data-side="us"><td data-l="时间" class="mono">2026-03-11</td><td data-l="条目"><b>Nemotron 3 Super</b></td><td data-l="提出方">NVIDIA（美）</td><td data-l="一句话">路由偏置 + 共享 MTP 权重 + MLA + LatentMoE</td><td data-l="采用者">—</td></tr>
       <tr data-side="cn"><td data-l="时间" class="mono">2026-03-16</td><td data-l="条目"><b>Block AttnRes</b></td><td data-l="提出方">月之暗面（中）</td><td data-l="一句话">块间注意力回看</td><td data-l="采用者">Kimi K3、Inkling 2 Small</td></tr>
-      <tr data-side="us"><td data-l="时间" class="mono">2026-07-24</td><td data-l="条目"><b>Instella-MoE</b></td><td data-l="提出方">AMD（美）</td><td data-l="一句话">给 MLA 加输出门</td><td data-l="采用者">—</td></tr>
+      <tr data-side="us"><td data-l="时间" class="mono">2026-07-24</td><td data-l="条目"><b>Instella-MoE</b></td><td data-l="提出方">AMD（美）</td><td data-l="一句话">16B / 2.8B；给 MLA 加轻量可学习输出门（Gated MLA，门在输出投影前乘性施加）</td><td data-l="采用者">—</td></tr>
       <tr data-side="cn"><td data-l="时间" class="mono">2026-07-27</td><td data-l="条目"><b>Kimi K3</b></td><td data-l="提出方">月之暗面（中）</td><td data-l="一句话">69 KDA + 24 gated MLA，2.8T / 104B</td><td data-l="采用者">—</td></tr>
       <tr data-side="us"><td data-l="时间" class="mono">2026-10-15</td><td data-l="条目"><b>Muse Spark Open</b></td><td data-l="提出方">Meta（美）</td><td data-l="一句话">仅局部层用 RoPE，816B / 42B</td><td data-l="采用者">—</td></tr>
       <tr data-side="cn"><td data-l="时间" class="mono">2026-10-23</td><td data-l="条目"><b>MiniMax M3.1-Flash</b></td><td data-l="提出方">MiniMax（中）</td><td data-l="一句话">稀疏注意力，4 KV 头 / 层，428B / 23B</td><td data-l="采用者">—</td></tr>
-      <tr data-side="us"><td data-l="时间" class="mono">2026-11-12</td><td data-l="条目"><b>Inkling 2 Small</b></td><td data-l="提出方">Thinking Machines（美）</td><td data-l="一句话">跨 8 块的注意力残差</td><td data-l="采用者">—</td></tr>
-      <tr data-side="us"><td data-l="时间" class="mono">2026-11-17</td><td data-l="条目"><b>Marin Mochi</b></td><td data-l="提出方">Open Athena（美）</td><td data-l="一句话">路由分数分箱</td><td data-l="采用者">—</td></tr>
+      <tr data-side="us"><td data-l="时间" class="mono">2026-11-12</td><td data-l="条目"><b>Inkling 2 Small</b></td><td data-l="提出方">Thinking Machines（美）</td><td data-l="一句话">594B / 17B，48 层；Block AttnRes 8 块 × 6 层（据 vLLM 与 TML 合作的 day-0 博文）</td><td data-l="采用者">—</td></tr>
+      <tr data-side="us"><td data-l="时间" class="mono">2026-11-17</td><td data-l="条目"><b>Marin Mochi</b></td><td data-l="提出方">Open Athena（美）</td><td data-l="一句话">535B / 22.76B（非嵌入激活）；采用苏剑林 QB + 直方图分箱；预训练 2026-11-05 以 18T token 完成，57 个检查点 11-17 发布</td><td data-l="采用者">—</td></tr>
     </tbody></table></div>
-  <p class="small">* GQA 一行：原图年份归属在 2023 段、月份标注 May 22，本表照录图面。2026 年条目为原图作者收录，未独立核实。</p>
+  <p class="small">* GQA 一行：原图年份归属在 2023 段、月份标注 May 22，本表照录图面。2026 年关键条目本版已按一手来源核实，口径限定与未核实项见第 11 节。</p>
   <p class="small" id="count"></p>
 </section>
 
@@ -605,7 +609,7 @@ dialog button{width:100%;margin-top:8px;padding:12px;border-radius:10px;border:1
     <div class="card"><h3>1 · 只画架构</h3><p>数据配方、训练算力、后训练（RLHF / RLVR、蒸馏）、对齐、推理框架（vLLM 这类）一个都没上图——但这些对实际好不好用的影响，不比架构小。</p></div>
     <div class="card"><h3>2 · 只画可考证的开源模型</h3><p>GPT、Claude、Gemini 的闭源旗舰基本缺席（只有 gpt-oss 和 Gemma 在列）。所以这不是「全部 LLM 的族谱」，是「开源可考证的那部分族谱」。</p></div>
     <div class="card"><h3>3 · 箭头是归纳简化</h3><p>「A 采用了 B」很多时候是受启发后改了实现，不是原样搬运。图上一根线，背后可能隔着一篇论文的改动距离。</p></div>
-    <div class="card"><h3>4 · 2026 条目需注明出处</h3><p>2026 年条目密集，且含图作者收录的晚近 / 前瞻模型，本报告未独立核实。引用时应注明「据 Raschka 图」，不要当作已证实的事实。</p></div>
+    <div class="card"><h3>4 · 出处等级仍有差别</h3><p>2026 年关键条目本版已回查一手来源（见第 11 节），但等级不一：Kimi K3、GLM-5、Nemotron 等有官方报告 / 模型卡原文；Muse Spark 的 RoPE/NoPE 分工、Inkling 2 的 AttnRes 细节则来自发布合作方与 vLLM 的复述，GLM-5.4 至今无官方模型卡。引用时按第 11 节的标注区分。</p></div>
   </div>
 </section>
 
@@ -621,8 +625,93 @@ dialog button{width:100%;margin-top:8px;padding:12px;border-radius:10px;border:1
   <div class="verdict"><strong>首尾呼应 —</strong> 整张图的第一个创新者是苏剑林（2021 年 RoPE），最后一个创新者还是苏剑林（2026 年 Quantile Balancing）。五年里他的两项工作，一头一尾，都进了全球模型的血统里。</div>
 </section>
 
+<!-- ============ 11 ============ -->
+<section id="s11">
+  <div class="sec-head"><div class="no">SECTION 11 · 2026-12-02 更新</div><h2>核实与更正：一手来源逐条对照</h2></div>
+  <p>核实日期 2026-12-02。证据只取 arXiv / 官方技术报告、官方博客与官方 Hugging Face 模型卡；二手转述只在找不到一手来源时标明等级，不作证据。</p>
+  <h3>已确认（与原图一致，仅补口径）</h3>
+  <div class="table-scroll"><table>
+    <thead><tr><th>条目</th><th>一手来源确认的事实</th><th>口径限定</th></tr></thead>
+    <tbody>
+      <tr><td data-l="条目"><b>DeepSeek-V3.2 / DSA</b></td><td data-l="事实">V3.2-Exp 报告：DSA 为唯一架构改动，每 query 选 2,048 个 KV token；V3.2（arXiv:2512.02556）与 Exp 架构相同，671B / 37B、128K</td><td data-l="限定">HF 权重 685B，含 14B MTP 模块；671B 指主模型</td></tr>
+      <tr><td data-l="条目"><b>Kimi K3</b></td><td data-l="事实">官方模型卡逐字：2.8T / 104B、93 层、69 KDA + 24 gated MLA、896 专家激活 16、上下文 1,048,576、用 AttnRes</td><td data-l="限定">发布日为 2026-07-16，原图条目日 07-27</td></tr>
+      <tr><td data-l="条目"><b>Kimi K2 / MLA</b></td><td data-l="事实">arXiv:2507.20534：MLA「与 DeepSeek-V3 类似」，61 层、384 专家、64 头、15.5T token</td><td data-l="限定">正文表格 1.04T / 32.6B 激活；摘要与模型卡约作 1T / 32B</td></tr>
+      <tr><td data-l="条目"><b>Qwen3-Next</b></td><td data-l="事实">官方卡：48 层 = 12 ×（3× Gated DeltaNet → 1× gated attention），即 36 + 12；512 专家激活 10 + 1 共享；原生 256K</td><td data-l="限定">激活量 Instruct 卡 3B vs Thinking 卡 3.9B，两卡不一致</td></tr>
+      <tr><td data-l="条目"><b>Kimi Linear / KDA</b></td><td data-l="事实">arXiv:2510.26692（2025-10-30）：KDA 以更细粒度门控扩展 Gated DeltaNet；KDA:MLA = 3:1；48B / 3B；KV 最多 −75%、1M 解码最高约 6 倍</td><td data-l="限定">6 倍为论文口径（6.3× TPOT）</td></tr>
+      <tr><td data-l="条目"><b>GLM-5 / DSA</b></td><td data-l="事实">arXiv:2602.15763：明确采用 DSA；744B / 40B、28.5T token、78 层、index_topk 2048、200K</td><td data-l="限定">模型 2026-02-11 发布，报告 02-17 提交</td></tr>
+      <tr><td data-l="条目"><b>MiMo-V2-Flash</b></td><td data-l="事实">arXiv:2601.02780：309B / 15B；128-token 滑窗与全局 5:1、可学习 sink bias、KV 近 6× 缩减、27T token</td><td data-l="限定">模型 2025-12 发布，技术报告为 2026-01</td></tr>
+      <tr><td data-l="条目"><b>Nemotron 3 Super</b></td><td data-l="事实">NVIDIA 报告 / 模型卡（2026-03-11）：120B / 12B、LatentMoE、MTP 共享权重、NVFP4 预训练、25T token、1M 上下文</td><td data-l="限定">技术报告 arXiv 为 2026-04；路由为偏置（10⁻³）+ 均衡损失（10⁻⁴）并用，见第 3 节补注</td></tr>
+      <tr><td data-l="条目"><b>Block AttnRes</b></td><td data-l="事实">arXiv:2603.15031（2026-03-16）：以对先前层输出的 softmax 注意力替代固定累加；Block 版按块聚合；已集成于 Kimi Linear 48B/3B（1.4T token）</td><td data-l="限定">K3 采用由 K3 模型卡确认；Inkling 2 采用见下行</td></tr>
+      <tr><td data-l="条目"><b>Instella-MoE</b></td><td data-l="事实">AMD ROCm 官方博客（2026-07-24）：16B / 2.8B；Gated MLA = MLA + 轻量可学习输出门，门由独立线性投影产生、在输出投影前乘性施加</td><td data-l="限定">8 月的媒体报道是扩散报道，非首发日</td></tr>
+      <tr><td data-l="条目"><b>Muse Spark Open</b></td><td data-l="事实">Meta 模型卡（经 Microsoft Foundry 目录，2026-10-15）：816B / 42B、1M 上下文、原生多模态</td><td data-l="限定">46 局部 RoPE / 16 全局 NoPE 的分工来自发布伙伴 Baseten 等复述，未取到 Meta 原文，属「配置已确认、Meta 原文未核」</td></tr>
+      <tr><td data-l="条目"><b>Trinity Large</b></td><td data-l="事实">图库卡（引 Arcee）：400B / 13B、2026-01-27、512K、GQA + gated attention、3:1 滑窗/全局</td><td data-l="限定">「门取自 Qwen」一说本次未直接打开 Arcee 原文核对，依据仍为 Raschka 的九行表格</td></tr>
+    </tbody></table></div>
+  <h3>明确更正（旧版说法需改）</h3>
+  <ul>
+    <li><b>范围：</b>Raschka 2026-11-21 文章的证据表只有 9 行（LLaMA←RoPE、DeepSeek 67B←GQA、OLMoE←细粒度专家、DeepSeek-V3←MTP、Kimi K2←MLA、Qwen3-Next←gated delta rule、Trinity←Qwen 门控注意力、Instella←MLA+输出门、Marin Mochi←分位数平衡）。不要把整张时间线图说成这 9 行的来源，也不要说 DSA / KDA / AttnRes / LatentMoE 出自该表。</li>
+    <li><b>归属：</b>Quantile Balancing 是苏剑林的（2026-02 博客 spaces.ac.cn/archives/11619，本次经 K3 与 Open Athena 引用链确认、未直接打开原文）；Open Athena 是验证者（2026-04，32B-A5B）与采用者（Mochi），不是提出者。</li>
+    <li><b>Nemotron 路由：</b>不是「纯无辅助损失」，见第 3 节补注。</li>
+  </ul>
+  <h3>未核实清单（找不到一手来源，不作事实）</h3>
+  <ul>
+    <li><b>GLM-5.4 全部规格</b>（28/78 层二次循环、约 750B、第二遍复用 DSA 索引等）：截至核实日无 Z.ai 模型卡、权重或技术报告，仅有图库更新日志（2026-11-23）与二手报道，全部标<b>暂定</b>。</li>
+    <li><b>MiniMax M3.1-Flash「64Q / 4KV 头」</b>：MiniMax 官方文档只确认约 428B / 约 23B / 1M 与每层稀疏注意力；头数来自随附 config.json 的社区转录。</li>
+    <li><b>Inkling 2 Small 的 TML 一手发布</b>：未取到 Thinking Machines 自家博文 / 论文 / 模型卡原文；594B / 17B、Block AttnRes 8 块 × 6 层由 vLLM（与 TML 合作的 day-0 博文，2026-11-12）与 Miles 文档记载。</li>
+    <li><b>Kimi K3 的 QB 1,000 分箱细节</b>：仅见于二手阅读笔记，未在 K3 报告原文中引到，不引用。</li>
+    <li><b>原图图面内其他仅印在图片里的数字</b>：图片本身未被文本索引，凡未落在图库卡或一手来源中的图面数字，本次未核。</li>
+  </ul>
+</section>
+
+<!-- ============ 12 ============ -->
+<section id="s12">
+  <div class="sec-head"><div class="no">SECTION 12 · 2026-11-17 之后</div><h2>11 月下旬新进展：血统还在往外长</h2></div>
+  <p>原图最后条目是 2026-11-17 的 Marin Mochi。此后到 12-02，图库（LLM Architecture Gallery）几乎每日更新，时间线图本身未见修订或勘误；同时有四个新模型把图上的机制组合带到了新机构——这正是「回流与扩散」论点的最新证据。</p>
+  <div class="table-scroll"><table>
+    <thead><tr><th>日期</th><th>新进展</th><th>规格（一手来源）</th><th>接的是哪条线</th></tr></thead>
+    <tbody>
+      <tr><td data-l="日期" class="mono">2026-11-17/18<br>权重</td><td data-l="进展"><b>Tencent Hy4-flash</b>（腾讯）</td><td data-l="规格">官方公告（11-16）：224B 总参（含 64B Engram 参数）/ 12B 激活、1M 上下文、混合注意力 + LatentMoE + Engram；仓库口径约 220B，两数并存需注明。图库 11-30 补：双/三 gram 表占 63.5B</td><td data-l="线">LatentMoE</td></tr>
+      <tr><td data-l="日期" class="mono">2026-11-22/23<br>权重</td><td data-l="进展"><b>Xing4.1-Preview</b>（中国电信星辰）</td><td data-l="规格">模型卡 / arXiv 报告（11-17）：285B / 约 17B 激活、45 层、256 路由专家激活 8 + 1 共享、原生 1M、MLA + DSA（top-k 2,048）、Apache 2.0、8,192 张昇腾 910C 训练</td><td data-l="线">MLA + DSA —— V3.2 血统最直接的图外延伸</td></tr>
+      <tr><td data-l="日期" class="mono">2026-11-23</td><td data-l="进展"><b>GLM-5.4</b>（Z.ai）</td><td data-l="规格"><b>暂定：</b>图库日志称「78 层中 28 层跑两遍」（在 GLM-5 / DSA 底座上做循环 Transformer）；无官方模型卡 / 权重 / 报告，规模等数字不作事实</td><td data-l="线">DSA 底座 + 循环层</td></tr>
+      <tr><td data-l="日期" class="mono">2026-11-25<br>arXiv</td><td data-l="进展"><b>AliceAI-Foundation-80B-A3B</b>（Yandex）</td><td data-l="规格">arXiv:2611.34529：80B / 约 3B 激活、48 层 = 12 ×（3× KDA → 1× gated attention）、Muon 训练、17.5T token、Apache 2.0</td><td data-l="线">KDA + Attention Residuals 走出月之暗面</td></tr>
+      <tr><td data-l="日期" class="mono">2026-11-26</td><td data-l="进展"><b>GigaChat 4</b>（Sber）</td><td data-l="规格">官方模型卡（经图库与卡面报道）：708B / 41B、64 层 = 48 Gated DeltaNet + 16 gated MLA（带 DSA，每 query 至多 2,048）、1M 上下文、MIT，另有 37B-A4B 小版</td><td data-l="线">Gated DeltaNet + DSA</td></tr>
+    </tbody></table></div>
+  <h3>图库更新日志（2026-11-18 – 12-01，官网日志页 12-02 实查）</h3>
+  <ul>
+    <li><b>11-18</b> 新增 Marin Mochi 535B-A23B；48 幅图标注 partial RoPE。</li>
+    <li><b>11-19</b> 对比 Kimi K3 与 K3.1 Pro 的注意力层；重绘 Kimi Linear 残差 / MLA 块；更正 LFM2.5 注意力位置与 FFN 宽度。</li>
+    <li><b>11-20</b> 新增 Instella-MoE 16B-A3B；更正 Qwen3.8-Flash-Next 的 n-gram 嵌入规模。</li>
+    <li><b>11-21</b> 新增 Tencent Hy4、Inkling 2 Mini 等。</li>
+    <li><b>11-23</b> 新增 GLM-5.4；<b>更正 DeepSeek V4-Flash 层配比</b>（4 月检查点：2 层纯滑窗 + 21 层 CSA + 20 层 HCA）。</li>
+    <li><b>11-30</b> 新增 GigaChat 4、Tencent Hy4-flash、AliceAI-Foundation。</li>
+    <li><b>12-01</b> 新增 Olmicro 2.7B、DR-Tulu2-4B、Amazon Ergo（与本图谱机制线无直接关系，仅记录）。</li>
+  </ul>
+  <p>读法不变：新模型没有一个在发明全新零件——Hy4-flash 装 LatentMoE、Xing4.1 装 MLA+DSA、AliceAI 装 KDA+AttnRes、GigaChat 4 装 GDN+DSA。零件库是全行业共用的，谁组合得好、跑得便宜，谁就暂时领先。</p>
+</section>
+
+<!-- ============ 13 ============ -->
+<section id="s13">
+  <div class="sec-head"><div class="no">SECTION 13</div><h2>来源（2026-12-02 核实）</h2></div>
+  <p class="small">仅列一手来源；二手出处在正文与第 11 节中已标明等级。</p>
+  <ul>
+    <li>Raschka, <i>The US-China Open-Weight Feedback Loop</i>（2026-11-21）与 LLM Architecture Gallery 更新日志（至 2026-12-01，12-02 实查）— <a href="https://sebastianraschka.com/llm-architecture-gallery/changelog/" target="_blank" rel="noopener">sebastianraschka.com/llm-architecture-gallery/changelog</a></li>
+    <li>DeepSeek-AI, DeepSeek-V3.2-Exp 报告（2025-09）— GitHub 官方 PDF；DeepSeek-V3.2, arXiv:2512.02556 — <a href="https://arxiv.org/pdf/2512.02556v1" target="_blank" rel="noopener">arxiv.org/abs/2512.02556</a></li>
+    <li>Kimi Team, Kimi K2, arXiv:2507.20534 — <a href="https://arxiv.org/html/2507.20534v1" target="_blank" rel="noopener">arxiv.org/abs/2507.20534</a>；Kimi Linear, arXiv:2510.26692 — <a href="https://arxiv.org/abs/2510.26692v1" target="_blank" rel="noopener">arxiv.org/abs/2510.26692</a>；Attention Residuals, arXiv:2603.15031 — <a href="https://arxiv.org/abs/2603.15031" target="_blank" rel="noopener">arxiv.org/abs/2603.15031</a>；Kimi K3 官方模型卡 — <a href="https://huggingface.co/moonshotai/Kimi-K3/blob/main/README.md" target="_blank" rel="noopener">huggingface.co/moonshotai/Kimi-K3</a></li>
+    <li>Qwen Team, Qwen3-Next 模型卡（经 NVIDIA NIM 文档复现）— <a href="https://docs.api.nvidia.com/nim/reference/qwen-qwen3-next-80b-a3b-instruct" target="_blank" rel="noopener">docs.api.nvidia.com/nim</a>；Qwen 官方博客 — <a href="https://www.alibabacloud.com/blog/602580" target="_blank" rel="noopener">alibabacloud.com/blog/602580</a></li>
+    <li>GLM-5 Team / Z.ai, GLM-5, arXiv:2602.15763 — <a href="https://arxiv.org/abs/2602.15763" target="_blank" rel="noopener">arxiv.org/abs/2602.15763</a></li>
+    <li>Xiaomi LLM-Core, MiMo-V2-Flash, arXiv:2601.02780 — <a href="https://arxiv.org/html/2601.02780v1" target="_blank" rel="noopener">arxiv.org/abs/2601.02780</a></li>
+    <li>NVIDIA, Nemotron 3 Super 技术报告 — <a href="https://research.nvidia.com/labs/nemotron/files/NVIDIA-Nemotron-3-Super-Technical-Report.pdf" target="_blank" rel="noopener">research.nvidia.com</a>；路由文档 — <a href="https://docs.nvidia.com/nemotron/latest/nemotron/super3/pretrain.html" target="_blank" rel="noopener">docs.nvidia.com/nemotron</a></li>
+    <li>Open Athena, Quantile Balancing 验证（2026-04）— <a href="https://openathena.ai/blog/quantile-balancing/" target="_blank" rel="noopener">openathena.ai/blog/quantile-balancing</a>；Marin 535B-A23B 架构（2026-11）— <a href="https://openathena.ai/blog/marin-535b-architecture/" target="_blank" rel="noopener">openathena.ai/blog/marin-535b-architecture</a></li>
+    <li>AMD, Introducing Instella-MoE, ROCm 博客（2026-07-24）— <a href="https://rocm.blogs.amd.com/artificial-intelligence/instella-moe/README.html?ref=sharedsapience.com" target="_blank" rel="noopener">rocm.blogs.amd.com</a></li>
+    <li>Meta, Muse Spark Open 模型卡（经 Microsoft Foundry 目录，2026-10-15）— <a href="https://ai.azure.com/catalog/models/meta-models--muse-spark-open-816b-a42b-nvfp4" target="_blank" rel="noopener">ai.azure.com/catalog</a>；RoPE 分工复述：Baseten 发布博文 — <a href="https://www.baseten.co/blog/muse-spark-open-launch/" target="_blank" rel="noopener">baseten.co/blog/muse-spark-open-launch</a></li>
+    <li>MiniMax, M3.1-Flash 自托管文档 — <a href="https://platform.minimax.io/docs/guides/local-deploy-m3-1-flash" target="_blank" rel="noopener">platform.minimax.io</a></li>
+    <li>vLLM（与 Thinking Machines 合作）, Inkling 2 Small Day-0（2026-11-12）— <a href="https://vllm.ai/blog/2026-11-12-inkling2-small" target="_blank" rel="noopener">vllm.ai/blog/2026-11-12-inkling2-small</a></li>
+    <li>Tencent, Hy4 flash 官方公告（2026-11-16）— <a href="https://www.tencent.com/tencent-launches-hy4-flash-to-power-high-speed-cost-efficient-ai-deployment-for-everyday-workflows/" target="_blank" rel="noopener">tencent.com</a></li>
+    <li>Yandex, AliceAI-Foundation-80B-A3B-Base, arXiv:2611.34529（2026-11-25）— <a href="https://arxiv.org/abs/2611.34529v1" target="_blank" rel="noopener">arxiv.org/abs/2611.34529</a></li>
+  </ul>
+</section>
+
 <footer>
-  <p>原图：Sebastian Raschka，《How LLMs build on each other》，来源 <a href="https://llm-gallery.com" target="_blank" rel="noopener">https://llm-gallery.com</a>。本页图 1–12 为依据原图图面重绘的解读图示，其中图 2、图 9 的数值分别来自原图图面标注与正文清单人工计数（已在图下注明）。全部模型名、日期与参数以原图图面为唯一依据；2026 年条目为图作者收录，未独立核实。</p>
+  <p>原图：Sebastian Raschka，《How LLMs build on each other》，来源 <a href="https://llm-gallery.com" target="_blank" rel="noopener">https://llm-gallery.com</a>。本页图 1–12 为依据原图图面重绘的解读图示，其中图 2、图 9 的数值分别来自原图图面标注与正文清单人工计数（已在图下注明）。2026-12-02 更新部分（第 11–13 节及正文补注）依据 arXiv、官方技术报告 / 博客与官方模型卡核实，未核实项已在第 11 节明确列出。</p>
 </footer>
 </div>
 
