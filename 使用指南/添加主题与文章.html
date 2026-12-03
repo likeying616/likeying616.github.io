@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>添加主题与文章</title>
-  <meta name="description" content="文件夹就是主题，HTML 文件就是文章。推送后刷新页面即可看到，不需要任何构建。">
+  <meta name="description" content="文件夹就是主题，HTML 文件就是文章。推送后由 Actions 自动生成列表并发布，你不用在本地做任何构建。">
   <meta name="date" content="2026-11-26">
   <meta name="keywords" content="入门">
   <link rel="stylesheet" href="../assets/article.css">
@@ -19,13 +19,13 @@
     <ol>
       <li>进入一个主题文件夹（没有就新建一个）。</li>
       <li>把 <code>.html</code> 文件放进去。在 GitHub 网页上操作的话，点 <code>Add file → Upload files</code>，把文件拖进去即可。</li>
-      <li>等部署完成（通常几十秒），刷新站点。</li>
+      <li>等 Actions 跑完（通常一分钟内），刷新站点。</li>
     </ol>
 
     <h2>哪些不会被列出</h2>
     <ul>
       <li>以 <code>.</code> 或 <code>_</code> 开头的文件和文件夹，例如 <code>_草稿.html</code>。</li>
-      <li><code>assets</code> 文件夹，那里放的是站点自己的样式和脚本。</li>
+      <li><code>assets</code> 和 <code>scripts</code> 文件夹，那里放的是站点自己的样式、脚本和构建脚本。</li>
       <li>主题文件夹下的子文件夹，它们用来放图片、视频。</li>
       <li>非 HTML 文件。</li>
     </ul>

@@ -1,0 +1,52 @@
+name: 构建并部署站点
+
+# 推送到 main 后：扫一遍仓库生成 _index.json，再把整个目录作为站点发布。
+# 这样访客打开页面时读的是静态清单，不再调用 GitHub 接口（未登录时 60 次/小时/IP）。
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+
+      - name: 准备 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: 生成 _index.json
+        run: node scripts/build-index.mjs
+
+      - name: 配置 Pages
+        uses: actions/configure-pages@v4
+
+      - name: 打包站点
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: 发布到 GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

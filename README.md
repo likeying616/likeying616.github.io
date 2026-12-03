@@ -1,6 +1,6 @@
 # 目录站
 
-纯静态的目录站点，部署在 GitHub Pages 上。没有构建步骤、没有依赖：把 HTML 文件放进对应的文件夹并推送，刷新即可看到。
+纯静态的目录站点，部署在 GitHub Pages 上。不需要装依赖：把 HTML 文件放进对应的文件夹并推送，首页列表由 GitHub Actions 在发布前自动生成，刷新即可看到。
 
 - 首页自动列出所有主题（根目录下的每个文件夹）
 - 点进主题自动列出文章（主题文件夹下的每个 HTML 文件）
@@ -14,6 +14,8 @@
 .
 ├── index.html          首页。站点名称、标语在这里改
 ├── assets/             站点自身的样式和脚本，不要放文章
+├── scripts/            构建脚本：扫描仓库生成 _index.json，不要放文章
+├── .github/workflows/  推送后自动构建并发布的配置
 ├── _template.html      文章模板：复制到主题文件夹，改个名字
 ├── .nojekyll           让 GitHub Pages 原样发布文件，不要删
 │
@@ -43,8 +45,12 @@
    ```
 
    也可以在 GitHub 网页上点 Add file → Upload files 直接上传。
-2. 仓库的 Settings → Pages → Source 选 **Deploy from a branch**，分支选你的默认分支（`main` 或 `master` 都可以）、目录选 `/ (root)`，保存。
-3. 大约一分钟后访问 `https://用户名.github.io/仓库名/`。
+
+2. 仓库的 Settings → Pages → Source 选 **GitHub Actions**（不要选 “Deploy from a branch”）。
+
+3. 推送后到 Actions 页面看 “构建并部署站点” 这一次运行，绿勾后访问 `https://用户名.github.io/仓库名/`。
+
+之后每次推送 `main`，`.github/workflows/deploy.yml` 会依次：检出仓库 → 运行 `node scripts/build-index.mjs` 生成 `_index.json` → 把整个目录作为站点发布。所以仓库里存的始终是“转前”的源文件，访问者拿到的才是“转后”的成品。
 
 部署在 `*.github.io` 上时不需要任何配置，仓库会自动识别。使用自定义域名的话，打开 `index.html`，按注释填写 `owner` 和 `repo`。
 
@@ -73,29 +79,32 @@
 
 ## 本地预览
 
-文件清单是从 GitHub 读取的，所以本地预览要求仓库已经推送，并在 `index.html` 里填好了 `owner` 和 `repo`（填好后保留即可，线上同样生效）。然后在项目目录运行：
+先跑一次构建脚本，生成列表清单，再起一个静态服务器：
 
 ```
+node scripts/build-index.mjs
 python -m http.server 8000
 ```
 
-打开 <http://localhost:8000>。本地新增但还没推送的文件不会出现在列表里。
+打开 <http://localhost:8000>。改完文章重新跑一次脚本即可看到变化（`_index.json` 是生成物，已加入 `.gitignore`）。
+
+没有 `_index.json` 时，页面会退回从 GitHub 接口读取清单：这要求仓库已经推送，并在 `index.html` 里填好了 `owner` 和 `repo`（填好后保留即可，线上同样生效）。
 
 不要直接双击 `index.html` 打开，浏览器不允许网页读取 `file://` 下的文件。
 
 ## 工作原理
 
-- GitHub Pages 不能列出目录，所以文件清单通过 GitHub 接口读取仓库文件树。每打开一次页面查询一次，结果缓存在浏览器里：再次打开时先显示缓存，同时后台更新，有新内容会自动出现。
-- 列表里的标题、摘要等从每篇文章 HTML 的 `<head>` 读取。每篇只下载开头部分（先取 64KB，不够再续读，最多 256KB），带大图的长文不会被整篇下载。
-- 读到的信息按文件内容指纹缓存在浏览器里，文件没改动就不会重复下载。
+- 首页和主题页要的清单（有哪些主题、每个主题下有哪些文章、各自的标题、摘要、日期、标签、封面）由 `scripts/build-index.mjs` 在发布前算好，写成 `_index.json`。访客打开页面只下载这一个静态文件，不调用任何接口，所以没有次数上限，打开也更快。
+- 清单不存在时（例如还没配置 Actions），退回老办法：通过 GitHub 接口读取仓库文件树，再逐篇下载文章开头，从 `<head>` 里取信息。未登录时每个 IP 每小时 60 次，结果缓存在浏览器里。
+- 两套办法读的都是同一份 HTML：标题取 `<title>`，摘要取 `<meta name="description">`，读不到再退到正文第一段。
 
 ## 常见问题
 
 **推送后没看到？**
-GitHub Pages 部署通常需要几十秒到一分钟，刷新即可。如果文章已经出现在列表里，但旁边显示“暂时无法读取”，说明文件还在部署中，稍后再刷新。
+先看 Actions 页面：`构建并部署站点` 是否跑完、是否绿勾。构建失败时展开那一步，多半是 `_index.json` 那步报错。Actions 绿了还看不到，就是 Pages 部署还在进行，等几十秒刷新。
 
 **提示“GitHub 接口调用次数已达上限”？**
-GitHub Pages 不提供目录列表，站点是通过 GitHub 接口读取文件清单的。未登录时每个 IP 每小时限 60 次，用完后，之前访问过的浏览器会继续显示缓存内容，新访客要等下一小时。
+说明页面没读到 `_index.json`，退回了 GitHub 接口。检查两件事：Settings → Pages → Source 是否选了 **GitHub Actions**；最近一次 Actions 运行是否成功。只要走 Actions，访客完全不会碰这个接口，也就没有 60 次/小时的限制。
 
 **仓库可以是私有的吗？**
 不可以。私有仓库的文件清单无法匿名读取，GitHub Pages 托管私有仓库也需要付费账户。

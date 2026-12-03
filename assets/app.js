@@ -1,16 +1,20 @@
 /*
- * 目录站逻辑 —— 纯静态、无构建、无依赖。
+ * 目录站逻辑 —— 纯静态、无依赖。
  *
- * GitHub Pages 不提供目录列表，所以文件清单通过 GitHub API 读取仓库文件树
- * （未登录时每个 IP 每小时可查询 60 次；结果缓存在浏览器里，接口失败时沿用旧数据）。
- * 文章的标题、摘要等信息不读文件名，而是从文章 HTML 的 <head> 中读取，且只下载文件的开头部分。
+ * 列表信息优先读构建时生成的 _index.json（scripts/build-index.mjs，由 GitHub Actions 在
+ * 每次推送后生成）：一个静态文件，不占用任何接口额度。
+ *
+ * 仓库还没配置 Actions 时，退回老办法：通过 GitHub API 读取仓库文件树（未登录时每个 IP
+ * 每小时 60 次，结果缓存在浏览器里，接口失败时沿用旧数据），再逐篇下载文章开头，从 HTML
+ * 的 <head> 中读取标题、摘要等信息。
  */
 (function () {
   'use strict';
 
   // ---------- 配置与常量 ----------
   const SITE = Object.assign({ owner: '', repo: '', branch: 'HEAD' }, window.SITE);
-  const IGNORE = new Set(['assets']); // 根目录下不作为主题的文件夹
+  const IGNORE = new Set(['assets', 'scripts']); // 根目录下不作为主题的文件夹
+  const MANIFEST = '_index.json'; // 构建时生成的清单，见 scripts/build-index.mjs
   const CONCURRENCY = 8; // 同时读取的文章数
   const CHUNK = 64 * 1024; // 读文章先取开头 64KB，绝大多数文章的 <head> 都在这里
   const HEAD_LIMIT = 256 * 1024; // <head> 特别大时，最多读到这么多
@@ -242,6 +246,49 @@
     return [...topics.values()].sort((a, b) => byName(a.name, b.name));
   }
 
+  // ---------- 构建期清单 ----------
+  // _index.json 里的标题、摘要、日期、标签、封面都是构建时算好的，这里整理成
+  // 和接口模式一致的结构，后面的渲染逻辑不需要区分来源。
+  async function fetchManifest() {
+    const res = await request(ROOT + MANIFEST);
+    if (!res.ok) throw httpError(res.status);
+    const data = await res.json();
+    if (!data || !Array.isArray(data.topics)) throw new Error('清单格式不对');
+    return { at: Date.now(), topics: data.topics.map(normalizeTopic), truncated: false };
+  }
+
+  function normalizeTopic(raw) {
+    const name = String(raw.name || '');
+    const articles = Array.isArray(raw.articles) ? raw.articles : [];
+    return {
+      name,
+      path: String(raw.path || name),
+      metaPath: '',
+      metaSha: '',
+      info: {
+        title: String(raw.title || name).trim() || name,
+        description: String(raw.description || '').trim(),
+        order: raw.order === null || raw.order === undefined || !Number.isFinite(+raw.order) ? Infinity : +raw.order,
+      },
+      articles: articles.map((item) => {
+        const cover = String(item.cover || '');
+        return {
+          path: String(item.path || ''),
+          name: String(item.name || ''),
+          sha: '',
+          cover,
+          info: {
+            title: String(item.title || item.name || '').trim(),
+            description: String(item.description || '').trim(),
+            date: String(item.date || '').trim(),
+            tags: Array.isArray(item.tags) ? item.tags.map(String).slice(0, 5) : [],
+            cover: cover ? (/^https?:\/\//i.test(cover) ? cover : siteUrl(cover)) : '',
+          },
+        };
+      }),
+    };
+  }
+
   // 文件内容变化时 sha 会变，所以按“路径 + sha”缓存读到的信息，没变的文件不再下载
   async function cached(path, sha, loader) {
     const hit = metaCache[path];
@@ -266,6 +313,7 @@
   }
 
   async function loadTopicMeta(topic) {
+    if (topic.info) return topic.info; // 清单模式：构建时已经算好
     const fallback = { title: topic.name, description: '', order: Infinity };
     if (!topic.metaPath) return fallback;
     try {
@@ -281,6 +329,7 @@
   }
 
   async function loadArticle(article) {
+    if (article.info) return article.info; // 清单模式：构建时已经算好，不用再下载文章
     const url = siteUrl(article.path);
     for (let attempt = 0; ; attempt++) {
       try {
@@ -541,10 +590,23 @@
   // ---------- 启动 ----------
   async function boot() {
     if (location.protocol === 'file:') return showError('file');
-    if (!repo) return showError(isLocal ? 'local' : 'noconfig');
 
     renderChrome();
     app.innerHTML = skeleton(3);
+
+    // 优先用构建期清单：一个静态文件，不调用任何接口，也就没有次数上限
+    try {
+      state.tree = await fetchManifest();
+      state.stale = false;
+      state.reset = 0;
+      render();
+      return;
+    } catch {
+      // 清单不存在（仓库还没配置 Actions，或本地还没跑构建脚本）时退回 GitHub 接口
+    }
+
+    if (!repo) return showError(isLocal ? 'local' : 'noconfig');
+
     const cached = read('tree');
     if (cached && Array.isArray(cached.topics)) {
       state.tree = cached; // 先用上次的结果立刻显示，再在后台更新

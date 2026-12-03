@@ -2,3 +2,6 @@
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# 构建产物：由 scripts/build-index.mjs 生成，GitHub Actions 每次推送后自动重建
+_index.json
