@@ -63,6 +63,12 @@
   // ---------- 通用工具 ----------
   const esc = (value) => String(value).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
   const siteUrl = (path) => ROOT + path.split('/').map(encodeURIComponent).join('/');
+  // 封面既可以是仓库里的相对路径，也可以直接写外链
+  const absUrl = (raw) => {
+    const value = String(raw || '').trim();
+    if (!value) return '';
+    return /^https?:\/\//i.test(value) ? value : siteUrl(value);
+  };
   const topicUrl = (name) => '#/' + encodeURIComponent(name);
   const isHidden = (name) => /^[._]/.test(name);
   const stem = (path) => path.replace(/\.html?$/i, '');
@@ -215,7 +221,7 @@
     const topics = new Map();
     const covers = new Map();
     const topic = (name) => {
-      if (!topics.has(name)) topics.set(name, { name, path: name, metaPath: '', metaSha: '', articles: [] });
+      if (!topics.has(name)) topics.set(name, { name, path: name, metaPath: '', metaSha: '', cover: '', articles: [] });
       return topics.get(name);
     };
 
@@ -233,6 +239,11 @@
       }
       if (file === TOPIC_META_FILE) {
         Object.assign(topic(top), { metaPath: entry.path, metaSha: entry.sha });
+        continue;
+      }
+      // 主题目录下直接放一张 cover.*，就是主题自己的封面
+      if (COVER_RE.test(file) && !isHidden(file)) {
+        topic(top).cover = entry.path;
         continue;
       }
       // 只认主题文件夹下直接放置的 HTML；以 . 或 _ 开头的文件不列出
@@ -269,6 +280,7 @@
         title: String(raw.title || name).trim() || name,
         description: String(raw.description || '').trim(),
         order: raw.order === null || raw.order === undefined || !Number.isFinite(+raw.order) ? Infinity : +raw.order,
+        cover: absUrl(raw.cover),
       },
       articles: articles.map((item) => {
         const cover = String(item.cover || '');
@@ -282,7 +294,7 @@
             description: String(item.description || '').trim(),
             date: String(item.date || '').trim(),
             tags: Array.isArray(item.tags) ? item.tags.map(String).slice(0, 5) : [],
-            cover: cover ? (/^https?:\/\//i.test(cover) ? cover : siteUrl(cover)) : '',
+            cover: absUrl(cover),
           },
         };
       }),
@@ -314,7 +326,8 @@
 
   async function loadTopicMeta(topic) {
     if (topic.info) return topic.info; // 清单模式：构建时已经算好
-    const fallback = { title: topic.name, description: '', order: Infinity };
+    const cover = topic.cover ? siteUrl(topic.cover) : '';
+    const fallback = { title: topic.name, description: '', order: Infinity, cover };
     if (!topic.metaPath) return fallback;
     try {
       const info = await cached(topic.metaPath, topic.metaSha, async () => JSON.parse(await fetchText(siteUrl(topic.metaPath))));
@@ -322,6 +335,7 @@
         title: String(info.title || '').trim() || topic.name,
         description: String(info.description || '').trim(),
         order: Number.isFinite(+info.order) ? +info.order : Infinity,
+        cover,
       };
     } catch {
       return fallback; // 说明文件写错时退回文件夹名，不影响文章列表
@@ -397,6 +411,20 @@
     const list = topics.map((topic, index) => ({ topic, info: infos[index] }));
     list.sort((a, b) => a.info.order - b.info.order || byName(a.info.title, b.info.title));
     app.innerHTML = notices() + homeView(list);
+    // 封面文件缺失时不留一张裂图，退回首字图标那一版
+    for (const img of app.querySelectorAll('.topic__cover img')) {
+      img.addEventListener('error', () => {
+        const card = img.closest('.topic');
+        const body = card?.querySelector('.topic__body');
+        const title = card?.querySelector('.topic__name')?.textContent || '';
+        img.closest('.topic__cover')?.remove();
+        if (!card || !body) return;
+        const foot = body.querySelector('.topic__foot');
+        card.classList.add('topic--plain');
+        body.insertAdjacentHTML('afterbegin', `<div class="topic__top">${avatar(title)}${foot ? foot.innerHTML : ''}</div>`);
+        foot?.remove();
+      });
+    }
   }
 
   async function renderTopic(gen, name) {
@@ -451,10 +479,22 @@
   }
 
   function topicCard({ topic, info }, index) {
-    return `<a class="topic reveal" href="${topicUrl(topic.name)}" style="animation-delay:${Math.min(index * 40, 400)}ms">
-        <div class="topic__top">${avatar(info.title)}<span class="topic__count">${topic.articles.length} 篇${ICON.arrow}</span></div>
-        <h2 class="topic__name">${esc(info.title)}</h2>
-        ${info.description ? `<p class="topic__desc">${esc(info.description)}</p>` : ''}
+    const href = topicUrl(topic.name);
+    const delay = `animation-delay:${Math.min(index * 40, 400)}ms`;
+    const count = `<span class="topic__count">${topic.articles.length} 篇${ICON.arrow}</span>`;
+    const title = `<h2 class="topic__name">${esc(info.title)}</h2>`;
+    const desc = info.description ? `<p class="topic__desc">${esc(info.description)}</p>` : '';
+    // 有封面就换成“大图打头”的卡片，没有则保持首字图标那一版
+    if (info.cover) {
+      return `<a class="topic topic--cover reveal" href="${href}" style="${delay}">
+        <div class="topic__cover"><img src="${esc(info.cover)}" alt="" loading="lazy" decoding="async"></div>
+        <div class="topic__body">${title}${desc}<div class="topic__foot">${count}</div></div>
+      </a>`;
+    }
+    return `<a class="topic reveal" href="${href}" style="${delay}">
+        <div class="topic__top">${avatar(info.title)}${count}</div>
+        ${title}
+        ${desc}
       </a>`;
   }
 

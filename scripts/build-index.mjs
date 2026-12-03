@@ -62,6 +62,8 @@ async function readTopic(name) {
     title: name,
     description: '',
     order: null,
+    // 主题目录下直接放一张 cover.*，就作为这个主题在首页卡片上的封面
+    cover: '',
     articles: [],
   };
 
@@ -75,6 +77,9 @@ async function readTopic(name) {
       console.warn(`跳过 ${name}/${TOPIC_META_FILE}：${err.message}`);
     }
   }
+
+  const topicCover = files.find((file) => COVER_RE.test(file));
+  if (topicCover) topic.cover = `${name}/${topicCover}`;
 
   // 与文章同名的文件夹里放一张 cover.*，就作为这篇文章在列表里的封面
   const covers = new Map();

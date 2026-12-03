@@ -342,6 +342,66 @@ p {
   overflow: hidden;
 }
 
+/* 同一行里有封面卡片时，没有封面的卡片会被拉到一样高，
+   这时把内容整块居中，中间不至于空出一大块；全是文字卡片时保持原来的排法 */
+.topics:has(.topic--cover) .topic:not(.topic--cover) {
+  justify-content: center;
+}
+
+.topics:has(.topic--cover) .topic:not(.topic--cover) .topic__name {
+  margin: 0;
+}
+
+/* 有封面的主题卡片：大图打头，正文在下 */
+.topic--cover {
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.topic__cover {
+  overflow: hidden;
+  aspect-ratio: 3 / 2;
+  background: var(--skeleton);
+}
+
+.topic__cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.topic--cover:hover .topic__cover img {
+  transform: scale(1.035);
+}
+
+.topic__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 20px 20px;
+}
+
+.topic--cover .topic__name {
+  margin: 0;
+}
+
+.topic__foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: auto;
+  padding-top: 2px;
+}
+
+/* 封面图加载失败时退回首字图标那一版 */
+.topic--cover.topic--plain {
+  gap: 14px;
+  padding: 22px;
+}
+
 /* 主题首字图标：按名称哈希到 8 种色相 */
 .avatar {
   --h: 226;
