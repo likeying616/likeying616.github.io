@@ -51,6 +51,19 @@ async function build() {
   console.log(`_index.json 已生成：${topics.length} 个主题 / ${articles} 篇文章`);
 }
 
+// 同一目录里同时放了好几张 cover 时，按这个顺序取第一张（jpg 体积最小，优先）
+const COVER_PREFERENCE = ['jpg', 'jpeg', 'webp', 'avif', 'png', 'gif', 'svg'];
+
+function pickCover(files) {
+  const candidates = files.filter((file) => COVER_RE.test(file));
+  if (!candidates.length) return '';
+  const rank = (file) => {
+    const index = COVER_PREFERENCE.indexOf(file.split('.').pop().toLowerCase());
+    return index === -1 ? COVER_PREFERENCE.length : index;
+  };
+  return candidates.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b))[0];
+}
+
 async function readTopic(name) {
   const dir = path.join(ROOT, name);
   const entries = await fs.readdir(dir, { withFileTypes: true });
@@ -78,7 +91,7 @@ async function readTopic(name) {
     }
   }
 
-  const topicCover = files.find((file) => COVER_RE.test(file));
+  const topicCover = pickCover(files);
   if (topicCover) topic.cover = `${name}/${topicCover}`;
 
   // 与文章同名的文件夹里放一张 cover.*，就作为这篇文章在列表里的封面
@@ -86,7 +99,7 @@ async function readTopic(name) {
   for (const entry of entries) {
     if (!entry.isDirectory() || isHidden(entry.name)) continue;
     const inner = await fs.readdir(path.join(dir, entry.name)).catch(() => []);
-    const cover = inner.find((file) => COVER_RE.test(file));
+    const cover = pickCover(inner);
     if (cover) covers.set(entry.name, `${name}/${entry.name}/${cover}`);
   }
 
