@@ -97,19 +97,20 @@ dialog button{width:100%;margin-top:8px;padding:12px;border-radius:10px;border:1
 <header class="hero">
   <div class="kicker">Sebastian Raschka · LLM Gallery 图谱解读</div>
   <h1>大模型是怎么互相借鉴、叠起来的</h1>
-  <p class="lede">解读《How LLMs build on each other》：一张 2021–2026 年的架构创新传播图。左边是美国机构，右边是中国机构，中间的每根横向箭头，都是一项技术从提出者流向采用者的轨迹。本报告按原图图面逐条复原，并配 12 幅重绘图示，帮你把每个机制看懂、把每条传播链查清。</p>
+  <p class="lede">解读《How LLMs build on each other》：一张 2021–2026 年的架构创新传播图。左边是美国机构，右边是中国机构，中间的每根横向箭头，都是一项技术从提出者流向采用者的轨迹。本报告先补一章前传——第零阶段（2014–2020）：一个为翻译设计的 Transformer，怎么被改造成所有大语言模型的共同祖先；再按原图图面逐条复原四个阶段，并配 15 幅重绘图示，帮你把每个机制看懂、把每条传播链查清。</p>
   <div class="meta-row">
     <span class="chip">原图作者 Sebastian Raschka</span>
     <span class="chip">来源 llm-gallery.com</span>
     <span class="chip">时间跨度 2021 – 2026</span>
     <span class="chip us">左 · 美国组织</span>
     <span class="chip cn">右 · 中国组织</span>
-    <span class="chip">图示 12 幅 · 条目 32 条</span>
+    <span class="chip">图示 15 幅 · 条目 32 条</span>
     <span class="chip cn">2026-12-02 更新 · 一手来源核实</span>
   </div>
   <div class="verdict">
     <strong>一句话结论 —</strong> 现代开源大模型不存在纯血统：地基是中国 RoPE + 美国 LLaMA / GQA 的混合体；2024 年中国在 MoE 细粒化和注意力压缩（MLA）上反超并开始向外输出；2025 年全行业在「混合注意力 + 稀疏化」上汇合；2026 年图中的箭头大面积从中国流回美国。竞争的真实形态，是同一个全球开源生态以月为单位互相吸收创新。
   </div>
+  <div class="flow"><span>阶段总览：</span><span>第零阶段 · 起源（2014–2020）</span><span class="arr">→</span><span>第一阶段 · 基座（2021–2023）</span><span class="arr">→</span><span>第二阶段 · 中国输出（2024）</span><span class="arr">→</span><span>第三阶段 · 混合与稀疏（2025）</span><span class="arr">→</span><span>第四阶段 · 箭头回流（2026）</span><span class="arr">→</span><span>核实与更新（第 11–13 节）</span></div>
   <div class="warn"><b>口径说明（2026-12-02 更新）：</b>本版已按 arXiv 论文、各家官方技术报告 / 博客与官方 Hugging Face 模型卡逐条回查。原图六个旗舰数字（DeepSeek-V3.2、Kimi K3、Trinity Large、Nemotron 3 Super、Muse Spark Open、MiniMax M3.1-Flash）多数已由一手来源确认，Trinity 与 Muse Spark 的部分细节仍据图库卡／合作方复述（见第 11 节）。仍无法从一手来源确认的条目已在第 11 节明确标为「未核实 / 暂定」，不作事实陈述。原图本身的范围也有更正：Raschka 2026-11-21 的文章《The US-China Open-Weight Feedback Loop》正文表格只记录了 <b>9 条</b>有据可查的借鉴关系，并非全图 32 条的完整族谱——DSA、KDA、AttnRes、LatentMoE 等出现在图库模型卡与图面模型框中，不在那 9 行表格里。</div>
 
   <figure>
@@ -119,6 +120,7 @@ dialog button{width:100%;margin-top:8px;padding:12px;border-radius:10px;border:1
   </figure>
 
   <nav class="toc" aria-label="目录">
+    <a href="#s0">0 · 第零阶段（2014–2020）<span>起源 · Transformer 前传 · 盘古-α 过渡</span></a>
     <a href="#s1">1 · 怎么读这张图<span>箭头语义 + total / active</span></a>
     <a href="#s2">2 · 2021–2023 地基<span>RoPE · LLaMA · GQA</span></a>
     <a href="#s3">3 · 2024 中国开始输出<span>细粒度 MoE · MLA · 路由偏置 · MTP</span></a>
@@ -134,6 +136,160 @@ dialog button{width:100%;margin-top:8px;padding:12px;border-radius:10px;border:1
     <a href="#s13">13 · 来源<span>arXiv · 官方报告 · 官方模型卡</span></a>
   </nav>
 </header>
+
+<!-- ============ 0 ============ -->
+<section id="s0">
+  <div class="sec-head"><div class="no">SECTION 00 · 2014–2020 · 前传</div><h2>第零阶段：起源——Transformer 前传</h2></div>
+  <p>原图从 2021 年的 RoPE 开始，但那已经是「基座标准化」的故事。这一章补上前传：一个为机器翻译设计的架构，怎么被改造成今天所有大语言模型的共同祖先。定性先说清：<b>这一阶段的议程完全由美国机构设定</b>——准确说，是以美国机构为平台、由企业（Google、OpenAI）与北美高校共同完成，英国 DeepMind 在尾声补上关键一笔；作者人才是全球的（波兰、乌克兰、加拿大、俄裔……），原创性属于机构与生态，不属于国籍。中国企业在这一阶段未进入主线，做的是<b>应用与规模工程，未参与设定议程</b>——并非没有 NLP 研究（百度 2015 年就上线了神经机器翻译，微软亚洲研究院也有不少 Transformer 改进工作），但都没进入通往大模型的那条主线。</p>
+
+  <h3>0.1 注意力不是 Transformer 发明的（2014–2015）</h3>
+  <div class="grid2">
+    <div class="card"><h3>seq2seq：被取代的对象 <span class="tag us">Google</span></h3>
+      <p class="small mono">2014 · Sutskever、Vinyals、Le</p>
+      <p>当时的翻译主流：一个 RNN 编码器把源句逐词读完，压成一个固定长度向量，解码器再拿这个向量逐词生成译文。问题很明显——长句子全压进一个向量，信息必然丢失，就像听完一整段话、只凭一句笔记去翻译。</p></div>
+    <div class="card"><h3>注意力机制：零件先备好 <span class="tag us">蒙特利尔大学</span></h3>
+      <p class="small mono">2014 · Bahdanau、Cho、Bengio（加拿大高校）</p>
+      <p>解码器每生成一个词时，回头去源句里「查」一遍，按相关程度加权取信息。Luong（斯坦福 / Google，2015）又给出几种更简化的注意力算法。到 2017 年，注意力的价值已经证明了，缺的只是一个能把它用到极致的架构。</p></div>
+  </div>
+
+  <h3>0.2 2017 原论文：为翻译而生</h3>
+  <p>《Attention Is All You Need》（arXiv:1706.03762，2017 年 6 月），八位作者全部来自 Google（Brain 与 Research 两个部门）：Vaswani、Shazeer、Parmar、Uszkoreit、Jones、Gomez、Kaiser、Polosukhin。它的大胆之处在标题里：把当时序列建模的两大主力——<b>循环（RNN）与卷积（CNN）——全部扔掉，只用注意力</b>。编码器 6 层（多头自注意力 + 前馈，均带残差与层归一化，读源句时每个词可看全句）；解码器 6 层（多一层交叉注意力，自注意力带掩码，生成第 t 个词时不许偷看 t 之后的位置）；没有了循环，词序信息无处安放，于是用正弦函数给每个位置加一个编码——这正是后来 RoPE 要改进的东西。核心公式是缩放点积注意力：<span class="mono">Attention(Q,K,V) = softmax(QKᵀ/√d)V</span>，通俗讲就是每个词拿自己的「查询」去和所有词的「标签」打分，再按分数加权取回「内容」。</p>
+  <p>成绩：英德翻译 BLEU 28.4、英法 41.8，都是当时最好，大模型只在 8 张 P100 上训了 3.5 天。<b>但这篇论文真正的历史贡献不是翻译分数，是「可并行」</b>：RNN 必须逐词串行，GPU 的算力喂不饱；Transformer 里一句话所有位置同时算，训练可以无限往 GPU / TPU 上堆。后面一切的故事——参数从百万涨到万亿——都建立在这一条上。架构选型，本质上是被硬件决定的。</p>
+
+  <figure>
+    <div class="fig-head"><span class="fig-title">2017 原版 Transformer：双塔翻译机（自下而上读）</span><span class="fig-no">图 0-A · 新增</span></div>
+    <svg viewBox="0 0 900 470" width="100%" role="img" aria-label="左编码器六层自下而上为输入嵌入、位置编码、多头自注意力、前馈、编码器输出；右解码器多一层交叉注意力，其 K 与 V 来自编码器输出">
+      <text x="250" y="26" text-anchor="middle" font-size="15" font-weight="800" fill="var(--us)">编码器（6 层）· 读源句，双向看全句</text>
+      <text x="650" y="26" text-anchor="middle" font-size="15" font-weight="800" fill="var(--ink)">解码器（6 层）· 写译文，带掩码</text>
+      <g font-size="13" font-weight="600" text-anchor="middle">
+        <rect x="110" y="404" width="280" height="42" rx="8" fill="var(--surface2)" stroke="var(--line)"/><text x="250" y="431">输入嵌入（源句 token）</text>
+        <rect x="110" y="348" width="280" height="42" rx="8" fill="var(--surface2)" stroke="var(--line)"/><text x="250" y="375">＋ 正弦位置编码</text>
+        <rect x="110" y="292" width="280" height="42" rx="8" fill="var(--us-bg)" stroke="var(--us)"/><text x="250" y="319">多头自注意力（残差 + 层归一化）</text>
+        <rect x="110" y="236" width="280" height="42" rx="8" fill="var(--us-bg)" stroke="var(--us)"/><text x="250" y="263">前馈网络（残差 + 层归一化）</text>
+        <rect x="110" y="180" width="280" height="42" rx="8" fill="var(--us)" opacity=".9"/><text x="250" y="207" fill="#fff" font-weight="800">编码器输出</text>
+        <rect x="510" y="404" width="280" height="42" rx="8" fill="var(--surface2)" stroke="var(--line)"/><text x="650" y="431">输出嵌入（已生成的译文）</text>
+        <rect x="510" y="348" width="280" height="42" rx="8" fill="var(--surface2)" stroke="var(--line)"/><text x="650" y="375">＋ 正弦位置编码</text>
+        <rect x="510" y="292" width="280" height="42" rx="8" fill="var(--surface2)" stroke="var(--ink)"/><text x="650" y="319">掩码多头自注意力（残差 + 归一化）</text>
+        <rect x="510" y="236" width="280" height="42" rx="8" fill="var(--surface)" stroke="var(--teal)" stroke-width="2.5"/><text x="650" y="263" fill="var(--teal)" font-weight="800">交叉注意力（残差 + 归一化）</text>
+        <rect x="510" y="180" width="280" height="42" rx="8" fill="var(--surface2)" stroke="var(--ink)"/><text x="650" y="207">前馈网络（残差 + 归一化）</text>
+        <rect x="510" y="124" width="280" height="42" rx="8" fill="var(--surface2)" stroke="var(--ink)"/><text x="650" y="151">线性层 + Softmax → 下一个词概率</text>
+      </g>
+      <g stroke="var(--muted)" stroke-width="2"><line x1="250" y1="404" x2="250" y2="392"/><line x1="250" y1="348" x2="250" y2="336"/><line x1="250" y1="292" x2="250" y2="280"/><line x1="250" y1="236" x2="250" y2="224"/>
+      <line x1="650" y1="404" x2="650" y2="392"/><line x1="650" y1="348" x2="650" y2="336"/><line x1="650" y1="292" x2="650" y2="280"/><line x1="650" y1="236" x2="650" y2="224"/><line x1="650" y1="180" x2="650" y2="168"/></g>
+      <path d="M 392 201 C 450 201, 452 257, 508 257" fill="none" stroke="var(--teal)" stroke-width="3"/><polygon points="508,257 494,250 494,264" fill="var(--teal)"/>
+      <text x="450" y="222" text-anchor="middle" font-size="13" font-weight="800" fill="var(--teal)">K、V 来自编码器</text>
+      <text x="450" y="464" text-anchor="middle" font-size="12.5" fill="var(--muted)">掩码 = 生成第 t 个词时，不许偷看 t 之后的位置 · 交叉注意力的 Q 来自解码器自身</text>
+    </svg>
+    <div class="fig-note"><b>一句话：</b>原版是双塔翻译机——左塔双向读全句，右塔带掩码逐词写。今天的大模型只留了右塔，而且连交叉注意力也砍了（见图 0-B）。</div>
+  </figure>
+
+  <h3>0.3 三刀改造：翻译机 → 语言模型</h3>
+  <p><b>第一刀（架构）：砍掉编码器与交叉注意力，只留解码器。</b>翻译需要「读一种语言、写另一种语言」，所以要两个塔；语言建模只需要「读一段文本、接着往下写」，输入和输出是同一段文本，一个塔就够了。留下的就是解码器层组：掩码自注意力 + 前馈，重复堆叠。</p>
+  <p><b>第二刀（任务，最关键）：把训练目标从「翻译」换成「预测下一个词」。</b>做法叫自监督：拿任意文本切成 token，错位一位当答案——位置 t 的输入是前面的词，标签就是第 t+1 个词；掩码保证模型只能看左边；输出词表上的概率分布，与真实下一个词算交叉熵损失。妙处有二：一是不需要任何人工标注，互联网上有多少文本就有多少训练数据；二是一条长度 T 的序列一次就提供 T 个训练信号（teacher forcing：训练时喂真实前缀，所有位置并行算损失）。</p>
+  <p><b>第三刀（规模）：数据、参数、算力一起往上推。</b>2020 年 OpenAI 的 Kaplan 等人给出 scaling laws（规模定律）：损失随三者按幂律平滑下降——「堆规模能变强」从赌博变成了可计算的工程。配比的修正来自 Hoffmann 等人的 Chinchilla（<b>2022 年，英国 DeepMind</b>——年份已在第一阶段年代内，但概念上是这条路线的完成，故在此注明出处以免误读）：多数模型参数太多、数据太少，最优是参数与 token 数同比例涨。</p>
+  <p>还有一步不属于架构、要单独算：<b>后训练</b>。训练完得到的是基座模型——会续写、会翻译、会答题，但只是个「续写机器」。先用人工问答做监督微调（SFT），再用人类偏好做强化学习（RLHF，InstructGPT，Ouyang 等人，OpenAI，2022），才变成 ChatGPT 那种助手。<b>Transformer 给的是底子，对话能力是后训练教出来的，这两件事要分开。</b></p>
+
+  <figure>
+    <div class="fig-head"><span class="fig-title">三刀改造：双塔翻译机怎么变成语言模型</span><span class="fig-no">图 0-B · 新增</span></div>
+    <svg viewBox="0 0 900 312" width="100%" role="img" aria-label="三格递进：原版双塔，第一刀砍掉编码器只留解码器，第二刀把训练目标换成错位一位的下一个词预测，下方横条为第三刀规模">
+      <g>
+        <rect x="10" y="10" width="280" height="208" rx="10" fill="var(--surface2)"/>
+        <text x="150" y="38" text-anchor="middle" font-size="14" font-weight="800">原版（2017）</text>
+        <text x="150" y="58" text-anchor="middle" font-size="12" fill="var(--muted)">双塔翻译机</text>
+        <g fill="var(--us)" opacity=".8"><rect x="48" y="150" width="84" height="24" rx="5"/><rect x="48" y="118" width="84" height="24" rx="5"/><rect x="48" y="86" width="84" height="24" rx="5"/></g>
+        <g fill="var(--muted)" opacity=".7"><rect x="168" y="150" width="84" height="24" rx="5"/><rect x="168" y="118" width="84" height="24" rx="5"/><rect x="168" y="86" width="84" height="24" rx="5"/></g>
+        <line x1="134" y1="98" x2="166" y2="98" stroke="var(--teal)" stroke-width="2.5"/><polygon points="166,98 156,92 156,104" fill="var(--teal)"/>
+        <text x="90" y="196" text-anchor="middle" font-size="12">编码器</text><text x="210" y="196" text-anchor="middle" font-size="12">解码器</text>
+      </g>
+      <g>
+        <rect x="310" y="10" width="280" height="208" rx="10" fill="var(--surface2)"/>
+        <text x="450" y="38" text-anchor="middle" font-size="14" font-weight="800">第一刀 · 架构</text>
+        <text x="450" y="58" text-anchor="middle" font-size="12" fill="var(--muted)">GPT-1（2018，OpenAI）</text>
+        <g opacity=".35" stroke="var(--muted)" fill="none" stroke-width="1.5"><rect x="348" y="150" width="70" height="24" rx="5"/><rect x="348" y="118" width="70" height="24" rx="5"/><rect x="348" y="86" width="70" height="24" rx="5"/></g>
+        <line x1="352" y1="80" x2="414" y2="180" stroke="var(--cn)" stroke-width="3"/><line x1="414" y1="80" x2="352" y2="180" stroke="var(--cn)" stroke-width="3"/>
+        <g fill="var(--ink)"><rect x="452" y="150" width="100" height="24" rx="5"/><rect x="452" y="118" width="100" height="24" rx="5"/><rect x="452" y="86" width="100" height="24" rx="5"/></g>
+        <text x="502" y="196" text-anchor="middle" font-size="12" font-weight="700">只留解码器层组</text>
+      </g>
+      <g>
+        <rect x="610" y="10" width="280" height="208" rx="10" fill="var(--cn-bg)"/>
+        <text x="750" y="38" text-anchor="middle" font-size="14" font-weight="800" fill="var(--cn)">第二刀 · 任务（最关键）</text>
+        <text x="750" y="58" text-anchor="middle" font-size="12" fill="var(--muted)">目标换成「预测下一个词」</text>
+        <text x="632" y="104" font-size="12.5" font-weight="700">输入</text>
+        <g font-size="12" text-anchor="middle"><rect x="676" y="84" width="46" height="26" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="699" y="102">the</text><rect x="730" y="84" width="46" height="26" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="753" y="102">cat</text><rect x="784" y="84" width="46" height="26" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="807" y="102">sat</text></g>
+        <text x="632" y="152" font-size="12.5" font-weight="700" fill="var(--cn)">标签</text>
+        <g font-size="12" text-anchor="middle" font-weight="700"><rect x="703" y="132" width="46" height="26" rx="6" fill="var(--cn)"/><text x="726" y="150" fill="#fff">cat</text><rect x="757" y="132" width="46" height="26" rx="6" fill="var(--cn)" opacity=".85"/><text x="780" y="150" fill="#fff">sat</text><rect x="811" y="132" width="46" height="26" rx="6" fill="var(--cn)" opacity=".7"/><text x="834" y="150" fill="#fff">on</text></g>
+        <text x="750" y="196" text-anchor="middle" font-size="12">文本错位一位，自身即标签</text>
+      </g>
+      <rect x="10" y="232" width="880" height="40" rx="10" fill="var(--surface)" stroke="var(--teal)" stroke-width="2"/>
+      <text x="450" y="258" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--teal)">第三刀 · 规模（2020，Kaplan 等 scaling laws）：数据 × 参数 × 算力同推 —— 「放大变强」成为可计算的工程</text>
+      <text x="450" y="298" text-anchor="middle" font-size="12.5" fill="var(--muted)">格下小注：① 读一种语言、写另一种语言 ② 输入输出同一段文本，一个塔够了 ③ 无需人工标注，互联网文本即数据</text>
+    </svg>
+    <div class="fig-note"><b>一句话：</b>架构只动一刀，任务换一刀，规模推一刀——大语言模型是这么来的。</div>
+  </figure>
+
+  <figure>
+    <div class="fig-head"><span class="fig-title">训练一步 vs 推理一步：同一副骨架，两种成本结构</span><span class="fig-no">图 0-C · 新增</span></div>
+    <svg viewBox="0 0 900 246" width="100%" role="img" aria-label="上行训练流七步从语料到反向传播，下行推理流五步逐词自回归生成">
+      <text x="20" y="28" font-size="13.5" font-weight="800" fill="var(--us)">训练（并行）</text>
+      <g font-size="12" text-anchor="middle" font-weight="600">
+        <rect x="20" y="40" width="116" height="44" rx="8" fill="var(--us-bg)" stroke="var(--us)"/><text x="78" y="67">语料</text>
+        <rect x="144" y="40" width="116" height="44" rx="8" fill="var(--us-bg)" stroke="var(--us)"/><text x="202" y="67">分词 token</text>
+        <rect x="268" y="40" width="116" height="44" rx="8" fill="var(--us-bg)" stroke="var(--us)"/><text x="326" y="67">嵌入 + 位置</text>
+        <rect x="392" y="40" width="116" height="44" rx="8" fill="var(--us-bg)" stroke="var(--us)"/><text x="450" y="67" font-size="11.5">掩码自注意力层组</text>
+        <rect x="516" y="40" width="116" height="44" rx="8" fill="var(--us-bg)" stroke="var(--us)"/><text x="574" y="67">词表概率</text>
+        <rect x="640" y="40" width="116" height="44" rx="8" fill="var(--us-bg)" stroke="var(--us)"/><text x="698" y="67" font-size="11.5">错位标签 · 交叉熵</text>
+        <rect x="764" y="40" width="116" height="44" rx="8" fill="var(--us)"/><text x="822" y="67" fill="#fff">反向传播</text>
+      </g>
+      <g fill="var(--muted)"><polygon points="138,62 144,58 144,66"/><polygon points="262,62 268,58 268,66"/><polygon points="386,62 392,58 392,66"/><polygon points="510,62 516,58 516,66"/><polygon points="634,62 640,58 640,66"/><polygon points="758,62 764,58 764,66"/></g>
+      <text x="450" y="112" text-anchor="middle" font-size="12.5" fill="var(--muted)">一条长度 T 的序列一次给出 T 个训练信号（teacher forcing：喂真实前缀，全部位置并行算损失）</text>
+      <text x="20" y="152" font-size="13.5" font-weight="800" fill="var(--cn)">推理（自回归）</text>
+      <g font-size="12" text-anchor="middle" font-weight="600">
+        <rect x="20" y="164" width="164" height="44" rx="8" fill="var(--cn-bg)" stroke="var(--cn)"/><text x="102" y="191">已生成的前缀</text>
+        <rect x="194" y="164" width="164" height="44" rx="8" fill="var(--cn-bg)" stroke="var(--cn)"/><text x="276" y="191">模型算下一个词</text>
+        <rect x="368" y="164" width="164" height="44" rx="8" fill="var(--cn-bg)" stroke="var(--cn)"/><text x="450" y="191">采样取一个词</text>
+        <rect x="542" y="164" width="164" height="44" rx="8" fill="var(--cn-bg)" stroke="var(--cn)"/><text x="624" y="191">拼回输入末尾</text>
+        <rect x="716" y="164" width="164" height="44" rx="8" fill="var(--cn)"/><text x="798" y="191" fill="#fff">再算下一个 …</text>
+      </g>
+      <g fill="var(--muted)"><polygon points="186,186 194,182 194,190"/><polygon points="360,186 368,182 368,190"/><polygon points="534,186 542,182 542,190"/><polygon points="708,186 716,182 716,190"/></g>
+      <text x="450" y="234" text-anchor="middle" font-size="12.5" fill="var(--muted)">没有真实前缀可喂，只能逐词接龙；KV Cache 把算过的 K / V 存下来避免重算 —— 后面所有阶段省的都是这条流的钱</text>
+    </svg>
+    <div class="fig-note"><b>一句话：</b>训练时并行算全部位置，推理时只能逐词接龙，成本结构完全不同——这也是为什么推理慢、为什么会有 KV Cache，以及为什么后面图谱里 MLA、DSA、线性注意力全在跟这个过程的成本较劲。</div>
+  </figure>
+
+  <h3>0.4 三条岔路（2018–2019）：没人知道哪种形态会赢</h3>
+  <div class="table-scroll"><table>
+    <thead><tr><th>形态</th><th>代表</th><th>谁做的</th><th>命运</th></tr></thead>
+    <tbody>
+      <tr><td data-l="形态"><b>只用编码器</b></td><td data-l="代表">BERT（2018）：挖空词让模型填（掩码语言建模）</td><td data-l="谁做的">Google（Devlin、Chang、Toutanova、Lee）</td><td data-l="命运">统治理解类任务（分类、检索、抽取），但天生不会生成，退居二线做嵌入 / 重排等</td></tr>
+      <tr><td data-l="形态"><b>编码器 + 解码器（原版形态）</b></td><td data-l="代表">T5（2019）：一切任务都改写成「文本进、文本出」</td><td data-l="谁做的">Google（Raffel 等）</td><td data-l="命运">原论文的直系后代，翻译 / 摘要至今好用，但没成为通用大模型主流</td></tr>
+      <tr><td data-l="形态"><b>只用解码器</b></td><td data-l="代表">GPT 系列（2018–2020）</td><td data-l="谁做的">OpenAI（Radford 等；GPT-3 为 Brown 等）</td><td data-l="命运"><b>胜出。</b>「预测下一个词」这一个任务可以吞掉一切任务——翻译是续写译文，问答是续写答案；GPT-3（2020，175B）的 few-shot 上下文学习是决定性证据</td></tr>
+    </tbody></table></div>
+  <p>解码器胜出的原因事后看很清楚：统一接口 + 规模效应。GPT-3 证明了推论的极致——连微调都不用，给几个例子放在上下文里，模型自己就能领会任务。其他两条路的生态，就慢慢被吸过来了。</p>
+
+  <h3>0.5 人物与组织（第零阶段）</h3>
+  <div class="table-scroll"><table>
+    <thead><tr><th>时间</th><th>人 / 组织</th><th>贡献</th></tr></thead>
+    <tbody>
+      <tr><td data-l="时间" class="mono">2014</td><td data-l="人 / 组织">Bahdanau、Cho、Bengio（蒙特利尔大学）</td><td data-l="贡献">注意力机制：解码时回查源句，seq2seq 的瓶颈解法</td></tr>
+      <tr><td data-l="时间" class="mono">2014</td><td data-l="人 / 组织">Sutskever、Vinyals、Le（Google）</td><td data-l="贡献">seq2seq 框架本身——Transformer 要取代的对象</td></tr>
+      <tr><td data-l="时间" class="mono">2017</td><td data-l="人 / 组织">Vaswani、Shazeer、Parmar、Uszkoreit、Jones、Gomez、Kaiser、Polosukhin（Google）</td><td data-l="贡献">Transformer 本体：删掉循环与卷积，纯注意力 + 并行训练</td></tr>
+      <tr><td data-l="时间" class="mono">2018</td><td data-l="人 / 组织">Radford 等（OpenAI）</td><td data-l="贡献">GPT-1：只留解码器 +「先预训练、再微调」范式——第一刀与第二刀</td></tr>
+      <tr><td data-l="时间" class="mono">2018</td><td data-l="人 / 组织">Devlin 等（Google）</td><td data-l="贡献">BERT：编码器岔路</td></tr>
+      <tr><td data-l="时间" class="mono">2019</td><td data-l="人 / 组织">Radford 等（OpenAI）；Raffel 等（Google）</td><td data-l="贡献">GPT-2「语言模型是无监督多任务学习者」，零样本苗头；T5：文本到文本统一框架</td></tr>
+      <tr><td data-l="时间" class="mono">2020</td><td data-l="人 / 组织">Brown 等；Kaplan、McCandlish、Henighan 等（OpenAI）</td><td data-l="贡献">GPT-3 与 few-shot；scaling laws——把「放大」变成工程科学（第三刀）</td></tr>
+    </tbody></table></div>
+  <p>还有一个常被当花絮、其实很说明问题的事：<b>2017 年那八位作者后来全部离开 Google</b>——Gomez 创办 Cohere，Jones 创办 Sakana AI，Shazeer 创办 Character.AI（后又回 Google 参与 Gemini），Vaswani 与 Parmar 创办 Adept，Uszkoreit 创办 Inceptive，Kaiser 和 Polosukhin 去了 OpenAI。发明架构的组织没能独占它的果实，人才带着 know-how 散进整个行业——这也是为什么这项技术扩散得这么快、为什么后面的图谱上会有那么多家名字。</p>
+
+  <h3>0.6 过渡案例：盘古-α——旧阶段的尾巴 <span class="tag cn">中国 · 华为</span></h3>
+  <div class="card">
+    <p class="small mono">2021-04 · 华为诺亚方舟实验室 + MindSpore 团队（曾炜 Wei Zeng 等）· 华为开发者大会 2021 发布</p>
+    <p>盘古-α 与 Transformer 是直系关系：它走的正是上面这条改造路线——<b>纯解码器 Transformer、自回归预测下一个 token</b>，是 GPT 路线的中国版。规模做到 200B 参数（另有 2.6B、13B 等小版本），是当时最大的中文语言模型；训练语料约 1.1TB 中文文本（自约 80TB 原始数据清洗而来）；用 MindSpore 框架、在 2,048 张昇腾 910 上训练。它对 GPT 架构只动了一个小手术：在层组顶部多加一层 <b>query layer（查询层）</b>生成预测用的查询向量；其余创新在工程侧——论文标题的卖点就是 MindSpore 的自动并行（Auto-parallel Computation）。</p>
+    <p><b>定性：采用者与工程放大者，不是发明者。</b>它证明了「GPT 路线 + 国产框架 + 国产算力」能把 200B 级模型完整训出来，且在 ChatGPT 之前一年半、中国同行里最早一批；但它走闭源行业路线，未进入开源传播链，所以 Raschka 的图里没有它。同月出现的 RoPE 与它恰成对照（见 0.7）。同名牌子下另两个模型不要混为一谈：盘古气象（3DEST，走视觉支 Swin / ViT 血统的编码器-解码器，2023 年登《Nature》）与盘古-Σ（2023，解码器 + MoE 稀疏，属后续阶段的故事）。</p>
+  </div>
+
+  <h3>0.7 本章结论：2021 年 4 月是分界线</h3>
+  <div class="verdict"><strong>第零阶段定性 —</strong> 起源阶段：议程由美国机构设定（Google、OpenAI 为主，北美高校与英国 DeepMind 为辅），人才全球、平台美国；中国企业的角色是应用与规模工程，未参与设定议程。2021 年 4 月，同月出现两件事：盘古-α 是旧阶段的尾巴（采用 + 工程放大），RoPE 是新阶段的头（中国第一个进入主线的架构级原创）——从第一阶段起，中国开始共同出题。你现在看到的所有大模型——包括后面图谱里那些 MLA、DSA、KDA 的创新——都只是在改这个解码器层组内部的零件，没有一个换掉这副骨架。</div>
+</section>
 
 <!-- ============ 1 ============ -->
 <section id="s1">
@@ -708,10 +864,21 @@ dialog button{width:100%;margin-top:8px;padding:12px;border-radius:10px;border:1
     <li>Tencent, Hy4 flash 官方公告（2026-11-16）— <a href="https://www.tencent.com/tencent-launches-hy4-flash-to-power-high-speed-cost-efficient-ai-deployment-for-everyday-workflows/" target="_blank" rel="noopener">tencent.com</a></li>
     <li>Yandex, AliceAI-Foundation-80B-A3B-Base, arXiv:2611.34529（2026-11-25）— <a href="https://arxiv.org/abs/2611.34529v1" target="_blank" rel="noopener">arxiv.org/abs/2611.34529</a></li>
   </ul>
+  <h3>第零阶段一手论文（arXiv）</h3>
+  <ul>
+    <li>Bahdanau、Cho、Bengio, 注意力机制（2014）— <a href="https://arxiv.org/abs/1409.0473" target="_blank" rel="noopener">arXiv:1409.0473</a></li>
+    <li>Sutskever 等, seq2seq（2014）— <a href="https://arxiv.org/abs/1409.3215" target="_blank" rel="noopener">arXiv:1409.3215</a></li>
+    <li>Vaswani 等, Attention Is All You Need（2017）— <a href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener">arXiv:1706.03762</a></li>
+    <li>Devlin 等, BERT（2018）— <a href="https://arxiv.org/abs/1810.04805" target="_blank" rel="noopener">arXiv:1810.04805</a></li>
+    <li>Raffel 等, T5（2019）— <a href="https://arxiv.org/abs/1910.10683" target="_blank" rel="noopener">arXiv:1910.10683</a></li>
+    <li>Kaplan 等, Scaling Laws（2020）— <a href="https://arxiv.org/abs/2001.08361" target="_blank" rel="noopener">arXiv:2001.08361</a></li>
+    <li>Brown 等, GPT-3（2020）— <a href="https://arxiv.org/abs/2005.14165" target="_blank" rel="noopener">arXiv:2005.14165</a></li>
+    <li>曾炜等, 盘古-α PanGu-α（2021）— <a href="https://arxiv.org/abs/2104.12369" target="_blank" rel="noopener">arXiv:2104.12369</a></li>
+  </ul>
 </section>
 
 <footer>
-  <p>原图：Sebastian Raschka，《How LLMs build on each other》，来源 <a href="https://llm-gallery.com" target="_blank" rel="noopener">https://llm-gallery.com</a>。本页图 1–12 为依据原图图面重绘的解读图示，其中图 2、图 9 的数值分别来自原图图面标注与正文清单人工计数（已在图下注明）。2026-12-02 更新部分（第 11–13 节及正文补注）依据 arXiv、官方技术报告 / 博客与官方模型卡核实，未核实项已在第 11 节明确列出。</p>
+  <p>原图：Sebastian Raschka，《How LLMs build on each other》，来源 <a href="https://llm-gallery.com" target="_blank" rel="noopener">https://llm-gallery.com</a>。本页图 0-A–0-C 为第零阶段（前传）新绘示意，图 1–12 为依据原图图面重绘的解读图示，其中图 2、图 9 的数值分别来自原图图面标注与正文清单人工计数（已在图下注明）。第 0 章依据上列一手论文（arXiv）撰写。2026-12-02 更新部分（第 11–13 节及正文补注）依据 arXiv、官方技术报告 / 博客与官方模型卡核实，未核实项已在第 11 节明确列出。</p>
 </footer>
 </div>
 
