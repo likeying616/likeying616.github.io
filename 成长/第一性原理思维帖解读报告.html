@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>第一性原理思维帖解读报告</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f6f8; --surface:#ffffff; --surface2:#eef2f5; --ink:#16202b; --muted:#5b6b7a;
+  --line:#d8e0e8; --navy:#173a5e; --navy2:#0f2a47; --accent:#c2410c; --accent-soft:#fdf0e9;
+  --teal:#0f766e; --teal-soft:#e6f4f1; --amber:#b45309; --amber-soft:#fdf3e3;
+  --red:#b91c1c; --red-soft:#fdecec; --violet:#6d28d9; --violet-soft:#f1eafd;
+  --shadow:0 1px 2px rgba(22,32,43,.06),0 8px 24px rgba(22,32,43,.06);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0d141c; --surface:#15202c; --surface2:#1b2938; --ink:#e8eef4; --muted:#9db0c1;
+    --line:#2a3a4a; --navy:#7db3e8; --navy2:#a8cdf2; --accent:#fb923c; --accent-soft:#2c1d12;
+    --teal:#2dd4bf; --teal-soft:#0f2a27; --amber:#fbbf24; --amber-soft:#2c2310;
+    --red:#f87171; --red-soft:#2c1414; --violet:#c4b5fd; --violet-soft:#211638;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans SC",system-ui,sans-serif;line-height:1.75;font-size:16px;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+a{color:var(--navy);text-underline-offset:3px}
+button,summary{min-height:40px}
+.wrap{max-width:980px;margin:0 auto;padding:0 20px 64px}
+.mono{font-family:"JetBrains Mono",monospace}
+
+/* hero */
+.hero{background:linear-gradient(150deg,var(--navy2),#1d4e79 60%,#256b8f);color:#fff;margin:0 0 28px}
+@media (prefers-color-scheme:dark){.hero{background:linear-gradient(150deg,#0a1c30,#123354 60%,#164a63)}}
+.hero-in{max-width:980px;margin:0 auto;padding:38px 20px 32px}
+.hero .kicker{font-size:13px;letter-spacing:.14em;opacity:.82;margin:0 0 10px}
+.hero h1{font-family:"Noto Serif SC",serif;font-weight:900;font-size:clamp(26px,5.4vw,40px);line-height:1.35;margin:0 0 14px}
+.hero .verdict{font-size:clamp(16px,2.6vw,19px);line-height:1.85;margin:0 0 18px;max-width:46em}
+.hero .verdict strong{color:#ffd9a8}
+.hero-meta{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13.5px;opacity:.92}
+.hero-meta a{color:#bcd9f5}
+.hero-meta span{white-space:nowrap}
+
+/* nav chips */
+nav.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 26px}
+nav.chips a{display:inline-flex;align-items:center;min-height:38px;padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);text-decoration:none;font-size:14px}
+nav.chips a:hover{border-color:var(--navy);color:var(--navy)}
+
+section{margin:0 0 40px;scroll-margin-top:16px}
+h2{font-family:"Noto Serif SC",serif;font-size:23px;font-weight:700;margin:0 0 6px;display:flex;align-items:baseline;gap:10px}
+h2 .no{font-family:"JetBrains Mono",monospace;font-size:14px;color:var(--accent);font-weight:700}
+.lede{color:var(--muted);margin:0 0 16px;font-size:15px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:20px 22px}
+
+/* grade badges */
+.g{display:inline-block;font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:700;line-height:1;padding:3px 6px;border-radius:5px;vertical-align:2px;margin-left:6px;white-space:nowrap}
+.gA{background:var(--teal-soft);color:var(--teal)} .gB{background:var(--amber-soft);color:var(--amber)}
+.gC{background:var(--violet-soft);color:var(--violet)} .gD{background:var(--surface2);color:var(--muted)}
+body.dim-d .grade-d{opacity:.28;filter:grayscale(.7)}
+.grade-d{transition:opacity .25s}
+
+/* three layers */
+.layers{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.layer{background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--teal);border-radius:12px;padding:18px;box-shadow:var(--shadow)}
+.layer.warn{border-top-color:var(--amber)} .layer.bad{border-top-color:var(--red)}
+.layer h3{margin:0 0 4px;font-size:17px}
+.layer .tag{font-size:13px;font-weight:700;margin:0 0 8px}
+.layer.ok .tag{color:var(--teal)} .layer.warn .tag{color:var(--amber)} .layer.bad .tag{color:var(--red)}
+.layer p{margin:0;font-size:14.5px;color:var(--muted)}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:14px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 10px;text-align:center;box-shadow:var(--shadow)}
+.stat b{display:block;font-family:"JetBrains Mono",monospace;font-size:clamp(17px,3.4vw,23px);color:var(--navy)}
+.stat span{font-size:13px;color:var(--muted)}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:6px 16px;font-size:15px}
+.kv dt{color:var(--muted)} .kv dd{margin:0}
+
+/* accordion */
+details.idea{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;box-shadow:var(--shadow);overflow:hidden}
+details.idea summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:12px;padding:14px 18px;font-weight:700;font-size:16px}
+details.idea summary::-webkit-details-marker{display:none}
+details.idea summary .n{font-family:"JetBrains Mono",monospace;color:#fff;background:var(--navy);border-radius:8px;width:30px;height:30px;flex:0 0 30px;display:inline-flex;align-items:center;justify-content:center;font-size:14px}
+@media (prefers-color-scheme:dark){details.idea summary .n{background:#24507e;color:#dbeafe}}
+details.idea summary .chev{margin-left:auto;color:var(--muted);transition:transform .2s;flex:0 0 auto}
+details.idea[open] summary .chev{transform:rotate(90deg)}
+details.idea .body{padding:0 18px 16px 60px;font-size:15px;color:var(--ink)}
+details.idea .body p{margin:0 0 8px}
+details.idea .eg{background:var(--surface2);border-radius:9px;padding:10px 14px;font-size:14px;color:var(--muted)}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.btn{font:inherit;font-size:14px;font-weight:500;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--navy);color:var(--navy)}
+.btn[aria-pressed="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
+@media (prefers-color-scheme:dark){.btn[aria-pressed="true"]{background:#24507e;color:#dbeafe}}
+
+/* steps table */
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-size:13px;font-weight:700;white-space:nowrap}
+td.step{font-family:"JetBrains Mono",monospace;font-weight:700;color:var(--navy);white-space:nowrap}
+td.time{font-family:"JetBrains Mono",monospace;white-space:nowrap;color:var(--accent);font-weight:700}
+td b{display:block;margin-bottom:2px}
+td .sub{color:var(--muted);font-size:13.5px}
+tr.key td{background:var(--accent-soft)}
+.keytag{display:inline-block;font-size:11px;font-weight:700;color:var(--accent);border:1px solid var(--accent);border-radius:5px;padding:1px 6px;margin-left:8px;vertical-align:2px}
+.rules{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;padding:0;list-style:none}
+.rules li{background:var(--amber-soft);color:var(--amber);font-size:13.5px;font-weight:500;border-radius:999px;padding:5px 13px}
+
+/* FRHG */
+.frgh{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.tag-card{border-radius:12px;padding:18px 16px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow)}
+.tag-card .letter{font-family:"JetBrains Mono",monospace;font-size:34px;font-weight:700;line-height:1}
+.tag-card h3{margin:8px 0 4px;font-size:16px}
+.tag-card p{margin:0;font-size:13.5px;color:var(--muted)}
+.tag-card.f{border-top:4px solid var(--teal)} .tag-card.f .letter{color:var(--teal)}
+.tag-card.r{border-top:4px solid var(--navy)} .tag-card.r .letter{color:var(--navy)}
+.tag-card.h{border-top:4px solid var(--amber)} .tag-card.h .letter{color:var(--amber)}
+.tag-card.gg{border-top:4px solid var(--red)} .tag-card.gg .letter{color:var(--red)}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;font-weight:500}
+.flow .node{background:var(--surface2);border-radius:9px;padding:8px 13px}
+.flow .arr{color:var(--accent);font-weight:700}
+
+/* cost bar */
+.costbar{display:flex;height:52px;border-radius:10px;overflow:hidden;border:1px solid var(--line);margin:14px 0 8px}
+.costbar .raw{flex:0 0 2%;min-width:8px;background:var(--teal)}
+.costbar .rest{flex:1;background:repeating-linear-gradient(45deg,var(--surface2),var(--surface2) 10px,var(--line) 10px,var(--line) 11px);display:flex;align-items:center;padding:0 14px;font-size:13.5px;color:var(--muted)}
+.cost-legend{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px}
+.cost-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* pros cons */
+.pc{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pc .card{padding:20px}
+.pc h3{margin:0 0 12px;font-size:17px}
+.pc .good h3{color:var(--teal)} .pc .bad h3{color:var(--red)}
+.pc ol{margin:0;padding-left:20px;font-size:14.5px}
+.pc li{margin-bottom:12px} .pc li:last-child{margin-bottom:0}
+.pc li b{display:block;margin-bottom:2px}
+
+/* checklist */
+.check{list-style:none;margin:0;padding:0}
+.check li{display:flex;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line);font-size:15px}
+.check li:last-child{border-bottom:0}
+.check .box{flex:0 0 22px;width:22px;height:22px;border:2px solid var(--navy);border-radius:6px;margin-top:3px;position:relative}
+.check li.done .box{background:var(--teal);border-color:var(--teal)}
+.check li.done .box::after{content:"✓";position:absolute;inset:0;color:#fff;font-size:14px;display:flex;align-items:center;justify-content:center}
+.check li.done .txt{color:var(--muted);text-decoration:line-through}
+.check li{cursor:pointer;min-height:44px}
+.check .txt b{color:var(--navy)}
+
+/* grading */
+.grade-table td:first-child{white-space:nowrap}
+.note{font-size:13.5px;color:var(--muted);margin:10px 0 0}
+.src-list{font-size:13.5px;color:var(--muted);columns:2;column-gap:28px;margin:0;padding-left:18px}
+.src-list li{break-inside:avoid;margin-bottom:5px}
+footer{border-top:1px solid var(--line);padding-top:18px;font-size:14px;color:var(--muted);display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between}
+
+@media (max-width:720px){
+  .layers,.pc{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(3,1fr)}
+  .frgh{grid-template-columns:1fr 1fr}
+  .src-list{columns:1}
+  details.idea .body{padding-left:18px}
+  .kv{grid-template-columns:96px 1fr}
+  /* steps table stacks */
+  table.steps thead{display:none}
+  table.steps tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)}
+  table.steps td{display:block;border:0;padding:2px 4px}
+  table.steps td.step{display:inline-block}
+  table.steps td.time{display:inline-block;margin-left:8px}
+  table.steps tr.key{border-radius:8px;padding:10px 8px}
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-in">
+    <p class="kicker">帖子解读报告 · BOOKNOTE X 长文</p>
+    <h1>第一性原理：口号做成了练习，标题还是营销句</h1>
+    <p class="verdict">总裁定：这是同类「第一性原理」帖子里少见的认真版本——它把口号做成了可执行的纸面练习，还难得地先讲了<strong>什么时候不该用</strong>；但标题的「解决任何问题」是营销句，它的例子全是赢家，方法真正适用的范围比标题窄得多。<span class="g gC">C 级 · 解读判断</span></p>
+    <div class="hero-meta">
+      <span>BookNote（@BookNoteApp）</span>
+      <span>2026-12-22 21:20 发布（页面显示）</span>
+      <span>约 33 分钟阅读 · 11 张配图</span>
+      <a href="https://x.com/BookNoteApp/status/2135364763454456047" target="_blank" rel="noopener">原帖 ↗</a>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+<nav class="chips" aria-label="本页目录">
+  <a href="#layers">三层裁定</a><a href="#post">帖子速览</a><a href="#ideas">九个观念</a>
+  <a href="#steps">90 分钟十步</a><a href="#frgh">F/R/H/G 打标</a><a href="#cost">成本拆解</a>
+  <a href="#pc">讲对了 / 问题</a><a href="#use">使用建议</a><a href="#grades">来源分级</a>
+</nav>
+
+<section id="layers">
+  <h2><span class="no">01</span>三层裁定</h2>
+  <p class="lede">方法、证据、适用范围分开判——不因为方法成立就替它的例子和标题背书。<span class="g gC">C</span></p>
+  <div class="layers">
+    <div class="layer ok">
+      <h3>方法层</h3><p class="tag">成立</p>
+      <p>核心动作——列信念 → 打标 → 只查关键三条 → 重建 → 带放弃标准的小测试——可执行、可证伪，不是姿态。</p>
+    </div>
+    <div class="layer warn">
+      <h3>证据层</h3><p class="tag">打折</p>
+      <p>全部例子为事后挑选的赢家（莱特兄弟、集装箱、背越式、SpaceX），无失败基率；原材料占火箭售价约 2% 为转引数字，集成与试错成本被一笔带过。</p>
+    </div>
+    <div class="layer bad">
+      <h3>适用层</h3><p class="tag">标题夸大</p>
+      <p>对可拆解的工程 / 成本问题最强；对社会、政治、组织问题，约束本身是别人的信念与利益，拆到「事实」层绕不过去。</p>
+    </div>
+  </div>
+</section>
+
+<section id="post">
+  <h2><span class="no">02</span>帖子速览</h2>
+  <p class="lede">互动数为 2026-12-23 约 13:59 读取时的数据，仍在增长。<span class="g gA">A · 页面直读</span></p>
+  <div class="stats">
+    <div class="stat"><b>40,181</b><span>观看</span></div>
+    <div class="stat"><b>1,321</b><span>收藏</span></div>
+    <div class="stat"><b>662</b><span>点赞</span></div>
+    <div class="stat"><b>110</b><span>转帖</span></div>
+    <div class="stat"><b>10</b><span>回复</span></div>
+  </div>
+  <div class="card">
+    <dl class="kv">
+      <dt>标题大意</dt><dd>《如何用第一性原理思维解决任何问题（扩展版）》</dd>
+      <dt>结构</dt><dd>引言 + 第一部分九个观念 + 第二部分约 90 分钟纸面练习（十步，含第 0 步）+ 一页模板</dd>
+      <dt>引言主张</dt><dd>多数人靠模仿解决问题，模仿的弱点是现成方案建立在未经检验的信念（成本、耗时、可行性）之上；准备放弃目标时，过高的可能不是目标，而是被当作唯一路径的标准方案。<span class="g gB">B · 文章自述</span></dd>
+      <dt>评论区</dt><dd>无实质批评；主要是要 PDF、推广中文音频版、简短致谢；一条被折叠的回复称该思维方式也有助于从 AI 获得好结果。</dd>
+      <dt>传播形态</dt><dd class="grade-d">1,321 收藏 vs 10 回复——收藏远超讨论的囤货型传播，方法未经公开检验。<span class="g gD">D · 形态观察</span></dd>
+    </dl>
+  </div>
+</section>
+
+<section id="ideas">
+  <h2><span class="no">03</span>九个观念逐条</h2>
+  <p class="lede">以下为转述，非原文复制；例子与数字均为文章自述、未逐一回查一手源。<span class="g gB">B</span></p>
+  <div class="toolbar">
+    <button class="btn" id="expandAll" type="button">全部展开</button>
+    <button class="btn" id="collapseAll" type="button">全部收起</button>
+  </div>
+
+  <details class="idea"><summary><span class="n">1</span>多数时候模仿是对的<span class="chev">›</span></summary>
+    <div class="body"><p>仅三种情形值得深挖：反复用标准方案仍卡住；决策重大难撤销；人人如此却无人说得出原因。小事模仿，卡住或代价大时深挖。</p></div></details>
+
+  <details class="idea"><summary><span class="n">2</span>事实是核实过的，其余皆信念<span class="chev">›</span></summary>
+    <div class="body"><p>底层事实三类：自然固定（一天 24 小时）、成文规则（法律 / 合同可查文本）、自己真正想要什么；其余多为习俗。自我信念（「我学不会」）同样需核查。</p>
+    <p class="eg">例：1901 年莱特兄弟发现滑翔机升力仅约公式预测的三分之一，追查出沿用约 140 年的 Smeaton 系数有误，自建风洞测量。</p></div></details>
+
+  <details class="idea"><summary><span class="n">3</span>目标与达成方式是两回事<span class="chev">›</span></summary>
+    <div class="body"><p>反复问「这有什么用」找真实目标，但不可追到「幸福」层级。</p>
+    <p class="eg">例：1950 年代航运业把业务理解为「运营船只」，Malcolm McLean 定义为低成本把货物从工厂送到客户，催生集装箱；1956 年 4 月 58 个集装箱自 Newark 运往 Houston。</p></div></details>
+
+  <details class="idea"><summary><span class="n">4</span>有些限制真实，有些只是过时习惯<span class="chev">›</span></summary>
+    <div class="body"><p>找不到理由不等于没有理由，废弃前谨慎。</p>
+    <p class="eg">例：跳高规则只要求单脚起跳，未规定过杆姿势；Fosbury 背越式（1968 墨西哥城奥运）打破被误认为规则的传统。</p></div></details>
+
+  <details class="idea"><summary><span class="n">5</span>第一个「为什么」几乎不是根源<span class="chev">›</span></summary>
+    <div class="body"><p>丰田大野耐一五问法。两种错误：停在责备某人；停在经济、没时间等过大不可改变的原因。倒序用「因此」检查链条。</p>
+    <p class="eg">链条例：机器停机 → 保险丝熔断 → 过载 → 轴承润滑不足 → 油泵磨损 → 未装过滤器。</p></div></details>
+
+  <details class="idea"><summary><span class="n">6</span>成本大头常不在以为之处<span class="chev">›</span></summary>
+    <div class="body"><p>同时估算最小可行版本成本，得到标准方案与理论下限两个数字。</p>
+    <p class="eg">例：2001 年 Musk 想送小型温室去火星，整箭报价数千万美元；拆解后铝、钛、铜、碳纤维等原材料仅约占售价 2%（文章转引、未回查）。详见<a href="#cost">成本拆解</a>。</p></div></details>
+
+  <details class="idea"><summary><span class="n">7</span>拆解只完成一半，还须重建<span class="chev">›</span></summary>
+    <div class="body"><p>把标准方案移出视线，仅凭目标与已核实事实设计新方案，再对照并解释每处差异。</p>
+    <p class="eg">例：Musk 2002 年创办 SpaceX。</p></div></details>
+
+  <details class="idea"><summary><span class="n">8</span>计划强度取决于未核实的关键事实<span class="chev">›</span></summary>
+    <div class="body"><p>双重脆弱性：底层事实可能错误；步骤链越长失败概率累积。对策：减少步骤 + 对最关键信念做小规模廉价测试。好测试三条：测最关键信念、结果可观察、事先写明何种结果意味着放弃。</p>
+    <p class="eg grade-d">算例（文章自举）：每步 90%、十步连乘约 35%。<span class="g gD">D · 示意推演</span></p>
+    <p class="eg">反例：1986 年 1 月挑战者号发射 73 秒解体、7 人遇难，O 形环低温失效警告被忽视，Feynman 以冰水实验演示。</p></div></details>
+
+  <details class="idea"><summary><span class="n">9</span>基础问题问出口会显得愚蠢<span class="chev">›</span></summary>
+    <div class="body"><p>问法宜探询当初理由而非质疑对方。答案三类：理由仍成立（学到事实）；理由已消失（可改变）；无人知道（最值得核查）。</p></div></details>
+</section>
+
+<section id="steps">
+  <h2><span class="no">04</span>90 分钟纸面练习 · 十步</h2>
+  <p class="lede">准备纸笔与安静环境；高亮为本报告认定的价值核心步骤。<span class="g gB">B</span><span class="g gC">C · 高亮为解读</span></p>
+  <ul class="rules"><li>只处理一个问题</li><li>全部写下，包括看似显然者</li><li>当天不执行，先完成小测试</li></ul>
+  <div class="card" style="padding:6px 14px">
+  <table class="steps">
+    <thead><tr><th>步骤</th><th>时长</th><th>动作</th></tr></thead>
+    <tbody>
+      <tr><td class="step">第 0 步</td><td class="time">5 分钟</td><td><b>选问题</b><span class="sub">属第一章三种情形之一，一句话写下，避免过大问题。</span></td></tr>
+      <tr><td class="step">第 1 步</td><td class="time">10 分钟</td><td><b>写不含方案的目标</b><span class="sub">反复问「有什么用」；目标行须能让陌生人判断是否达成、不提手段。</span></td></tr>
+      <tr class="key"><td class="step">第 2 步</td><td class="time">10 分钟</td><td><b>列全部信念<span class="keytag">核心</span></b><span class="sub">至少 15 条。提示：成本及依据、耗时、前置条件、谁须批准、禁令、失败后果、惯常做法、自我信念。结论式表述（「没时间」）拆回背后信念。</span></td></tr>
+      <tr class="key"><td class="step">第 3 步</td><td class="time">15 分钟</td><td><b>标记信念<span class="keytag">核心</span></b><span class="sub">F = 亲自核实的事实；R = 读过原文的成文规则；H = 习惯；G = 猜测。确信感不等于核实。</span></td></tr>
+      <tr class="key"><td class="step">第 4 步</td><td class="time">15 分钟</td><td><b>核查最重要的三条<span class="keytag">核心</span></b><span class="sub">优先若为假则改变方案者。数字查源头；规则读原文；他人是否接受直接问本人；自身能力小规模试做计时；复发问题用五问法。不可向同样未核实者求证。</span></td></tr>
+      <tr><td class="step">第 5 步</td><td class="time">10 分钟</td><td><b>最小可行版本</b><span class="sub">列标准方案部件及成本，逐项删减至仍能达成目标，得到两个总成本及差距；最小版暂不作正式计划。</span></td></tr>
+      <tr><td class="step">第 6 步</td><td class="time">10 分钟</td><td><b>写三条新路线</b><span class="sub">扣放标准方案，仅用目标与已核实事实写三条；大声用 plain language 讲解，检验是否为换名复制；选定一条两三句写清。</span></td></tr>
+      <tr><td class="step">第 7 步</td><td class="time">5 分钟</td><td><b>与标准方案对照</b><span class="sub">每处差异归三类：理由仍成立（修正路线）；理由已消失（保留）；找不到理由（向做过的人询问，不可假设不存在）。</span></td></tr>
+      <tr class="key"><td class="step">第 8 步</td><td class="time">5 分钟</td><td><b>设计小测试<span class="keytag">核心</span></b><span class="sub">测路线最依赖的信念，数天与小额花费内；事先写明继续与放弃判定及日期。无法小规模测试须承认风险更高。</span></td></tr>
+      <tr><td class="step">第 9 步</td><td class="time">5 分钟</td><td><b>抄成一页</b><span class="sub">按模板汇总放可见处，测试后补记结果。旧事实（价格、规则、人心）复用前须重新核查。</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3 style="margin:0 0 8px;font-size:16px">填好的例子（火箭）与结尾</h3>
+    <p style="margin:0 0 8px;font-size:15px">目标为远低于整箭价格送达载荷；已核实事实：原材料约占售价 2%；被误认的习惯包括只能向少数厂商买整箭、火箭一次性使用；路线包括每枚 800 万美元买俄罗斯旧导弹，或自购材料自建；标准方案长处是厂商数十年经验；关键信念是新公司能造出入轨火箭；测试为先造小火箭——2006、2007、2008 年 8 月三次失败后，2008 年 9 月成功入轨。<span class="g gB">B · 文章转引、未回查</span></p>
+    <p style="margin:0;font-size:15px">文章结尾：练习未必总给出更便宜 / 更快路线，有时结论是标准方案确实合理；有时某条习惯信念正是放弃目标的原因。</p>
+    <p class="note">模板页字段：最初呈现的问题、日期；不含方案的目标；已核实事实及核查方式（1–3）；曾被误认作限制的习惯；标准方案成本 / 最小版本成本；三条路线 A、B、C；选定路线；标准方案的合理之处；路线最依赖的信念；测试 / 完成日期；何种结果继续 / 放弃；测试结果。</p>
+  </div>
+</section>
+
+<section id="frgh">
+  <h2><span class="no">05</span>F / R / H / G 打标图解</h2>
+  <p class="lede">文章的核心动作不是「拆解」，而是给信念打标——与核验工作的 A/B/C/D 分级同构：先分清哪句是事实、哪句是叙事，再决定力气花在哪。<span class="g gC">C</span></p>
+  <div class="frgh">
+    <div class="tag-card f"><div class="letter">F</div><h3>已核实事实</h3><p>亲自核实过。注意：确信感不等于核实；「已核实」仍带测量方法与模型假设（见 Smeaton 系数例）。</p></div>
+    <div class="tag-card r"><div class="letter">R</div><h3>成文规则</h3><p>读过原文的法律 / 合同 / 规则文本，可查出处。</p></div>
+    <div class="tag-card h"><div class="letter">H</div><h3>习惯</h3><p>人人如此做，但说不出或未查过理由——可能已过时，也可能是未成文的协调机制。</p></div>
+    <div class="tag-card gg"><div class="letter">G</div><h3>猜测</h3><p>未经核查的估计与自我信念（「我学不会」「没时间」背后的信念）。</p></div>
+  </div>
+  <div class="card">
+    <div class="flow">
+      <span class="node">列全部信念（≥15 条）</span><span class="arr">→</span>
+      <span class="node">逐条打标 F/R/H/G</span><span class="arr">→</span>
+      <span class="node">只核查最关键三条</span><span class="arr">→</span>
+      <span class="node">扣放标准方案重建三条路线</span><span class="arr">→</span>
+      <span class="node">带放弃标准的小测试</span>
+    </div>
+    <p class="note">「只查关键三条」是注意力预算：优先核查若为假则改变方案的信念，其余留作 H/G 也不必羞愧——知道自己不知道什么，本身就是产出。</p>
+  </div>
+</section>
+
+<section id="cost">
+  <h2><span class="no">06</span>成本拆解示意：2% 与剩下的 98%</h2>
+  <p class="lede">2001 年整箭报价数千万美元，铝、钛、铜、碳纤维等原材料仅约占售价 2%。<span class="g gB">B · 文章转引、未回查</span></p>
+  <div class="card">
+    <div class="costbar" role="img" aria-label="成本构成示意：原材料约占售价 2%，其余约 98%">
+      <div class="raw"></div>
+      <div class="rest">其余约 98%：集成、测试、失败爆炸的学费……</div>
+    </div>
+    <div class="cost-legend">
+      <span><i style="background:var(--teal)"></i>原材料 ≈ 2%（转引数字）</span>
+      <span><i style="background:var(--line)"></i>其余 ≈ 98%（文章未拆）</span>
+    </div>
+    <p style="margin:14px 0 0;font-size:15px">2% 是真的（就转引口径而言），但剩下 98% 里有集成、测试与试错的学费，文章用「造小火箭测试」一笔带过——恰好跳过了最贵的部分。两个数字（标准方案价 vs 理论下限）之间的差距说明「值得查」，不说明「能省下」。<span class="g gC">C</span></p>
+  </div>
+</section>
+
+<section id="pc">
+  <h2><span class="no">07</span>讲对了什么 / 问题在哪</h2>
+  <p class="lede">助手判断，与文章内容分开标注。<span class="g gC">C</span></p>
+  <div class="pc">
+    <div class="card good">
+      <h3>讲对了的</h3>
+      <ol>
+        <li><b>先给模仿平反</b>多数同类文章默认第一性原理永远优于类比，本文反过来：先给触发条件（反复卡住、决策重大难撤销、人人如此却无人说得出原因）。</li>
+        <li><b>核心是给信念打标</b>F/R/H/G 与 A/B/C/D 分级同构；只查关键三条，是把核查当注意力预算来花。</li>
+        <li><b>补上后半段</b>重建（扣放标准方案写三条路线、逐处解释差异）+ 带放弃标准的小测试，使方法可证伪而非姿态。</li>
+      </ol>
+    </div>
+    <div class="card bad">
+      <h3>问题在哪</h3>
+      <ol>
+        <li><b>幸存者例子</b>全是赢家，无「重构后失败」的基率；2% 原材料数字跳过集成、测试、爆炸学费——恰是最贵部分。</li>
+        <li><b>事实 / 信念二分太干净</b>其自举的 Smeaton 系数例子恰证明「已核实」带测量方法与模型假设，F 标签不是免检通行证。</li>
+        <li><b>适用范围夸大</b>工程 / 成本问题最强；社会政治组织问题的约束是他人的信念与利益，习俗可能是未成文协调机制（切斯特顿栅栏），文章只给半句警告、无判断方法。</li>
+        <li class="grade-d"><b>传播形态</b>1,321 收藏 vs 10 回复，囤货型传播；评论区无实质批评，方法未经公开检验。<span class="g gD">D</span></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section id="use">
+  <h2><span class="no">08</span>使用建议</h2>
+  <p class="lede">把它当卡住时的排查清单用，价值在第 2、3、4、8 步；当人生哲学读，就又是一篇收藏了不会再打开的长文。点条目可标记（仅本次打开有效）。<span class="g gC">C</span></p>
+  <div class="card" style="padding:8px 20px">
+    <ul class="check" id="checklist">
+      <li><span class="box"></span><span class="txt"><b>先判触发条件</b>——反复卡住、决策重大难撤销、或人人如此却无人说得出原因；都不沾就直接模仿，别深挖。</span></li>
+      <li><span class="box"></span><span class="txt"><b>第 2 步列信念</b>——至少 15 条，把「没时间」这类结论拆回背后的信念。</span></li>
+      <li><span class="box"></span><span class="txt"><b>第 3 步打标</b>——F/R/H/G 逐条标；确信感不算核实，F 也要注明核查方式。</span></li>
+      <li><span class="box"></span><span class="txt"><b>第 4 步只查三条</b>——查若为假就改变方案的那三条；不向同样未核实的人求证。</span></li>
+      <li><span class="box"></span><span class="txt"><b>重建时扣放标准方案</b>——只用目标与已核实事实写三条路线，再逐处解释与标准方案的差异；找不到理由的差异先问做过的人。</span></li>
+      <li><span class="box"></span><span class="txt"><b>第 8 步带放弃标准</b>——小测试事先写明什么结果继续、什么结果放弃，以及日期。</span></li>
+      <li><span class="box"></span><span class="txt"><b>社会 / 组织问题降级使用</b>——约束是别人的信念与利益时，拆到「事实」层绕不过去；习俗先当协调机制看。</span></li>
+      <li><span class="box"></span><span class="txt"><b>接受「标准方案合理」也是结论</b>——练习的产出可以是确认模仿是对的。</span></li>
+    </ul>
+  </div>
+</section>
+
+<section id="grades">
+  <h2><span class="no">09</span>来源分级与口径保留</h2>
+  <p class="lede">本页所有数字与说法按以下口径标注；B 级数字均为文章转引、未逐一回查一手源。</p>
+  <div class="toolbar">
+    <button class="btn" id="dimD" type="button" aria-pressed="false">淡化 D 级内容</button>
+  </div>
+  <div class="card" style="padding:6px 14px">
+  <table class="grade-table">
+    <thead><tr><th>级别</th><th>口径</th><th>本页对应内容</th></tr></thead>
+    <tbody>
+      <tr><td><span class="g gA" style="margin:0">A</span></td><td>页面直接读到的帖子元信息</td><td>作者、发布时间、互动数、结构、模板字段</td></tr>
+      <tr><td><span class="g gB" style="margin:0">B</span></td><td>文章自述内容与自列来源（转述，未逐一回查一手源）</td><td>九个观念、十步练习、例子与数字（2%、58 个集装箱、73 秒、800 万美元等）</td></tr>
+      <tr><td><span class="g gC" style="margin:0">C</span></td><td>助手解读判断</td><td>三层裁定、讲对 / 问题、使用建议、核心步骤高亮</td></tr>
+      <tr class="grade-d"><td><span class="g gD" style="margin:0">D</span></td><td>示意性推演 / 形态观察</td><td>十步连乘约 35%（文章自举算例）；收藏 / 回复比的囤货判断</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3 style="margin:0 0 10px;font-size:16px">文章自列来源<span class="g gB">B</span></h3>
+    <ul class="src-list">
+      <li>亚里士多德《形而上学》第五卷</li>
+      <li>大野耐一丰田生产方式著作（1988）</li>
+      <li>Marc Levinson 集装箱史（2006）</li>
+      <li>挑战者号总统委员会报告（1986）第 1、4 卷</li>
+      <li>NASA Glenn、Smithsonian、美国百年飞行委员会关于 Smeaton 系数与莱特兄弟风洞页面</li>
+      <li>Jean-Paul Rodrigue 运输地理著作 Ideal-X 章节</li>
+      <li>Lean Enterprise Institute 五问法页面</li>
+      <li>Wired（2012-10）、Bloomberg Businessweek（2015-05）、Space.com（2008-09）</li>
+      <li>World Athletics（2018-10）与 Olympics.com 关于 Fosbury 的文章</li>
+    </ul>
+    <p class="note">未决 / 保留：B 级例子与数字未逐一回查上述一手源；互动数为读取时点快照，仍在增长；「重构后失败」的基率文章未给，本页亦无数据补充。</p>
+  </div>
+</section>
+
+<footer>
+  <span>第一性原理思维帖解读报告 · 2026-12-23</span>
+  <a href="https://x.com/BookNoteApp/status/2135364763454456047" target="_blank" rel="noopener">对照原帖 ↗</a>
+</footer>
+</div>
+
+<script>
+(function(){
+  var ideas=document.querySelectorAll('details.idea');
+  document.getElementById('expandAll').addEventListener('click',function(){ideas.forEach(function(d){d.open=true;});});
+  document.getElementById('collapseAll').addEventListener('click',function(){ideas.forEach(function(d){d.open=false;});});
+  var dimBtn=document.getElementById('dimD');
+  dimBtn.addEventListener('click',function(){
+    var on=document.body.classList.toggle('dim-d');
+    dimBtn.setAttribute('aria-pressed',on?'true':'false');
+    dimBtn.textContent=on?'恢复 D 级内容':'淡化 D 级内容';
+  });
+  document.querySelectorAll('#checklist li').forEach(function(li){
+    li.setAttribute('role','button');li.setAttribute('tabindex','0');
+    function toggle(){li.classList.toggle('done');}
+    li.addEventListener('click',toggle);
+    li.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle();}});
+  });
+})();
+</script>
+</body>
+</html>

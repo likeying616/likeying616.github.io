@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>crypto-notes 解读报告</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1f4; --panel:#ffffff; --panel2:#e3e9ee; --ink:#14202b; --muted:#54687a;
+  --line:#c9d4dd; --teal:#0e7c7b; --amber:#b97a12; --rust:#b44a2e; --violet:#5b5bd6; --blue:#2456a6;
+  --chip:#e8eff4; --code:#10222e; --code-ink:#cfe8e2;
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#0d141b;--panel:#16212b;--panel2:#1d2c39;--ink:#e6eef4;--muted:#9db2c2;--line:#2c3f4f;
+  --teal:#3ec6c0;--amber:#e0a83e;--rust:#e07a5a;--violet:#9a9af0;--blue:#7aa7e8;--chip:#1e303f;--code:#08121a;--code-ink:#bfe6dd;}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans SC",system-ui,sans-serif;line-height:1.75;font-size:16px;
+ padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+.wrap{max-width:1060px;margin:0 auto;padding:0 20px 72px}
+h1,h2,h3{font-family:"Noto Serif SC",serif;line-height:1.3}
+h2{font-size:1.65rem;margin:0 0 6px}
+h3{font-size:1.12rem;margin:22px 0 6px}
+p{margin:8px 0}
+a{color:var(--blue)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+.muted{color:var(--muted)}
+.small{font-size:.88rem}
+section{margin-top:52px}
+.sec-head{border-bottom:3px solid var(--ink);padding-bottom:10px;margin-bottom:18px}
+.sec-head .no{font-family:ui-monospace,monospace;color:var(--teal);font-weight:700;font-size:.9rem;letter-spacing:.08em}
+
+/* hero */
+.hero{padding:44px 0 8px}
+.hero .kicker{font-family:ui-monospace,monospace;font-size:.85rem;color:var(--muted)}
+.hero .kicker a{word-break:break-all}
+h1{font-size:clamp(1.9rem,5.2vw,3.1rem);font-weight:900;margin:14px 0 10px}
+h1 .hl{color:var(--rust)}
+.lede{font-size:1.12rem;max-width:46em}
+.scope{background:var(--code);color:var(--code-ink);border-radius:12px;padding:16px 20px;margin:22px 0;font-size:.94rem}
+.scope b{color:#fff}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:22px 0}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.stat .n{font-family:"Noto Serif SC",serif;font-size:1.9rem;font-weight:900;line-height:1.1}
+.stat .t{color:var(--muted);font-size:.86rem;margin-top:4px}
+@media(max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}}
+
+/* verdict */
+.verdicts{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:820px){.verdicts{grid-template-columns:1fr}}
+.verdict{background:var(--panel);border:1px solid var(--line);border-top:6px solid var(--teal);border-radius:12px;padding:18px}
+.verdict:nth-child(2){border-top-color:var(--amber)}
+.verdict:nth-child(3){border-top-color:var(--rust)}
+.verdict h3{margin-top:0}
+.verdict .tag{font-family:ui-monospace,monospace;font-size:.8rem;color:var(--muted);letter-spacing:.1em}
+
+/* bar chart */
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}
+.bar-row{display:grid;grid-template-columns:190px 1fr 64px;gap:12px;align-items:center;margin:12px 0}
+.bar-row .lab{font-size:.92rem}
+.bar-row .lab .mono{color:var(--muted);display:block;font-size:.78rem}
+.track{background:var(--panel2);border-radius:6px;height:26px;overflow:hidden}
+.fill{height:100%;border-radius:6px;min-width:4px}
+.bar-row .val{font-family:ui-monospace,monospace;font-weight:700;text-align:right}
+@media(max-width:560px){.bar-row{grid-template-columns:1fr 48px}.bar-row .lab{grid-column:1/-1}.track{grid-column:1}}
+.note{font-size:.88rem;color:var(--muted)}
+
+/* layout diagram */
+.layout{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+.box h3{margin-top:0}
+.filetree{font-family:ui-monospace,monospace;font-size:.88rem;line-height:1.9;white-space:pre-wrap;word-break:break-word}
+
+/* block sections */
+.block-banner{border-radius:14px;padding:20px 22px;color:#fff;margin-bottom:16px}
+.block-banner h3{color:#fff;margin:0;font-size:1.3rem}
+.block-banner p{margin:6px 0 0;opacity:.94}
+.b1{background:#0b5f5e}.b2{background:#8a5a0d}.b3{background:#3d4fa3}.b4{background:#93381f}
+@media(prefers-color-scheme:dark){.b1{background:#0a4a49}.b2{background:#6d470a}.b3{background:#2f3d80}.b4{background:#752c18}}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.cards{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.card h4{margin:0 0 6px;font-size:1rem}
+.card h4 .mono{color:var(--teal)}
+.card p{font-size:.94rem;margin:4px 0}
+.badge{display:inline-block;font-size:.74rem;font-weight:700;border-radius:999px;padding:1px 9px;background:var(--chip);color:var(--muted);vertical-align:2px}
+.badge.self{color:var(--amber)}
+.badge.warn{color:var(--rust)}
+
+/* flagship table */
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+.controls input[type=search]{flex:1 1 220px;min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);padding:8px 14px;font:inherit}
+.fbtn{min-height:40px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:6px 16px;font:inherit;cursor:pointer}
+.fbtn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.thead,.trow{display:grid;grid-template-columns:150px 1.5fr 1.3fr 1fr;gap:14px;padding:12px 16px}
+.thead{font-size:.82rem;color:var(--muted);font-weight:700;border-bottom:2px solid var(--line)}
+.trow{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin:8px 0;font-size:.92rem;align-items:start}
+.trow .id{font-family:ui-monospace,monospace;font-weight:700}
+.trow .id span{display:block;font-family:"Noto Sans SC",sans-serif;font-weight:500;color:var(--muted);font-size:.82rem}
+@media(max-width:820px){
+  .thead{display:none}
+  .trow{grid-template-columns:1fr;gap:6px}
+  .trow>div::before{content:attr(data-l);display:block;font-size:.76rem;color:var(--muted);font-weight:700}
+  .trow>div.id::before{content:""}
+}
+.count{font-size:.88rem;color:var(--muted)}
+
+/* details */
+details{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin:10px 0;padding:4px 18px}
+summary{cursor:pointer;font-weight:700;padding:12px 0;min-height:44px}
+details ul{margin:4px 0 16px;padding-left:1.2em;font-size:.94rem}
+details li{margin:6px 0}
+
+/* tools */
+.tools{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+@media(max-width:900px){.tools{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:480px){.tools{grid-template-columns:1fr}}
+.tool{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.tool .name{font-family:ui-monospace,monospace;font-weight:700;font-size:1.05rem;color:var(--teal)}
+.tool p{font-size:.9rem}
+
+/* credibility */
+.layer{display:grid;grid-template-columns:170px 1fr;gap:16px;align-items:center;margin:12px 0}
+.layer .lname{font-weight:700}
+.layer .lname span{display:block;font-weight:400;color:var(--muted);font-size:.82rem}
+.layer .lbar{border-radius:10px;padding:12px 16px;color:#fff;font-size:.92rem}
+@media(max-width:640px){.layer{grid-template-columns:1fr;gap:6px}}
+
+/* timeline */
+.timeline{border-left:3px solid var(--line);margin-left:8px;padding-left:24px}
+.tl{position:relative;padding:8px 0}
+.tl::before{content:"";position:absolute;left:-33px;top:18px;width:15px;height:15px;border-radius:50%;background:var(--teal);border:3px solid var(--bg)}
+.tl .date{font-family:ui-monospace,monospace;font-weight:700;color:var(--teal)}
+.tl p{margin:2px 0;font-size:.95rem}
+
+/* sources */
+.grades{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.grades{grid-template-columns:1fr}}
+.grade{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;font-size:.93rem}
+.grade .g{font-family:"Noto Serif SC",serif;font-size:1.4rem;font-weight:900}
+.ga{color:var(--teal)}.gb{color:var(--amber)}.gc{color:var(--blue)}.gd{color:var(--rust)}
+body.fade-d .grade-d,body.fade-d .d-item{opacity:.28}
+.toggle{min-height:40px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:6px 16px;font:inherit;cursor:pointer}
+.routes{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.routes{grid-template-columns:1fr}}
+footer{margin-top:60px;border-top:3px solid var(--ink);padding-top:18px;font-size:.92rem;color:var(--muted)}
+.callout{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:16px 0}
+.callout strong.big{font-family:"Noto Serif SC",serif;font-size:1.08rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div class="kicker">解读报告 · 2026-12-23 · 对象 <a href="https://github.com/anthropics/crypto-notes">github.com/anthropics/crypto-notes</a></div>
+  <h1>这不是一个软件库，<br>是 <span class="hl">222 篇研究笔记</span>的一次性倾倒</h1>
+  <p class="lede">Anthropic 于 2026-12-22 以单个提交发布了署名 Claude 的 crypto-notes：应用后量子密码工程、公钥加密基础理论、标准工具紧界、复杂度与纯数学各占一块，几乎每篇都配 PDF 论文与 Lean 形式化证明。它值得看的有两层——内容声称了若干几十年未解问题的证明；以及它为「AI 写的证明不可信」配套了一整套自我审计的验证工程。两层都要打折读。</p>
+  <div class="scope"><b>口径先行：</b>本报告读了仓库结构、000017 索引三件套（encryption / cryptography / mathematics）、000001–000016 与 000222 的 README、旗舰理论篇（000018 / 000019 / 000021 / 000094 / 000139 / 000140 / 000142 / 000178 / 000194 / 000213 / 000214）的 README 与 tools/README。<b>未运行 Lean 或 check.sh，未独立验证任何一篇证明，未复现任何基准，未读任何一篇 PDF 全文。</b>文中「证明了」均为仓库自述（B 级），性能数字均为作者自测。</div>
+  <div class="stats">
+    <div class="stat"><div class="n">222</div><div class="t">篇正文笔记（000001–000222），另有 000000-readme 副本</div></div>
+    <div class="stat"><div class="n">1</div><div class="t">个提交 "Initial release"（a9d52cd），作者 Claude，无人类署名</div></div>
+    <div class="stat"><div class="n">88</div><div class="t">份密码标准被逐条转写为 Lean 定义（000014）</div></div>
+    <div class="stat"><div class="n">5</div><div class="t">件套共享验证工具 tools/，每件自带植入故障的 selftest</div></div>
+  </div>
+</header>
+
+<section>
+  <div class="sec-head"><div class="no">01 · 裁定</div><h2>三层裁定</h2></div>
+  <div class="verdicts">
+    <div class="verdict"><div class="tag">形态层</div><h3>一次性倾倒，不是软件库</h3>
+      <p>2026-12-03 建仓，12-22 单提交发布，无提交历史可追溯。根 README 只有一段话：粗糙笔记、"as is" 无任何保证、<b>不接受 PR 和 issue</b>，MIT / CC0 双许可。</p>
+      <p>「不接受 issue」要单独记：纠错通道是关的。222 篇里若有命题写错、定义偷换，外界只能在别处发文，没有官方勘误入口——这与它内部极重的自检工程形成对照。</p></div>
+    <div class="verdict"><div class="tag">内容层</div><h3>四块，纲领各异</h3>
+      <p>000001–000016 应用后量子工程（16 篇）；000018–000093 公钥加密基础（76 篇，核心主张：<b>公钥加密既不需要代数陷门，也不需要两个可交换的秘密</b>）；000094–000138 标准密码工具的紧界证明（45 篇）；000139–000221 复杂度与纯数学（83 篇，含多个几十年未解问题的声称证明）。另 000017 索引、000222 与 VCVio 的等价性桥接各 1 篇。</p></div>
+    <div class="verdict"><div class="tag">可信层</div><h3>当样本读，别当定理引</h3>
+      <p>把「AI 研究流水线的一次全量样本」当价值，把「222 个已确立定理」当未定。Lean 内核只保证形式化命题推导无洞；命题陈述是否与真实问题对齐、定义是否偷换，只能靠专家逐篇审计，工作量被整体转嫁给社区。</p>
+      <p>最可迁移、最不依赖数学真伪的部分，是 tools/ 五件套验证 harness。</p></div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><div class="no">02 · 结构</div><h2>仓库地图</h2></div>
+  <div class="chart" role="img" aria-label="四块篇数条形图：应用后量子工程16篇，公钥加密基础76篇，标准工具紧界45篇，复杂度与纯数学83篇，索引与桥接各1篇">
+    <div class="bar-row"><div class="lab">应用后量子工程<span class="mono">000001–000016</span></div><div class="track"><div class="fill" style="width:19%;background:var(--teal)"></div></div><div class="val">16</div></div>
+    <div class="bar-row"><div class="lab">公钥加密基础<span class="mono">000018–000093</span></div><div class="track"><div class="fill" style="width:92%;background:var(--amber)"></div></div><div class="val">76</div></div>
+    <div class="bar-row"><div class="lab">标准工具紧界<span class="mono">000094–000138</span></div><div class="track"><div class="fill" style="width:54%;background:var(--violet)"></div></div><div class="val">45</div></div>
+    <div class="bar-row"><div class="lab">复杂度与纯数学<span class="mono">000139–000221</span></div><div class="track"><div class="fill" style="width:100%;background:var(--rust)"></div></div><div class="val">83</div></div>
+    <div class="bar-row"><div class="lab">索引 + VCVio 桥接<span class="mono">000017 · 000222</span></div><div class="track"><div class="fill" style="width:2.4%;background:var(--muted)"></div></div><div class="val">1+1</div></div>
+    <p class="note">合计正文 222 篇（16+76+45+83=220，加索引与桥接）。目录共 223 个文件夹，含 000000-readme 副本。篇数按目录编号统计（A 级，亲手核对目录结构）。</p>
+  </div>
+  <div class="layout">
+    <div class="box"><h3>每篇的固定布局</h3>
+      <div class="filetree">0000NN-主题/
+├─ README.md     几分钟讲清结果与局限
+├─ *.pdf         完整论文
+├─ lean/         形式化证明（覆盖程度各篇自述）
+├─ SOUNDNESS.md  逐条列声称假设什么、信任什么
+├─ check.sh      quick / one / full / mutants / timing 五档
+└─ 代码与基准     部分篇目</div></div>
+    <div class="box"><h3>000222：递给审计者的桥</h3>
+      <p>最后一篇把前几块的安全游戏与 VCVio（Lean 密码游戏社区库）对齐，证明自家模型与社区标准实验等价——读者可把 000001 / 6 / 7 / 8 / 12 的经典伪造界读作 VCVio EUF-CMA 界，不必先信它的定义体系。许多游戏在 VCVio 无对应，逐篇页有说明；定义原样导入，证明只依赖 Lean 三条标准公理（自述，B 级）。</p></div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><div class="no">03 · 四块内容</div><h2>逐块解读</h2>
+  <p class="muted">以下声称与数字均转录自各篇 README（B 级，仓库自述）；性能倍数另标「作者自测」。</p></div>
+
+  <div class="block-banner b1"><h3>第一块 · 应用后量子工程（000001–000016）</h3><p>最能落地、也最容易被独立复现检验的部分。门限签名是主线，快速与已验证实现并行，比特币与 Zcash 各一篇审查式长文，地基是标准转写与处理器模型。</p></div>
+  <div class="cards">
+    <div class="card"><h4><span class="mono">000001</span> 阈值 ML-DSA</h4><p>35 个完整设计，验证方固定为未修改的 FIPS 204 ML-DSA-65。核心困难是拒绝采样：约五分之四候选响应要丢弃，而门限场景里没人知道判定输入。四类思路——Gaussian nonce 使拒绝测试只依赖单个标量（电路 Moulin）；响应模 q 回绕使标准测试可公开运行（电路 Gyre）；各签者本地测试只适合小群且有下界；联合 nonce 可在消息已知前预生成。运行例 17-of-25 中 FROST 每签者 96 字节。</p></div>
+    <div class="card"><h4><span class="mono">000006 / 000008 / 000010</span> FAEST 与通用框架</h4><p>000006 把消息哈希移到最后一个 Fiat–Shamir 挑战（FAEST′），签名工作大半与消息无关、可预计算；门限协议 Potluck 预签名后两轮完成，2-of-3 模拟广域网 0.1 秒，对未修改 FAEST 在 MPC 中 3.9–5.2 秒。代价：预签名只能用一次、抗故障更弱。000008 把同一协议搬到 MQOM/SDitH（每签者每接收方约 2kB；2-of-3 预签名 137 次消息延迟、每方 10.5MB 流量）。000010 抽象成「线性打开」门限协议通用框架，逐一走通 BLS、RSA、Schnorr、ECDSA、LWE 解密、UOV、MAYO、LMS/XMSS。</p></div>
+    <div class="card"><h4><span class="mono">000002–000004 / 000007 / 000016</span> 快速与已验证实现 <span class="badge self">作者自测</span></h4><p>P-384/P-521 标量乘自称 ECDH 比 AWS-LC 快 3.4–5.3 倍（五颗 AVX-512 IFMA 服务器核心）；ML-KEM/ML-DSA 中位自称快于 25 个其他库中最快者约 1.5 倍，预计算密钥时 2.4 / 2.3 倍；FrodoKEM-976-AES 封装在 Zen 5 上 108µs，约为 wolfSSL 最快构建的一半（liboqs 445µs），40 个汇编例程机器码在 Lean 中证明。000007 更进一步：ML-DSA 安全性证明陈述在 x86-64/AArch64 <b>二进制字节</b>上，敌手可见分支与地址。000016 两个新 hash-to-group 映射只需一次域求幂（RFC 9380 需两次），自称耗时为其 50–92%。</p></div>
+    <div class="card"><h4><span class="mono">000005 / 000009 / 000013</span> 新原语</h4><p>Sylvanite 后量子 OPRF：可验证版公钥 415kB、单次 62.5kB；可验证性弱于 RFC 9497，作弊服务器每次以 2<sup>−39</sup> 概率蒙混且跨客户端累积——作者明说。000009 口令保护秘密共享只用哈希做到最优界并给出轮数下界（f<sub>0</sub>=T−1 时票据协议两轮达最优，每服务器消息共 102 字节）。000013 三族后量子 VRF：密码+零知识证明版证明 3464–4962B，纯哈希版 656B，Module-LWE 版证明 886B、公钥 323kB。</p></div>
+    <div class="card"><h4><span class="mono">000011</span> 比特币密码升级审查（17 章）</h4><p>对象是 Poinsot 等 10 人 2026-12-07 提出的比特币新输出类型（日常 P-521 叶 + SHRINCS 后量子备份叶，将来软分叉禁用 ECC 叶而不没收）。核心贡献是「<b>覆盖条件</b>」：备份叶对单人够用、对多方合约不够——任何一方依赖日常叶确认交易时，必须能独自用备份叶完成同一笔交易且不给别人新的花费方式。还指出 Tripwire 可被钱包绕过、备份叶从第一天就能花、区块空间账（一块约装 Taproot 4728 笔、P-521 叶 3361 笔、无状态 SHRINCS 备份 321 笔；转述自二手报道，C 级）。<b>结论方向是挑毛病而非背书</b>，与发布当晚币价大涨无关。</p></div>
+    <div class="card"><h4><span class="mono">000012</span> Zcash 后量子探索（13 章）</h4><p>明确<b>不是</b> Zcash 提案，而是拿 Tachyon 当压力测试场，拼 12 条实验账本，看椭圆曲线被哈希与格替换后还剩什么。难点在代数：曲线承诺可相加验平账，格保留部分同态，哈希把检查移进证明。附约 400 页技术细节；Lean 证明只用三条标准公理、双独立内核复核（自述）；原型只测试、未证明。</p></div>
+    <div class="card"><h4><span class="mono">000014 / 000015</span> 地基</h4><p>000014 把 88 份密码标准（31 份 NIST、55 份 RFC、SEC 1、X.690 相关部分）逐条转写成 Lean 定义，保留原文顺序、命名与步骤编号。000015 是 x86-64/AArch64 密码指令的 Lean 4 统一模型，与 Sail 公开模型证明等价、在真机上测试；时序不建模，单独以命名规则刻画观察者。000001/2/3/4/7/16 的汇编与机器码定理都站在这两篇上。</p></div>
+  </div>
+
+  <div class="block-banner b2" style="margin-top:34px"><h3>第二块 · 公钥加密基础（000018–000093，76 篇）</h3><p>全库理论主线：公钥加密既不需要代数陷门，也不需要两个可交换的秘密。传统公钥靠陷门（RSA、格）或交换性（Diffie–Hellman）；Impagliazzo–Rudich 证明单向函数作黑盒用造不出公钥，所以这些证明全部看进硬问题结构内部。多数方案大到不能跑，作者在索引中明说。</p></div>
+  <div class="cards">
+    <div class="card"><h4><span class="mono">000018</span> 三个 XOR 一个 AND（旗舰）</h4><p>Goldreich 函数每输出一位取 n 位秘密中随机 5 位，算 s<sub>i</sub>+s<sub>j</sub>+s<sub>k</sub>+s<sub>l</sub>·s<sub>m</sub> (mod 2)，重复约 n<sup>1.1</sup> 次；已知最好攻击约 2<sup>n^0.8</sup>。声称只要它对电路难逆，公钥加密就存在；亚指数难则连不可区分混淆都有，无额外假设。方案本身从不求值这个函数，它只出现在安全证明里。证明约 200 页，另有 Lean 版（命题陈述一页）；尺寸大到不能跑，作者明说。</p></div>
+    <div class="card"><h4><span class="mono">000019</span> 走出 Minicrypt</h4><p>码等价问题的置换不交换，但双方把扰乱过的码来回传很多轮，照样能协商密钥——<b>对话替代了交换性</b>，Diffie–Hellman 只是能一轮结束的特例。协议多项式时间但尺寸不可用。Duong/Qiao/Zhang 有另一构造，依赖对整段对话的假设。</p></div>
+    <div class="card"><h4><span class="mono">000020</span> 无条件细粒度加密</h4><p>不用任何假设，靠 000139 的数据搬运电路下界，破解比使用多费一点门；差距增长太慢、保护不了任何东西，且在有随机存取内存的机器上消失。Weis 等人指出 OpenAI 矩阵乘法工作可推出精确计算版同类界，本篇需要容错（猜测）版。</p></div>
+    <div class="card"><h4><span class="mono">000021</span> ShannonKEM——唯一「今天能跑」的旗舰</h4><p>只假设随机二元码解码难（约 64000 行、两倍列的随机矩阵，248 列之和为 syndrome；Prange 1962 算法约 2<sup>246</sup> 次猜测，六十年优化后经典算法仍 &gt;2<sup>246</sup> 次运算）加理想哈希，无环结构、无隐藏码。给 Alekhnovich 2003 设计补上紧到能落参数的证明：公钥加密文 1.29MB（约为 HQC 的 190 倍、索引称约为 ML-KEM 的 800 倍），AVX-512 一次交换约半秒；匹配 AES-128 需 2.9MB。类比：ShannonKEM 之于 HQC，如 FrodoKEM 之于 ML-KEM。</p></div>
+  </div>
+  <details><summary>第二块其余家族（索引分组，000022–000093）</summary>
+    <ul>
+      <li><b>能跑的方案：</b>000024 EitherKEM（解码或 LWE 任一难即安全）；000025 常噪声 LPN + syndrome 解码 KEM 18MB；000026 eKEX 码等价密钥交换发送 321GB，000027 抗内存敌手版；000028 eKEM 37MB（更强假设）。</li>
+      <li><b>稀疏方程：</b>000029 常噪声 3-XOR 加密；000030 稀疏 LPN 分级全同态；000033 弱混淆器+单向函数（000018 的最后一步）；000037 展开本身不使稀疏方程变难（负结果）。</li>
+      <li><b>密码与带钥函数：</b>000023 浅层分组密码（深度 O(log n)；AES 这种固定尺寸不在论证内，公钥长到写不下；可用尺寸的纯密码公钥仍未解）；000038 随机布线 SPN；000040/41 大秘密 S-box；000044 密码安全蕴含随机码解码难。</li>
+      <li><b>码等价与群作用：</b>000046 识别等价与求等价同难；000047 任一硬码给密钥协商；000048 张量同构；000051 置换作用在量子指数难时给经典密钥协商，000052 黑盒经典难不够（屏障）。</li>
+      <li><b>LPN/解码/LWE 归约网：</b>000053 超 Alekhnovich 噪声的 LPN 加密（仅多项式硬度）；000022 低噪声 LPN 亚指数难给混淆；000055/56 LPN/解码到极噪 LWE；000059–63 归约工具箱（Lean，九个为已发表结果的版本）。</li>
+      <li><b>其他随机问题与最坏情况硬度：</b>000064 植入团、000066 数划分、000067 油醋；000069/70 最坏情况解码/稀疏 LPN；000074 稠密随机 3-SAT 难反驳；000075 线性电路难识别（MCSP）；000078 NC≠NC<sup>1</sup> 对数深度。均不从 P≠NP 出发。</li>
+      <li><b>理想哈希单独：</b>000081 Merkle 二次间隙抗量子；000083/84 Merkle 最优性与公钥长度下界；000085–87 Impagliazzo–Rudich 屏障的三种版本（均有同期他人部分结果）。</li>
+      <li><b>无假设与选假设：</b>000088 密钥协商破解比运行多 7% 门；000090 哪些公钥设计会被攻破；000091 解码被攻破会不会有预警；000092 随机码加密为何这么大（尺寸下界）。</li>
+    </ul></details>
+
+  <div class="block-banner b3" style="margin-top:34px"><h3>第三块 · 标准密码工具的紧界（000094–000138，45 篇）</h3><p>纲领：对哈希/分组密码/秘密共享的信念来自已知最好攻击，证明却常差很远；这批笔记声称多处补齐差距，结论多为「经验是对的」。结果多为理论性、理想模型或极大尺寸下成立。</p></div>
+  <div class="cards">
+    <div class="card"><h4><span class="mono">000094</span> 海绵结构</h4><p>SHA-3/SHAKE 的海绵在置换随机的假设下与随机预言机不可区分，敌手优势至多约 15√(q³/2<sup>c</sup>)；SHA3-256 尺寸下证明到 2<sup>167</sup> 次查询，已知量子攻击（找内层碰撞后批量造碰撞）在 2<sup>171</sup>，文献此前只到 2<sup>57</sup>。</p></div>
+    <div class="card"><h4><span class="mono">000095</span> 量子碰撞需内存</h4><p>量子找碰撞的加速靠存巨表；证明没有攻击能显著更省内存（比特+量子比特合计，哈希随机且不可查内部）。极长哈希时小内存量子机对经典机基本无优势；256 位时界远不够强——作者明说。</p></div>
+    <div class="card"><h4><span class="mono">000096</span> Shamir 抗泄漏</h4><p>素域上、恢复需固定比例份额时，敌手从每份份额学一位自选信息仍几乎学不到秘密；补 Benhamouda 等人对所有比例的猜想，衰减率最优，但只对天文数字的参与方数成立。Zhang/Wang/Kong 手稿亦有此主结果。</p></div>
+    <div class="card"><h4><span class="mono">000097</span> 浅层 PRF</h4><p>秘密奇偶校验的加权多数：常噪声 LPN 假设下对数深度伪随机函数，两页证明；跟随 Ding/Jain/Komargodski 大纲且假设更弱。</p></div>
+  </div>
+  <details><summary>第三块其余分组（000098–000138）</summary>
+    <ul>
+      <li><b>哈希（理想模型）：</b>000098 两公开置换 XOR；000100 短碰撞预计算界；000102 随机函数比置换难逆；000103 量子随机存取内存下紧的 one-way-to-hiding（常数损失，多组同期结果）。</li>
+      <li><b>密码轮数（理想部件）：</b>经典敌手——000104 六轮 Feistel 成理想密码（Nandi 等亦宣布）；000106 Even–Mansour 单钥近独立轮钥。量子敌手——000109 十三轮 Feistel；000111 Even–Mansour 量子查询仅略超 Grover。</li>
+      <li><b>无理想部件的密码：</b>000113 独立轮钥 AES 类结构近 t-独立（轮数远超实际 AES）；000116 教科书式 SPN 由慢消失噪声 LPN 证明安全（天文尺寸）。</li>
+      <li><b>秘密共享与两方计算：</b>000118 某些访问结构份额须超线性；000123 两 OT 协议黑盒不可组合（半诚实）；000126 理想哈希让半诚实两方做新事当且仅当任务兼具随机性与长输入。</li>
+      <li><b>混淆与屏障：</b>000127 混淆+单向函数给全字符串陷门置换（仅多项式安全）；000130 单向函数排除理想混淆；000131 黑盒假设为假（Ilango 另一路线亦宣布）；000138 一般置换码猜想为假，但 AI 文本水印所据情形仍开放。</li>
+    </ul></details>
+
+  <div class="block-banner b4" style="margin-top:34px"><h3>第四块 · 复杂度与纯数学（000139–000221，83 篇）</h3><p>标题党浓度最高、也最需要专家逐篇验命题陈述的一块。纲领：硬度证明难在须对一切算法成立；这批或给下界、或给更好算法、或解组合与代数组合猜想。改进常只在天文尺寸显现，价值在想法。大量条目标注「某某也独立得到」「OpenAI 也宣布了」——处在 2026 年底各实验室 AI 数学产出的竞速带里，优先权与独立性无法从仓库本身核实。</p></div>
+  <div class="cards">
+    <div class="card"><h4><span class="mono">000139</span> P 无线性电路</h4><p>存在 P 中问题需 &gt; n(log n)<sup>c</sup> 个门（c&gt;0，任意深度、任意二元门，量子电路亦然，Lean 已证——自述）。此前 P/NP 问题最好下界三十年在 3n 附近、近来过 4n、5n（000143）。推翻归于 Kolmogorov 的猜想。难任务只是把一列词按给定顺序重排：计算机一遍重排，电路的线在知道顺序前就布好了，须用门导向。界仅略超线性，<b>离 P≠NP 还极远</b>，作者明说。</p></div>
+    <div class="card"><h4><span class="mono">000140</span> Aaronson–Ambainis 猜想（2009）</h4><p>声称约四页证明，经典模拟查询数从 T<sup>6</sup> 降到 T<sup>5</sup>（99% 输入上估准接受概率至 1%）。<span class="badge warn">非首创</span> 该猜想 2026-11 已被 PSI（Turturean/Halverson，内部 Claude 模型）先行宣布证明，Aaronson 博客确认有 Lean 证书且专家已读懂（C 级）；本库为独立复现并改进指数，笔记如实标注。</p></div>
+    <div class="card"><h4><span class="mono">000141 / 000142</span> CSP 二分与四维球面</h4><p>000141 给 Bulatov–Zhuk 定理易侧的短证明（反复删除高斯消元可反驳的部分解；太慢不可用，Peng–Wu 另一路线）。000142 声称三角剖分 4-流形是否为 4-球面无算法（拓扑与光滑皆然）：≤3 维有算法、≥5 维 Novikov 证无，4 维是缺口。MacManus–Vankov 拓扑版另一路线。</p></div>
+    <div class="card"><h4><span class="mono">000178 / 000194</span> 图同构与 Wall D(2)</h4><p>000178 确定性图同构 n<sup>O(log n)</sup>，比 Babai 准多项式少一个对数；Hajiaghayi–JafariRaviz 同界不同递归，本证明自述独立。000194 给 Wall D(2) 问题（1965）反例并同时答关系间隙问题；OpenAI、Ivanov 等亦有反例，本例源于辫子、自述独立。</p></div>
+    <div class="card"><h4><span class="mono">000213 / 000214</span> 加性基与 List 1-2-3</h4><p>000213 声称证明加性基猜想（1992）：任意维数下 2(p−1) 个基的并集子集和覆盖 Z<sub>p</sub><sup>n</sup> 全部向量，三页证明、Lean 形式化；p=3 此前 Yu 已解。000214 声称证明 List 1-2-3 猜想：图论只占几行，主部是矩阵定理加「每行写两遍」技巧；Zhu 此前证列表五元版，Keusch 已证原 1-2-3 猜想。</p></div>
+  </div>
+  <details><summary>第四块其余分组（000143–000221）</summary>
+    <ul>
+      <li><b>电路下界：</b>000143 切电路得 5.23n；000148 Forrelation 对 AC<sup>0</sup>[p]；000151 多数函数公式超二次；000156 MA 无固定多项式电路；000159 秩方法屏障。</li>
+      <li><b>时间/内存/深度：</b>000162 随机存取时间 t 装入约 t<sup>2/3</sup> 内存（指数时间）；000163 小内存 SAT 需 n<sup>1.9</sup>；000166 双向自动机消猜指数状态短证明。</li>
+      <li><b>证明长度：</b>000169 Frege 略超二次下界；000173 深度层级指数分离；000177 割平面需大系数。</li>
+      <li><b>算法与归约硬度：</b>000179 辫子共轭多项式时间；000182 GRH 下有限域多项式确定性近多项式分解；000184 PCP 定理行列式短证明；000185 最小二分近似 NP 难（无 PTAS）。</li>
+      <li><b>无算法问题与群：</b>000189 两关系群是否平凡不可判定；000191 2×2 整数矩阵乘积为零（矩阵死亡）；000193 非剩余有限非 sofic 双曲群（答 Gromov）。</li>
+      <li><b>码、随机性、多项式、组合几何、量子信息：</b>000197 双源提取器可忽略误差；000202 随机线性码列表解码最优；000210 Gowers U<sup>4</sup> 多项式逆定理；000219 多面体直径 n<sup>O(√log d)</sup>；000220 超强次可加的量子熵不等式。</li>
+    </ul></details>
+</section>
+
+<section>
+  <div class="sec-head"><div class="no">04 · 旗舰条目表</div><h2>逐条查：声称 / 局限 / 同期工作</h2>
+  <p class="muted">全部为仓库自述（B 级）；带「作者自测」者为性能数字。可用关键词搜索或按块筛选。</p></div>
+  <div class="controls">
+    <input type="search" id="q" placeholder="搜索编号、主题、关键词…" aria-label="搜索旗舰条目">
+    <button class="fbtn" data-f="all" aria-pressed="true">全部</button>
+    <button class="fbtn" data-f="1" aria-pressed="false">应用工程</button>
+    <button class="fbtn" data-f="2" aria-pressed="false">公钥基础</button>
+    <button class="fbtn" data-f="3" aria-pressed="false">紧界</button>
+    <button class="fbtn" data-f="4" aria-pressed="false">数学</button>
+    <span class="count" id="count"></span>
+  </div>
+  <div class="thead"><div>编号</div><div>声称</div><div>假设 / 尺寸 / 局限</div><div>同期工作 / 标注</div></div>
+  <div id="rows"></div>
+</section>
+
+<section>
+  <div class="sec-head"><div class="no">05 · 验证工程</div><h2>tools/ 五件套：最可迁移的部分</h2>
+  <p class="muted">每篇 check.sh 调用共享工具，只保留本篇的声称/文件/例外清单；跑过一篇即可跑全部。需求 Linux / Git / Bash 4.4 / Python 3.11 等。</p></div>
+  <div class="tools">
+    <div class="tool"><div class="name">check</div><p>每篇 check.sh 的公共部分；存储结果与源文件绑定；sanitizer / fuzzing / Miri（查 Rust 未定义行为）运行器。</p></div>
+    <div class="tool"><div class="name">lean</div><p>定理依赖哪些公理与定义、命题是否被改过、另两个独立证明检查器（con-leche、nanoda）是否接受、定义写错会不会被注意到。</p></div>
+    <div class="tool"><div class="name">aeneas</div><p>Aeneas 把 Rust 译成 Lean；脚本把其库移植到本库 Lean 版本，并比对移植前后的定义。</p></div>
+    <div class="tool"><div class="name">mutate</div><p>变异测试：对 Rust / C / C++ / 汇编 / Python 做小改动，测试漏检的每一处须书面说明理由。</p></div>
+    <div class="tool"><div class="name">ct</div><p>常数时间：编译代码是否经运行时间、分支与地址、调用残留泄密。</p></div>
+  </div>
+  <div class="callout">
+    <p><strong class="big">设计前提写得很直白：AI 写的证明和代码不能按面值信任。</strong></p>
+    <p>要防的不只是证明有洞，还有命题被悄悄改弱、定义与真实问题错位、测试对变异不敏感、侧信道泄漏。每个工具自带 selftest.sh：故意植入故障，抓不到就失败；每篇 SOUNDNESS.md 逐条列明每个主张假设什么、信任什么；check.sh 分 quick / one / full / mutants / timing 五档（各篇含义略异，README 明示）。</p>
+    <p>工具自述局限同样直白：<b>Lean 检查显示定理依赖什么，不显示命题是否正确</b>；代码测试只覆盖所跑的输入、构建与处理器。哪怕 222 篇里最后有几篇倒下，这套 harness 的思路对任何 AI 产出代码/证明的团队都是现成的参照。</p>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><div class="no">06 · 可信度</div><h2>四层分层：读这个库的正确姿势</h2></div>
+  <div class="layer"><div class="lname">1 · Lean 内核层<span>最硬，但本报告未亲自运行</span></div><div class="lbar" style="background:#0b5f5e">形式化命题推导无洞、无 sorry、无额外公理——各篇自述，且有双独立内核复核工具。</div></div>
+  <div class="layer"><div class="lname">2 · 命题对齐层<span>只能靠专家逐篇审计</span></div><div class="lbar" style="background:#8a5a0d">形式化陈述是否就是那个著名猜想、定义是否偷换。工具 README 自承此层不在检查内；222 篇的工作量被整体转嫁给社区。</div></div>
+  <div class="layer"><div class="lname">3 · 模型假设层<span>定理在此意义上成立</span></div><div class="lbar" style="background:#3d4fa3">随机预言机、理想 MPC、理想哈希/置换、处理器模型、Sail 等价。应用篇定理多在此层成立，不等于部署安全。</div></div>
+  <div class="layer"><div class="lname">4 · 性能层<span>作者自测，须看对照配置</span></div><div class="lbar" style="background:#93381f">特定核心上的自测基准，可复现性强于理论主张，但「比 X 快 N 倍」要看对照配置，README 给了细节链接。</div></div>
+</section>
+
+<section>
+  <div class="sec-head"><div class="no">07 · 治理与语境</div><h2>内容之外的四件事</h2>
+  <p class="muted">本节与仓库内容本身分开标注：市场与治理语境来自二手来源（C/D 级）。</p></div>
+  <div class="cards">
+    <div class="card"><h4>来源黑箱</h4><p>Anthropic 未见博客说明这是哪个模型、什么提示与筛选流程、人类参与多少（「未发博客」为截至解读日的未见报道，非证实不存在，D 级标注）；单提交无历史，优先权与独立性无法从仓库核实。</p></div>
+    <div class="card"><h4>纠错通道关闭</h4><p>不接受 PR / issue，无官方勘误入口。与内部极重的自检工程形成对照：自检防的是自己，勘误通道防的是自检的盲区。</p></div>
+    <div class="card"><h4>访问不对称</h4><p>发布正值 Anthropic 限制公众用 Claude 做密码分析、密码学界联名抗议之际（Aaronson 博客 2026-12-15 转述声明，C 级）。一边关公众的门，一边倾倒自家模型的密码学产出——这个不对称是真实存在的议题，与内容真伪无关。</p></div>
+    <div class="card"><h4>市场先行</h4><p>发布当晚比特币与 Zcash 大涨（二手报道数字不一，标 C/D 级），而 000011 对比特币升级的实际结论是挑毛病而非背书，000012 明确不是 Zcash 提案。涨幅与内容无关。</p></div>
+  </div>
+  <div class="callout"><p><strong class="big">写作优点值得单独肯定：</strong>几乎每篇 README 都主动标注尺寸不可用、界在天文尺度才生效、同期独立工作是谁、假设与局限在哪。这是这批笔记最值得肯定的一点——它把「打折读」需要的折扣率，自己写在了明处。</p></div>
+</section>
+
+<section>
+  <div class="sec-head"><div class="no">08 · 时间线</div><h2>从建仓到解读</h2></div>
+  <div class="timeline">
+    <div class="tl"><span class="date">2026-12-03</span><p>仓库创建（A 级，提交记录）。</p></div>
+    <div class="tl"><span class="date">2026-12-07</span><p>Poinsot 等 10 人提出比特币密码升级（P-521 日常叶 + SHRINCS 备份叶）——000011 的审查对象。</p></div>
+    <div class="tl"><span class="date">2026-12-08 前后</span><p>Anthropic 限制公众用 Claude 做密码分析，密码学界联名抗议（Aaronson 博客 12-15 转述，C 级；确切日期以转述为准）。</p></div>
+    <div class="tl"><span class="date">2026-12-22</span><p>单个提交 "Initial release"（a9d52cd，作者 Claude / noreply@anthropic.com）发布全部 222 篇；当晚比特币与 Zcash 大涨（二手报道，C/D 级）。</p></div>
+    <div class="tl"><span class="date">2026-12-23</span><p>本报告解读。未运行 Lean / check.sh，未独立验证任何证明。</p></div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><div class="no">09 · 怎么读</div><h2>四条阅读路线</h2></div>
+  <div class="routes">
+    <div class="card"><h4>快速把握全貌</h4><p>先读 <span class="mono">000017</span> README，再读 encryption / cryptography / mathematics 三篇导览——每篇旗舰条目都给了「假设什么、尺寸多大、谁也做到了」。</p></div>
+    <div class="card"><h4>关心可落地工程</h4><p><span class="mono">000001、000006、000007、000014、000015</span> + tools/README。</p></div>
+    <div class="card"><h4>关心币价叙事背后的实物</h4><p><span class="mono">000011、000012</span> 的 README 就够——结论与市场反应方向相反。</p></div>
+    <div class="card"><h4>关心理论突破</h4><p><span class="mono">000018、000019、000139、000140、000142</span>。各篇 README 都把局限写在明处。</p></div>
+  </div>
+  <p class="note">全库克隆很重（体积数字二手报道互相矛盾，不采用，D 级），单篇阅读建议稀疏检出或直接在 GitHub 上读 README。</p>
+</section>
+
+<section>
+  <div class="sec-head"><div class="no">10 · 来源分级</div><h2>A / B / C / D</h2></div>
+  <p><button class="toggle" id="fadeD" aria-pressed="false">淡化 D 级内容</button></p>
+  <div class="grades">
+    <div class="grade"><span class="g ga">A</span> <b>一手，亲手打开核对</b><p>仓库根 README 与目录结构、提交记录（a9d52cd，Claude 署名，2026-12-22）、000017 索引三件套、000001–000016 与 000222 README、旗舰篇 README、tools/README。经 GitHub 连接器读取。</p></div>
+    <div class="grade"><span class="g gb">B</span> <b>仓库自述，未独立验证</b><p>一切「证明了」声称、Lean 覆盖程度、无 sorry / 公理声明、性能倍数与基准、尺寸与界的具体数值——均转录自各篇 README。本页所有旗舰条目声称属此级。</p></div>
+    <div class="grade"><span class="g gc">C</span> <b>二手报道，交叉后采用</b><p>Aaronson 博客对 Aaronson–Ambainis 先行证明与密码学界声明的转述；比特币区块空间数字（4728 / 3361 / 321 笔）；发布当晚市场反应方向。</p></div>
+    <div class="grade grade-d"><span class="g gd">D</span> <b>不采用或仅标注</b><p>各 AI 新闻站的仓库体积 / 文件数数字（互相矛盾：692MB 对 2.7GB、5.4 万对 19.3 万文件）；具体涨幅百分比；「Anthropic 未发博客」为截至解读日的未见报道，非证实不存在。</p></div>
+  </div>
+</section>
+
+<footer>
+  <p><strong>口径保留：</strong>未运行 Lean / check.sh，未复现基准，未读任何一篇 PDF 全文；旗舰篇只读 README，000001–000016 只读 README 头部与目录结构。「独立发现」均为笔记自述，无法核实；同期结果的优先权不在本报告裁定范围。性能倍数均为作者在特定核心、特定对照下的自测。</p>
+  <p>一句话收尾：<b>把它当作「AI 研究流水线的一次全量样本」来读，价值最高；把它当作 222 个已确立的定理来引用，现在还不行</b>——确立与否取决于接下来几个月专家对命题陈述层的审计，而这正是作者用 Lean 把工作量压缩到只剩那一层之后，留给社区的题。</p>
+  <p>对象：<a href="https://github.com/anthropics/crypto-notes">github.com/anthropics/crypto-notes</a> · 解读日期 2026-12-23</p>
+</footer>
+
+</div>
+<script>
+var ROWS=[
+["000001","阈值 ML-DSA",1,"35 个完整设计，验证方为未修改的 FIPS 204 ML-DSA-65","拒绝采样约五分之四响应丢弃；本地测试只适合小群","无列名定理用 sorry/native_decide/额外公理（自述）"],
+["000002","Fast P-384/P-521",1,"常数时间标量乘新公式，C/Rust/Go 实现","ECDH 比 AWS-LC 快 3.4–5.3 倍（五颗 AVX-512 IFMA 核心）","作者自测"],
+["000003","Fast ML-KEM/ML-DSA/SHA-3",1,"向量硬件实现","中位快于 25 个其他库中最快者约 1.5 倍；预计算密钥 2.4/2.3 倍","作者自测"],
+["000004","Fast FrodoKEM",1,"矩阵展开与乘法融合不落地；40 个汇编例程机器码 Lean 证明","FrodoKEM-976-AES 封装 Zen 5 上 108µs，约为 wolfSSL 一半","作者自测；liboqs 445µs"],
+["000005","Sylvanite 后量子 OPRF",1,"两消息、无可信设置，Module-LWE 同态求值幂剩余 PRF","公钥 415kB、单次 62.5kB；可验证性弱，作弊每次 2^-39 蒙混","弱点作者明说；弱于 RFC 9497"],
+["000006","FAEST′ 与 Potluck",1,"消息哈希移至最后挑战，签名大半可预计算；门限两轮","2-of-3 模拟广域网 0.1 秒，对原方案 3.9–5.2 秒；预签名单次使用","附 FAEST v3 安全证明，量子界弱"],
+["000007","已验证 ML-DSA",1,"安全性证明陈述在 x86-64/AArch64 二进制字节上","敌手可见地址与分支；归约到 MLWE 等；SHAKE 理想化","模型假设层成立"],
+["000008","MQOM/SDitH 门限签名",1,"Potluck 协议移植，验证方与格式不变","每签者每接收方约 2kB；2-of-3 每方 10.5MB 流量","—"],
+["000009","口令保护秘密共享",1,"只用哈希与服务器认证信道，最优界 + 轮数下界","一轮在 T≤2f0 时达不到最优；票据协议两轮达最优，102 字节","精确刻画"],
+["000010","线性打开通用框架",1,"预处理/在线/MPC 层分离，安全论证在接口处证一次","走通 BLS、RSA、Schnorr、ECDSA、UOV、MAYO、LMS/XMSS 等","含可判定测试"],
+["000011","比特币升级审查",1,"17 章审查；核心贡献「覆盖条件」","备份叶对多方合约不够；Tripwire 可绕过；备份第一天能花","结论挑毛病非背书；区块空间数字 C 级"],
+["000012","Zcash 后量子探索",1,"12 条实验账本，Tachyon 压力测试，约 400 页细节","明确不是 Zcash 提案；原型只测试未证明","Lean 三公理、双内核复核（自述）"],
+["000013","后量子 VRF 三族",1,"密码+ZK / 纯哈希 / Module-LWE 三族","证明 656B–4962B；Module-LWE 公钥 323kB","—"],
+["000014","标准转写",1,"88 份文档逐条转写为 Lean 定义","31 NIST + 55 RFC + SEC 1 + X.690 部分；保留顺序与编号","地基篇"],
+["000015","处理器模型",1,"x86-64/AArch64 密码指令 Lean 4 统一模型","与 Sail 模型证明等价、真机测试；时序不建模","机器码定理的地基"],
+["000016","hash-to-group P-384/P-521",1,"两个新映射只需一次域求幂","统计距离 ≤2^-195 / 2^-263；耗时为 RFC 9380 的 50–92%","作者自测"],
+["000018","三个 XOR 一个 AND",2,"Goldreich 函数难逆 ⇒ 公钥加密存在；亚指数难 ⇒ 混淆","每输出取 5 位；约 n^1.1 输出；证明约 200 页；尺寸不可跑","方案从不求值该函数，只在证明中"],
+["000019","走出 Minicrypt",2,"码等价置换不交换，多轮对话仍可协商密钥","多项式时间但尺寸不可用","Duong/Qiao/Zhang 另一构造"],
+["000020","无条件细粒度加密",2,"无假设，破解比使用多费门","差距太慢保护不了任何东西；随机存取内存上消失","靠 000139；Weis 等指出 OpenAI 工作相关"],
+["000021","ShannonKEM",2,"只假设随机码解码难 + 理想哈希；Alekhnovich 2003 紧证明","公钥加密文 1.29MB（约 ML-KEM 800 倍）；一次交换约半秒","唯一今天能跑的旗舰"],
+["000094","海绵结构紧界",3,"SHA-3 海绵与随机预言机不可区分至 2^167 查询","置换随机假设；已知量子攻击在 2^171；文献此前 2^57","优势 ≤ 约 15√(q³/2^c)"],
+["000095","量子碰撞需内存",3,"无攻击能显著更省内存找碰撞","哈希随机不可查内部；256 位时界不够强（作者明说）","Magniez–Zur 只证标签版"],
+["000096","Shamir 抗泄漏",3,"每份份额泄漏一位仍安全，衰减率最优","素域、固定比例；只对天文数字参与方数成立","补 Benhamouda 等猜想；Zhang 等亦有"],
+["000139","P 无线性电路",4,"P 中问题需 > n(log n)^c 门，推翻 Kolmogorov 猜想","任意深度/门，量子亦然；界仅略超线性，离 P≠NP 极远","此前下界 3n→4n→5n；Weis 等指 OpenAI 相关"],
+["000140","Aaronson–Ambainis",4,"约四页证明，经典模拟 T^6 → T^5","只论判定问题；搜索问题可有指数加速","非首创：PSI 2026-11 先行宣布（C 级）"],
+["000141","CSP 二分短证明",4,"Bulatov–Zhuk 易侧短证明","太慢不可用","Peng–Wu 另一路线"],
+["000142","四维球面不可判定",4,"4-流形是否为 4-球面无算法（拓扑与光滑）","≤3 维有算法、≥5 维已知无，4 维为缺口","MacManus–Vankov 另一路线"],
+["000178","图同构 n^O(log n)",4,"确定性算法，比 Babai 少一个对数","有界度版 n^O(log d)","Hajiaghayi–JafariRaviz 同界；自述独立"],
+["000194","Wall D(2) 反例",4,"1965 年问题反例，同时答关系间隙问题","十余块拼的空间通过扭曲同调检验却不能形变到二维复形","OpenAI、Ivanov 亦有反例；自述独立"],
+["000213","加性基猜想",4,"2(p−1) 个基子集和覆盖 Z_p^n，三页证明 + Lean","素数幂版 2(q−1)","1992 年猜想；p=3 此前 Yu 已解"],
+["000214","List 1-2-3 猜想",4,"三元实数列表下仍可选权重使相邻顶点和不同","图论几行，主部矩阵定理 + 每行写两遍","Zhu 列表五元版；Keusch 原猜想"],
+["000222","VCVio 桥接",1,"自有安全游戏与 VCVio 标准实验等价","许多游戏 VCVio 无对应，逐篇说明","给外部审计者的桥；三公理（自述）"]
+];
+var rowsEl=document.getElementById('rows'),qEl=document.getElementById('q'),countEl=document.getElementById('count'),cur='all';
+function render(){
+  var q=qEl.value.trim().toLowerCase(),n=0,html='';
+  ROWS.forEach(function(r){
+    if(cur!=='all'&&String(r[2])!==cur)return;
+    if(q&&(r[0]+r[1]+r[3]+r[4]+r[5]).toLowerCase().indexOf(q)<0)return;
+    n++;
+    html+='<div class="trow"><div class="id">'+r[0]+'<span>'+r[1]+'</span></div>'
+      +'<div data-l="声称">'+r[3]+'</div>'
+      +'<div data-l="假设 / 尺寸 / 局限">'+r[4]+'</div>'
+      +'<div data-l="同期工作 / 标注">'+r[5]+'</div></div>';
+  });
+  rowsEl.innerHTML=html||'<p class="muted">没有匹配的条目，换个关键词试试。</p>';
+  countEl.textContent='显示 '+n+' / '+ROWS.length+' 条';
+}
+qEl.addEventListener('input',render);
+document.querySelectorAll('.fbtn').forEach(function(b){
+  b.addEventListener('click',function(){
+    cur=b.getAttribute('data-f');
+    document.querySelectorAll('.fbtn').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false');});
+    render();
+  });
+});
+render();
+var fadeBtn=document.getElementById('fadeD');
+fadeBtn.addEventListener('click',function(){
+  var on=document.body.classList.toggle('fade-d');
+  fadeBtn.setAttribute('aria-pressed',on?'true':'false');
+  fadeBtn.textContent=on?'恢复 D 级内容':'淡化 D 级内容';
+});
+</script>
+</body>
+</html>

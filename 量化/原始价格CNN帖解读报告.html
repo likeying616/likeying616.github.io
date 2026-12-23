@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>原始价格CNN帖解读报告</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f5f7; --surface:#ffffff; --surface2:#eef0f3; --ink:#141a24; --muted:#5b6575;
+  --line:#d8dde6; --navy:#16283f; --red:#c0392b; --red-bg:#fdf0ee; --amber:#9a6a00; --amber-bg:#fdf6e0;
+  --teal:#0e6b62; --teal-bg:#e6f3f1; --blue:#1d4ed8; --chip:#e8edf5;
+  --shadow:0 1px 3px rgba(20,26,36,.08),0 8px 28px rgba(20,26,36,.06);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0e1219;--surface:#171e2a;--surface2:#1e2736;--ink:#e8ecf2;--muted:#9aa6b8;--line:#2b3648;--navy:#dbe7f7;--red:#ff7a6b;--red-bg:#2c1b19;--amber:#f0c35c;--amber-bg:#2a2413;--teal:#4fd1c0;--teal-bg:#122b28;--blue:#7aa7ff;--chip:#232f42;--shadow:0 1px 3px rgba(0,0,0,.4)}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans SC",system-ui,sans-serif;line-height:1.75;font-size:16px;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+.wrap{max-width:880px;margin:0 auto;padding:20px 18px 64px}
+h1,h2,h3{font-family:"Noto Serif SC",serif;line-height:1.35;color:var(--navy)}
+h1{font-size:clamp(26px,5.2vw,40px);font-weight:900;margin:10px 0 12px}
+h2{font-size:clamp(20px,3.6vw,26px);font-weight:700;margin:0 0 14px}
+h3{font-size:18px;margin:0 0 8px}
+p{margin:0 0 12px}
+a{color:var(--blue);text-underline-offset:3px;word-break:break-all}
+.mono{font-family:"JetBrains Mono",monospace;font-size:.92em}
+.muted{color:var(--muted);font-size:14px}
+section{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:24px 22px;margin:18px 0;box-shadow:var(--shadow)}
+@media(max-width:560px){section{padding:18px 16px}.wrap{padding:14px 12px 56px}}
+.kicker{font-size:13px;font-weight:700;letter-spacing:.14em;color:var(--red);text-transform:uppercase}
+.verdict{background:var(--navy);color:#eef3fa;border:none}
+@media(prefers-color-scheme:dark){.verdict{background:#1c2c44}}
+.verdict h1{color:#fff}
+.verdict .kicker{color:#ffb3a7}
+.verdict p{color:#d6e2f0}
+.verdict strong{color:#fff}
+.verdict a{color:#9ec2ff}
+.big-num{font-family:"JetBrains Mono",monospace;font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:16px 0 4px}
+.stat{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:12px}
+.stat b{display:block;font-family:"JetBrains Mono",monospace;font-size:22px;color:#fff;line-height:1.2}
+.stat span{font-size:13px;color:#b9c9de}
+.layers{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.layer{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--surface2)}
+.layer .tag{display:inline-block;font-weight:700;font-size:13px;padding:2px 10px;border-radius:999px;margin-bottom:8px}
+.tag-bad{background:var(--red-bg);color:var(--red)}
+.tag-mid{background:var(--amber-bg);color:var(--amber)}
+.tag-ok{background:var(--teal-bg);color:var(--teal)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-size:13px;letter-spacing:.06em;white-space:nowrap}
+@media(max-width:560px){th,td{padding:8px 6px;font-size:14px}}
+.badge{display:inline-block;font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;vertical-align:2px;margin-left:6px;white-space:nowrap}
+.gA{background:var(--teal-bg);color:var(--teal);border:1px solid var(--teal)}
+.gB{background:var(--chip);color:var(--blue);border:1px solid var(--blue)}
+.gC{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber)}
+.gD{background:var(--red-bg);color:var(--red);border:1px dashed var(--red)}
+body.dim-d .grade-d{opacity:.32;filter:grayscale(.8)}
+.grade-d{transition:opacity .25s}
+.callout{border-radius:12px;padding:16px 18px;margin:14px 0}
+.callout-red{background:var(--red-bg);border:1px solid var(--red)}
+.callout-amber{background:var(--amber-bg);border:1px solid var(--amber)}
+.callout-teal{background:var(--teal-bg);border:1px solid var(--teal)}
+.callout p:last-child{margin-bottom:0}
+ul{margin:0 0 12px;padding-left:22px}
+li{margin:5px 0}
+figure{margin:16px 0}
+figcaption{font-size:13px;color:var(--muted);margin-top:8px;line-height:1.6}
+/* timeline */
+.timeline{position:relative;margin:8px 0 4px;padding-left:26px}
+.timeline::before{content:"";position:absolute;left:8px;top:8px;bottom:8px;width:2px;background:var(--line)}
+.tl{position:relative;padding:10px 0 14px}
+.tl::before{content:"";position:absolute;left:-24px;top:18px;width:12px;height:12px;border-radius:50%;background:var(--surface);border:3px solid var(--muted)}
+.tl.hot::before{border-color:var(--red);background:var(--red)}
+.tl .when{font-family:"JetBrains Mono",monospace;font-weight:700;font-size:14px;color:var(--red)}
+.tl p{margin:2px 0 0}
+/* bars */
+.bar-row{margin:14px 0}
+.bar-label{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;margin-bottom:5px}
+.bar-label b{font-family:"JetBrains Mono",monospace}
+.bar-track{position:relative;height:26px;background:var(--surface2);border:1px solid var(--line);border-radius:6px;overflow:visible}
+.bar-fill{height:100%;border-radius:5px 0 0 5px}
+.fill-red{background:var(--red)}
+.fill-grey{background:#8a94a6}
+.fill-amber{background:repeating-linear-gradient(45deg,#d9a521 0 8px,#b98a14 8px 16px)}
+.fill-teal{background:var(--teal)}
+.coin{position:absolute;top:-6px;bottom:-6px;left:50%;width:2px;background:var(--ink);opacity:.55}
+.coin span{position:absolute;top:-20px;left:50%;transform:translateX(-50%);font-size:11px;white-space:nowrap;color:var(--muted)}
+.chart{padding-top:24px}
+/* window diagram */
+.win{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:16px;overflow:hidden}
+.win-row{display:flex;align-items:center;gap:10px;margin:10px 0}
+.win-row .lab{flex:0 0 86px;font-size:13px;font-weight:700}
+.cells{display:flex;gap:2px;flex:1;min-width:0}
+.cell{flex:1;height:26px;border-radius:3px;background:var(--chip);border:1px solid var(--line);min-width:0}
+.cell.shared{background:var(--red);opacity:.75;border-color:var(--red)}
+.cell.only{background:#fff;border:2px solid var(--red)}
+@media(prefers-color-scheme:dark){.cell.only{background:var(--surface)}}
+.win-note{font-size:13px;color:var(--muted);margin-top:8px}
+/* checklist */
+.check-item{display:flex;gap:12px;align-items:flex-start;padding:13px 14px;border:1px solid var(--line);border-radius:12px;margin:10px 0;cursor:pointer;min-height:44px;background:var(--surface)}
+.check-item input{width:22px;height:22px;flex:0 0 22px;margin-top:3px;accent-color:var(--teal);cursor:pointer}
+.check-item.checked{border-color:var(--teal);background:var(--teal-bg)}
+.check-item .t{font-weight:700}
+.check-item .d{font-size:14px;color:var(--muted)}
+.progress{height:10px;background:var(--surface2);border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:12px 0 6px}
+.progress i{display:block;height:100%;width:0;background:var(--teal);transition:width .3s}
+button{min-height:44px;padding:10px 18px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+button[aria-pressed="true"]{background:var(--red-bg);border-color:var(--red);color:var(--red)}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 2px}
+nav.toc a{display:inline-flex;align-items:center;min-height:36px;padding:6px 13px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);text-decoration:none;font-size:14px}
+.src{font-size:13px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;padding:8px 4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- 总裁定 -->
+<section class="verdict">
+  <div class="kicker">总裁定 · 2026-12-23 解读</div>
+  <h1>「Stanford 论文挑战量化共识」：一份 2018 年课程作业，被包装成了新论文；91% 是泄漏的产物</h1>
+  <p>Quant Science 的串帖主张：原始价格不嘈杂，深层一维 CNN 直接读原始 OHLCV 就能以 <strong>88%–92%</strong> 的验证准确率预测涨跌，摩根大通在更长周期约 <strong>91%</strong>。核对原文后裁定：<strong>这不是新研究，也没有挑战任何共识</strong>——它是一份 2018 年斯坦福 CS231N 课程作业被营销号二次回收；而 91% 几乎可以确定是<strong>验证集泄漏</strong>的产物，不是原始价格里藏着可学的信号。泄漏点就写在论文自己的方法部分里，评论区已有人当场点破。</p>
+  <div class="stats">
+    <div class="stat"><b>2018</b><span>论文真实年份（课程作业）</span></div>
+    <div class="stat"><b>91%</b><span>JPM T+30 验证峰值，非样本外成绩</span></div>
+    <div class="stat"><b>29/30</b><span>相邻窗口标签共享的未来区间（示意推导）</span></div>
+    <div class="stat"><b>~50.1%</b><span>质疑者称修复泄漏后的平衡准确率（自述）</span></div>
+  </div>
+  <p class="src" style="color:#b9c9de">对照原文：<a href="https://x.com/quantscience_/status/2135365760562139561" target="_blank" rel="noopener">原帖（X）</a> · <a href="https://arxiv.org/pdf/2512.21804" target="_blank" rel="noopener">arXiv:2512.21804 全文 PDF</a>。本页未实跑复现，裁定依据见「口径保留」。</p>
+</section>
+
+<nav class="toc" aria-label="目录">
+  <a href="#layers">三层裁定</a><a href="#post">帖子速览</a><a href="#identity">论文身份</a><a href="#method">方法速览</a><a href="#flaws">三处硬伤</a><a href="#repro">复现证据</a><a href="#xiu">与 Xiu 对照</a><a href="#checklist">泄漏三查</a><a href="#marketing">营销结构</a><a href="#grades">来源分级</a>
+</nav>
+
+<!-- 三层裁定 -->
+<section id="layers">
+  <h2>三层裁定</h2>
+  <div class="layers">
+    <div class="layer">
+      <span class="tag tag-bad">出处层 · 不成立</span>
+      <h3>「刚刚挑战」是三重偷换</h3>
+      <p>非新研究（2018 年作业）、非斯坦福的研究成果（CS231N 学生作业）、未挑战任何共识（无人引用、无人回应）。名校招牌只是回收时的包装。<span class="badge gA">A 级</span></p>
+    </div>
+    <div class="layer">
+      <span class="tag tag-mid">方法层 · 思路不荒谬</span>
+      <h3>CNN 读原始价格有正经学术版</h3>
+      <p>把价格窗口当矩阵/图像喂 CNN，Jiang、Kelly、Xiu 认真做过且设计严谨。荒谬的不是想法，是这份作业的<strong>验证设计</strong>——区别全在这里。</p>
+    </div>
+    <div class="layer">
+      <span class="tag tag-bad">数字层 · 不可信</span>
+      <h3>91% 是泄漏指纹</h3>
+      <p>滑动窗口 + 随机打乱划分，使验证集与训练集近乎复制；再叠加挑选峰值。按弱信号量级反推，91% 本身就是泄漏的证据——真有这种信号，作者早不在写课程作业了。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 帖子速览 -->
+<section id="post">
+  <h2>帖子速览<span class="badge gB">B 级 · 浏览器实读</span></h2>
+  <table>
+    <tr><th>作者 / 时间</th><td>Quant Science（@quantscience_），2026-12-22 21:24 主帖：<a href="https://x.com/quantscience_/status/2135365760562139561" target="_blank" rel="noopener">x.com/quantscience_/status/2135365760562139561</a></td></tr>
+    <tr><th>互动（快照）</th><td>阅读时约 <span class="mono">1.3 万</span>浏览、105 赞、<strong>203 收藏</strong>、15 转帖、6 回复（2026-12-23 阅读时快照）</td></tr>
+    <tr><th>主张</th><td>量化界认为原始价格太嘈杂、必须靠指标/因子/人工特征；「Stanford 论文」不同意。滚动窗口看作空间矩阵像图像，深层 1D CNN、10 个输入通道、标普 500 股票最长约 20 年数据；几只大市值股验证准确率 88%–92%<span class="badge gD">D 级 · 转述未逐图核对</span>，JPMorgan 更长周期约 91%。作者提醒未计交易成本与执行。</td></tr>
+    <tr><th>串帖结尾</th><td>推广 1 月 7 日免费 Python 算法交易工作坊（称 630+ 报名，learn.quantscience.io/join）与 Sunday Quant Scientist Newsletter——招生漏斗的引流帖。</td></tr>
+    <tr><th>评论区</th><td>Francky 支持纯价格（指标多为收盘价的延迟版）；Chick-ful-gAy CEO 强质疑窗口泄漏，称修复后平衡准确率约 50.1%、近抛硬币<span class="badge gC">C 级 · 自述</span>。引用区长篇质疑同样围绕验证/泄漏。</td></tr>
+  </table>
+</section>
+
+<!-- 论文身份 -->
+<section id="identity">
+  <h2>论文真实身份<span class="badge gA">A 级 · arXiv 元数据 + 原文</span></h2>
+  <p>Rahul Gupta《S&amp;P 500 Stock's Movement Prediction using CNN》，arXiv:2512.21804，9 页 19 图。帖子给的链接与配图确是同一篇——问题不在张冠李戴，在于<strong>把学生作业说成斯坦福的新研究</strong>。</p>
+  <figure>
+    <div class="timeline">
+      <div class="tl"><span class="when">2018</span><p><strong>斯坦福 CS231N 课程作业</strong>（李飞飞与 Karpathy 的课）。作者是学生，不是研究团队。</p></div>
+      <div class="tl"><span class="when">2021-01-10</span><p>发表于 ADaSci Lattice Journal Vol.1——数据科学社区期刊，非顶级同行评审 venue。</p></div>
+      <div class="tl"><span class="when">2025-12-25</span><p>上传 arXiv（2512.21804）。「新」只新在这个上传日期上。</p></div>
+      <div class="tl"><span class="when">2026-01-02</span><p>Matthis Lahargoue 在 LinkedIn 发布复现研究：严格时间划分后打不过平凡基线（见「复现证据」）。</p></div>
+      <div class="tl hot"><span class="when">2026-12-22</span><p><strong>Quant Science 串帖回收</strong>：冠以「Stanford paper just challenged」，末尾接工作坊与通讯推广。</p></div>
+    </div>
+    <figcaption>图 1 · 时间线（真实日期，A 级元数据；复现一条为 B 级自述）。从作业到帖子隔了约八年，「just」无从谈起。</figcaption>
+  </figure>
+  <div class="callout callout-red"><p><strong>三重偷换：</strong>不是新研究、不是斯坦福的研究成果、没有挑战任何共识。学生作业被营销号回收，名校与「刚刚」负责制造权威与紧迫感。</p></div>
+</section>
+
+<!-- 方法速览 -->
+<section id="method">
+  <h2>方法速览<span class="badge gA">A 级 · 原文核对</span></h2>
+  <table>
+    <tr><th>输入</th><td>原始 OHLCV + 复权 OHLCV 共 <span class="mono">10 通道</span>，拆股/分红事件原样保留，不做特征工程；CNN 预测 BUY/SELL（基于绝对收益，阈值未明确定义）</td></tr>
+    <tr><th>数据</th><td>Intrinio，<strong>当前</strong>标普 500 成分股（幸存者偏差未讨论），日频，8–24 年不等</td></tr>
+    <tr><th>模型</th><td>10 层：8 层卷积（首层 ReLU、余 LeakyReLU + BatchNorm）→ softmax/sigmoid 输出看涨/看跌置信</td></tr>
+    <tr><th>最优超参</th><td class="mono">通道 10 · Height 256 · Width 9 · LR 1e-3 · KeepProb 0.6 · Batch 250 · Adam</td></tr>
+    <tr><th>基线</th><td>原博客基线模型最高 <span class="mono">69%</span>；引用的其他深度模型 <span class="mono">38.6%–48.3%</span></td></tr>
+    <tr><th>结果呈现</th><td>只给验证准确率曲线；JPM T+30「触及 91%」；NVDA T+5、BAC T+30、TECH 板块（文中误标 3-day (T+30)）各报一图</td></tr>
+  </table>
+  <p class="muted">方法本身不荒谬——荒谬的是验证。以下三处硬伤，逐节对应原文。</p>
+</section>
+
+<!-- 三处硬伤 -->
+<section id="flaws">
+  <h2>三处硬伤</h2>
+
+  <h3>硬伤一 · 滑动窗口 + 随机打乱划分：验证集是训练集的近复制</h3>
+  <p>原文明说用滑动窗口做数据增强生成样本，又用 sklearn 把数据 <span class="mono">“split and shuffle”</span>——<strong>随机打乱划分，而非按时间切分</strong>。<span class="badge gA">A 级 · 原文</span></p>
+  <p>预测周期 T+30 时，相邻两天的窗口输入几乎全重叠，标签共享 29/30 的未来区间。随机打乱等于把近乎复制的样本同时放进训练集和验证集：模型在验证时不是在预测未来，而是在<strong>「认出」见过的行情</strong>。这就是窗口泄漏。</p>
+  <figure>
+    <div class="win grade-d" role="img" aria-label="示意图：相邻两天的 T+30 标签区间共享 30 天中的 29 天">
+      <div class="win-row"><span class="lab">样本 t<br>标签区间</span><div class="cells" id="winA"></div></div>
+      <div class="win-row"><span class="lab">样本 t+1<br>标签区间</span><div class="cells" id="winB"></div></div>
+      <p class="win-note">红色 = 两样本共享的 29 天；白框 = 各自独有的 1 天。随机打乱后，t 进训练集、t+1 进验证集，答案几乎已经见过。</p>
+    </div>
+    <figcaption>图 2 · 窗口重叠<b>示意</b>（D 级：29/30 为算术推导，非实测数据）。真实机制以原文的划分方式为准。</figcaption>
+  </figure>
+
+  <h3>硬伤二 · 全局 min-max 归一化：未来极值可能已编码进历史</h3>
+  <p>论文对原始价格水平做 <span class="mono">z = (x − min) / (max − min)</span> 归一化。<strong>文中未交代 min/max 是否只取训练段</strong>——若取自全样本，每个历史价格在区间中的位置就编码了未来极值的信息。<span class="badge gA">A 级 · 原文未交代</span></p>
+  <p>且原始价格水平本身非平稳，模型很容易学到「价格处在历史区间的什么位置」这类与未来无关、却与样本划分纠缠的伪模式。另有一层：复权价以下载时点计，adj/raw 比值编码了样本日之后的分红拆股信息。</p>
+  <div class="callout callout-amber"><p><strong>口径：</strong>归一化是否全样本，原文未交代。本页标「未交代」，不武断认定已泄漏——但一篇声称 91% 的论文，连这点都不交代，本身即不合格。</p></div>
+
+  <h3>硬伤三 · 只报挑选过的最好结果：91% 是调参峰值</h3>
+  <ul>
+    <li><strong>没有测试集数字</strong>——只有验证准确率曲线，JPM 的 T+30「触及 91%」。</li>
+    <li><strong>没有类别平衡 / 基准率</strong>——牛市里 T+30 上涨的基准率本身就远高于 50%，不报基准率，准确率无从解读。<span class="badge gD">D 级 · 一般性说明</span></li>
+    <li><strong>没有样本量、日期范围、划分比例。</strong></li>
+    <li><strong>股票、周期、学习率从多次实验里挑</strong>（NVDA T+5、BAC T+30、JPM T+30 各报一个）——验证集调参的选择偏差。</li>
+  </ul>
+  <p>91% 是在验证集上调出来的峰值，不是样本外成绩。</p>
+
+  <figure>
+    <div class="chart" role="img" aria-label="准确率量级对照：引用模型38.6至48.3%，基线最高69%，宣称91%，修复泄漏后约50.1%">
+      <div class="bar-row">
+        <div class="bar-label"><span>论文引用的其他深度模型<span class="badge gA">A 级</span></span><b>38.6%–48.3%</b></div>
+        <div class="bar-track"><div class="coin"><span>抛硬币 50%</span></div><div class="bar-fill fill-grey" style="width:48.3%"></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label"><span>原博客基线模型（最高）<span class="badge gA">A 级</span></span><b>69%</b></div>
+        <div class="bar-track"><div class="coin"></div><div class="bar-fill fill-grey" style="width:69%"></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label"><span>宣称：JPM T+30 验证峰值<span class="badge gA">A 级原文</span> / 帖子 88%–92%<span class="badge gD">D 级转述</span></span><b>91%</b></div>
+        <div class="bar-track"><div class="coin"></div><div class="bar-fill fill-red" style="width:91%"></div></div>
+      </div>
+      <div class="bar-row grade-d">
+        <div class="bar-label"><span>质疑者称修复泄漏后平衡准确率<span class="badge gC">C 级 · 自述</span></span><b>约 50.1%</b></div>
+        <div class="bar-track"><div class="coin"></div><div class="bar-fill fill-amber" style="width:50.1%"></div></div>
+      </div>
+    </div>
+    <figcaption>图 3 · 准确率量级对照。条纹 = 他人自述、未经独立核实；其余为原文数字。关键不在 50.1% 是否精确，而在量级：同篇引用的模型都在 50% 以下，唯独泄漏的验证集冲到 91%。</figcaption>
+  </figure>
+</section>
+
+<!-- 复现证据 -->
+<section id="repro">
+  <h2>复现证据<span class="badge gB">B 级 · 他人复现自述</span></h2>
+  <p>2026-01-02，Matthis Lahargoue 在 LinkedIn 发布这篇的复现研究：<strong>严格按时间划分 + 无泄漏预处理后，忠实复刻的深层 CNN 在未来数据上打不过平凡基线</strong>。其结论：「金融机器学习里，验证设计往往比架构更重要。」</p>
+  <p>评论区质疑者的约 50.1% 为自述<span class="badge gC">C 级</span>，但机制与原文的划分方式完全吻合——修复泄漏后回到抛硬币附近，正是窗口泄漏的预期签名。</p>
+  <div class="callout callout-amber"><p><strong>保留：</strong>本页未独立核 Lahargoue 的代码，也未实跑复现。复现证据按 B 级自述引用，不升级为已验证事实。</p></div>
+</section>
+
+<!-- Xiu 对照 -->
+<section id="xiu">
+  <h2>与 Xiu 弱信号对照：91% 本身就是泄漏指纹</h2>
+  <p>CNN 读价格图有严谨学术版——Jiang、Kelly、Xiu 把价格画成图喂 CNN，认真做过，区别在验证设计：<strong>时间划分、样本外、组合层面评估</strong>。</p>
+  <p>Xiu 那条线的结论是信号弱到 R² 只有约 1% 量级，要靠稠密收缩才勉强可用，最优可行 Sharpe 远低于已知 alpha 上限。两边互为镜像：一边说信号弱到几乎测不出，一边报出 91% 的方向准确率。<strong>按弱信号的量级反推，91% 不可能是真信号——它只能是把未来偷看了一遍。</strong></p>
+  <p class="muted">对既有 ETF 轮动不添新动作（已拍板先不改），只留下面这条可迁移判据。</p>
+</section>
+
+<!-- 泄漏三查 -->
+<section id="checklist">
+  <h2>泄漏三查清单</h2>
+  <p>凡是报出远超弱信号量级的准确率，先查这三件事。逐项勾选核对——任一项答「否 / 未交代」，数字再漂亮也只是偷看了未来。</p>
+  <div id="checks"></div>
+  <div class="progress" aria-hidden="true"><i id="progBar"></i></div>
+  <p><strong id="progText">已核对 0 / 8</strong> <span class="muted" id="progVerdict">— 先查前三项，它们决定数字是否成立。</span></p>
+  <div class="btnrow"><button type="button" id="resetChecks">重置清单</button></div>
+</section>
+
+<!-- 营销结构 -->
+<section id="marketing">
+  <h2>营销结构：数字负责收藏，课程负责变现</h2>
+  <p>这条串帖的配方值得记住：<strong>旧论文 + 名校招牌 + 惊人数字 + 免费 PDF 钩子</strong>，末尾接免费工作坊（称 630+ 报名）与通讯。收藏 203 vs 回复 6——典型的囤货型传播：读者收藏的是「以后学」的幻觉，不是可验证的结论。</p>
+  <p>识别法：看到「名校 + just challenged + 90%+ 准确率 + 末尾课程」，先去查论文年份与划分方式，再决定是否收藏。这篇从查 arXiv 元数据到定位泄漏点，全程只需要读原文方法部分。</p>
+</section>
+
+<!-- 来源分级 -->
+<section id="grades">
+  <h2>A / B / C / D 来源分级</h2>
+  <div class="btnrow">
+    <button type="button" id="dimToggle" aria-pressed="false">淡化 D 级内容</button>
+    <span class="muted">一键淡化示意/转述，留下可核查部分。</span>
+  </div>
+  <table>
+    <tr><th>等级</th><th>来源</th><th>本页用法</th></tr>
+    <tr><td><span class="badge gA">A</span></td><td>arXiv:2512.21804 原文与元数据</td><td>课程作业出处、划分/归一化/结果原文、基线与引用模型数字</td></tr>
+    <tr><td><span class="badge gB">B</span></td><td>Lahargoue 复现自述（LinkedIn，2026-01-02）；帖子串帖内容（浏览器实读）</td><td>复现结论、帖子主张与互动快照；未核其代码</td></tr>
+    <tr><td><span class="badge gC">C</span></td><td>评论区质疑（约 50.1%）与支持者观点</td><td>机制吻合的旁证，不作精确数字引用</td></tr>
+    <tr class="grade-d"><td><span class="badge gD">D</span></td><td>示意算例与转述</td><td>窗口重叠 29/30 为算术推导；基准率量级为一般性说明；帖子 88%–92% 为转述、未逐图核对</td></tr>
+  </table>
+  <p class="src">原文对照：<a href="https://x.com/quantscience_/status/2135365760562139561" target="_blank" rel="noopener">原帖</a> · <a href="https://arxiv.org/pdf/2512.21804" target="_blank" rel="noopener">arXiv PDF</a></p>
+</section>
+
+<!-- 口径保留 -->
+<section>
+  <h2>口径保留</h2>
+  <ul>
+    <li><strong>未实跑复现。</strong>泄漏裁定基于原文方法描述 + 他人复现自述 + 量级反推，非本机实验。</li>
+    <li>归一化是否全样本，<strong>原文未交代</strong>，本页不武断认定。</li>
+    <li>帖子互动数为 2026-12-23 阅读时快照，此后变化未追踪。</li>
+    <li>约 50.1% 为评论区质疑者自述（C 级）；其价值在机制与量级，不在小数点。</li>
+    <li>真实数据与示意图已分开标注：图 2 为示意推导，图 3 条纹条为自述。</li>
+  </ul>
+</section>
+
+<footer>原始价格 CNN 帖解读报告 · 2026-12-23 · 判据一句话：远超弱信号量级的准确率，先查划分、窗口、归一化。</footer>
+</div>
+
+<script>
+// window overlap diagram: 30 cells each, shared 29
+(function(){
+  function build(id, sharedFrom, sharedTo){
+    var el=document.getElementById(id), html='';
+    for(var i=0;i<30;i++){
+      var cls=(i>=sharedFrom&&i<=sharedTo)?'cell shared':'cell only';
+      html+='<span class="'+cls+'"></span>';
+    }
+    el.innerHTML=html;
+  }
+  build('winA',1,29); // t: day0 only, 1..29 shared
+  build('winB',0,28); // t+1: 0..28 shared, day29 only
+})();
+
+// checklist
+var ITEMS=[
+  {t:'① 划分是否按时间？',d:'而非随机打乱（shuffle）。本篇原文：split and shuffle —— 不合格。',core:true},
+  {t:'② 窗口 / 标签是否重叠且跨划分泄漏？',d:'需 purge / embargo 隔离。T+30 相邻窗口共享 29/30 标签区间，本篇未隔离。',core:true},
+  {t:'③ 归一化 / 复权是否用了全样本未来信息？',d:'min/max、复权因子只能取训练段。本篇：原文未交代。',core:true},
+  {t:'另查 · 基准率 / 类别平衡报了吗？',d:'牛市 T+30 上涨基准率远高于 50%，不报则准确率不可解读。'},
+  {t:'另查 · 测试集是否独立？',d:'只有验证曲线、没有测试集数字，等于没有样本外成绩。'},
+  {t:'另查 · 是否只报挑选峰值？',d:'股票、周期、学习率从多次实验里挑最好的一张图。'},
+  {t:'另查 · 交易成本与执行计了吗？',d:'帖子自承未计；方向准确率 ≠ 可交易收益。'},
+  {t:'另查 · 幸存者偏差处理了吗？',d:'用当前成分股回测历史，退市股被系统性排除。本篇未讨论。'}
+];
+var box=document.getElementById('checks');
+ITEMS.forEach(function(it,i){
+  var lab=document.createElement('label');
+  lab.className='check-item';
+  lab.innerHTML='<input type="checkbox" data-i="'+i+'"><span><span class="t">'+it.t+'</span><br><span class="d">'+it.d+'</span></span>';
+  box.appendChild(lab);
+});
+function updateChecks(){
+  var boxes=box.querySelectorAll('input[type=checkbox]'), n=0, core=0;
+  boxes.forEach(function(b,i){
+    b.closest('.check-item').classList.toggle('checked',b.checked);
+    if(b.checked){n++; if(ITEMS[i].core)core++;}
+  });
+  document.getElementById('progBar').style.width=(n/ITEMS.length*100)+'%';
+  document.getElementById('progText').textContent='已核对 '+n+' / '+ITEMS.length+'（核心三查 '+core+' / 3）';
+  var v=document.getElementById('progVerdict');
+  if(n===0)v.textContent='— 先查前三项，它们决定数字是否成立。';
+  else if(core<3)v.textContent='— 核心三查未齐，数字尚不能成立。';
+  else if(n<ITEMS.length)v.textContent='— 核心三查已核对，继续另查五项。';
+  else v.textContent='— 八项全查完：本篇前三项即已不合格，91% 不成立。';
+}
+box.addEventListener('change',updateChecks);
+document.getElementById('resetChecks').addEventListener('click',function(){
+  box.querySelectorAll('input[type=checkbox]').forEach(function(b){b.checked=false;});
+  updateChecks();
+});
+updateChecks();
+
+// D-grade dim toggle
+var dimBtn=document.getElementById('dimToggle');
+dimBtn.addEventListener('click',function(){
+  var on=document.body.classList.toggle('dim-d');
+  dimBtn.setAttribute('aria-pressed',on?'true':'false');
+  dimBtn.textContent=on?'恢复 D 级内容':'淡化 D 级内容';
+});
+</script>
+</body>
+</html>

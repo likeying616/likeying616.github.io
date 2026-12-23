@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Dacheng Xiu 弱信号与AI交易预测解读报告</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700;900&family=Noto+Sans+SC:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f6f9; --surface:#ffffff; --surface2:#eef2f7; --ink:#16233a; --body:#2b3850;
+  --muted:#5d6b82; --line:#d8e0ec; --accent:#1e4fa3; --accent-soft:#e3ecfa;
+  --teal:#0e7569; --teal-soft:#e0f2ef; --red:#b3261e; --red-soft:#fbe9e7;
+  --amber:#a35b00; --amber-soft:#fdf0dd; --gold:#8a6d1a;
+  --serif:"Noto Serif SC","Songti SC","STSong",serif;
+  --sans:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0d1420; --surface:#152031; --surface2:#1b2940; --ink:#eaf0f9; --body:#c9d5e6;
+    --muted:#93a4bc; --line:#2a3a54; --accent:#7aa5f0; --accent-soft:#1d2f4f;
+    --teal:#4cc9b8; --teal-soft:#123b38; --red:#ff8a80; --red-soft:#3d1e1c;
+    --amber:#f0b35e; --amber-soft:#3a2c14; --gold:#d9bc6a;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--body);font-family:var(--sans);font-size:16px;line-height:1.75;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+.wrap{max-width:940px;margin:0 auto;padding:0 20px 72px}
+a{color:var(--accent)}
+h1,h2,h3{font-family:var(--serif);color:var(--ink);line-height:1.35}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* hero */
+.hero{padding:44px 0 8px}
+.kicker{font-size:13px;letter-spacing:.14em;color:var(--accent);font-weight:700;margin:0 0 14px}
+h1{font-size:clamp(28px,5.4vw,44px);font-weight:900;margin:0 0 16px}
+.lede{font-size:17.5px;line-height:1.8;margin:0 0 18px;max-width:46em}
+.lede strong{color:var(--ink)}
+.source-line{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+  padding:12px 0;margin:22px 0 0;line-height:1.7}
+.source-line a{word-break:break-all}
+
+/* verdict */
+.verdict{margin:30px 0 8px;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.verdict-head{padding:16px 22px 4px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.verdict-head h2{margin:0;font-size:21px}
+.verdict-head span{font-size:13px;color:var(--muted)}
+.vrow{display:grid;grid-template-columns:52px 1fr;gap:6px 14px;padding:16px 22px;border-top:1px solid var(--line)}
+.vrow:first-of-type{border-top:none}
+.vnum{font-family:var(--serif);font-size:30px;font-weight:900;color:var(--accent);line-height:1.1}
+.vrow h3{margin:2px 0 6px;font-size:17.5px}
+.vrow p{margin:0;font-size:15px}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 9px;border-radius:99px;vertical-align:2px;margin-left:8px;white-space:nowrap}
+.tag.ok{background:var(--teal-soft);color:var(--teal)}
+.tag.warn{background:var(--amber-soft);color:var(--amber)}
+.tag.limit{background:var(--red-soft);color:var(--red)}
+.oneliner{margin:0;padding:16px 22px;background:var(--accent-soft);color:var(--ink);font-family:var(--serif);
+  font-size:16.5px;font-weight:700;line-height:1.7}
+
+/* stat strip */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:22px 0 6px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 16px 12px}
+.stat .v{font-family:var(--mono);font-size:25px;font-weight:600;color:var(--ink);line-height:1.2}
+.stat .v small{font-size:14px;color:var(--muted)}
+.stat .l{font-size:12.5px;color:var(--muted);line-height:1.55;margin-top:5px}
+@media(max-width:720px){.stats{grid-template-columns:1fr 1fr}}
+
+/* toc */
+.toc{position:sticky;top:0;z-index:20;background:var(--bg);padding:14px 0 10px;margin-top:18px}
+.toc-inner{display:flex;flex-wrap:wrap;gap:8px}
+.toc a{display:inline-flex;align-items:center;min-height:38px;padding:6px 14px;border:1px solid var(--line);
+  border-radius:99px;background:var(--surface);color:var(--body);text-decoration:none;font-size:13.5px;font-weight:500}
+.toc a:hover{border-color:var(--accent);color:var(--accent)}
+.toc .toggle{margin-left:auto}
+button.toggle{min-height:38px;padding:6px 14px;border:1px solid var(--line);border-radius:99px;background:var(--surface);
+  color:var(--body);font-family:var(--sans);font-size:13.5px;font-weight:500;cursor:pointer}
+button.toggle[aria-pressed="true"]{background:var(--amber-soft);border-color:var(--amber);color:var(--amber)}
+body.fade-d .d-grade{opacity:.28;filter:grayscale(.7)}
+.d-grade{transition:opacity .25s ease}
+
+/* sections */
+section{margin-top:52px;scroll-margin-top:120px}
+.sec-head{display:flex;align-items:baseline;gap:14px;border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:18px}
+.sec-no{font-family:var(--mono);font-size:15px;font-weight:600;color:var(--accent)}
+.sec-head h2{margin:0;font-size:clamp(21px,3.6vw,27px);font-weight:900}
+.sec-head .src{margin-left:auto;font-size:12.5px;color:var(--muted);text-align:right;line-height:1.5}
+p{margin:0 0 14px}
+strong{color:var(--ink)}
+.rule{background:var(--accent-soft);border-radius:10px;padding:14px 18px;margin:18px 0;color:var(--ink);font-size:15.5px}
+.rule b{font-family:var(--serif)}
+.note{background:var(--amber-soft);border-radius:10px;padding:14px 18px;margin:18px 0;font-size:14.5px}
+.note b{color:var(--amber)}
+.reading{border:1px dashed var(--line);border-radius:10px;padding:14px 18px;margin:18px 0;font-size:15px;background:var(--surface)}
+.reading .who{font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--gold);display:block;margin-bottom:4px}
+ul.tight{margin:0 0 14px;padding-left:22px}
+ul.tight li{margin-bottom:7px}
+
+/* tables */
+.tbl-wrap{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:18px 0}
+.tbl-cap{padding:13px 18px 0;font-size:14px;font-weight:700;color:var(--ink)}
+.tbl-sub{padding:2px 18px 10px;font-size:12.5px;color:var(--muted);line-height:1.6}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 14px;text-align:right;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{font-size:12.5px;color:var(--muted);font-weight:700;background:var(--surface2)}
+th:first-child,td:first-child{text-align:left}
+td:first-child{font-weight:500;color:var(--ink)}
+tr.hl td{background:var(--teal-soft);font-weight:700;color:var(--ink)}
+tr.bad td{color:var(--red)}
+tr.bad td:first-child{color:var(--red)}
+td.neg{color:var(--red)}
+td.pos{color:var(--teal);font-weight:600}
+@media(max-width:560px){
+  th,td{padding:8px 9px;font-size:13px}
+  .tbl-cap,.tbl-sub{padding-left:12px;padding-right:12px}
+}
+
+/* charts */
+.chart{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px 12px;margin:18px 0}
+.chart h3{margin:0 0 2px;font-size:16px}
+.chart .cap{font-size:12.5px;color:var(--muted);line-height:1.6;margin:0 0 8px}
+.chart svg{width:100%;height:auto;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:12.5px;color:var(--muted);margin:6px 0 2px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.grade{display:inline-block;font-size:11px;font-weight:700;padding:0 7px;border-radius:4px;vertical-align:2px;margin-left:8px}
+.grade.a{background:var(--teal-soft);color:var(--teal)}
+.grade.b{background:var(--accent-soft);color:var(--accent)}
+.grade.d{background:var(--amber-soft);color:var(--amber)}
+
+/* prior mapping */
+.prior-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}
+.prior{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.prior .belief{font-size:14px;color:var(--muted);margin:0 0 4px}
+.prior .method{font-family:var(--serif);font-size:18px;font-weight:700;color:var(--ink);margin:0}
+.prior .method small{font-family:var(--sans);font-size:12.5px;color:var(--muted);font-weight:400}
+@media(max-width:620px){.prior-grid{grid-template-columns:1fr}}
+
+/* workflow */
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:18px 0}
+.step{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 14px 10px;position:relative}
+.step .n{font-family:var(--mono);font-weight:600;color:var(--accent);font-size:13px}
+.step p{font-size:13.5px;line-height:1.65;margin:6px 0 4px}
+.step p b{color:var(--ink)}
+@media(max-width:820px){.steps{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.steps{grid-template-columns:1fr}}
+
+/* checklist */
+.checklist{counter-reset:item;margin:18px 0;padding:0;list-style:none;background:var(--surface);
+  border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.checklist li{counter-increment:item;display:grid;grid-template-columns:44px 1fr;gap:4px 8px;
+  padding:13px 18px 13px 14px;border-top:1px solid var(--line);font-size:15px}
+.checklist li:first-child{border-top:none}
+.checklist li::before{content:counter(item,decimal-leading-zero);font-family:var(--mono);font-weight:600;
+  color:var(--accent);font-size:15px;padding-top:2px}
+
+/* criticism */
+.crit{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:18px 0}
+.crit-row{display:grid;grid-template-columns:200px 1fr;border-top:1px solid var(--line)}
+.crit-row:first-child{border-top:none}
+.crit-row .q{padding:14px 18px;font-family:var(--serif);font-weight:700;color:var(--ink);background:var(--surface2);font-size:15px}
+.crit-row .a{padding:14px 18px;font-size:14.5px}
+@media(max-width:620px){.crit-row{grid-template-columns:1fr}.crit-row .q{padding-bottom:2px}.crit-row .a{padding-top:4px}}
+
+/* sources */
+.src-grade{display:grid;grid-template-columns:56px 1fr;gap:4px 14px;padding:14px 0;border-top:1px solid var(--line)}
+.src-grade:first-of-type{border-top:none}
+.src-grade .g{font-family:var(--serif);font-size:24px;font-weight:900;line-height:1.2}
+.src-grade p{margin:0;font-size:14.5px}
+.src-grade .glabel{font-size:12.5px;color:var(--muted)}
+footer{margin-top:64px;border-top:2px solid var(--ink);padding-top:18px;font-size:13.5px;color:var(--muted);line-height:1.8}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px 0;font-size:14px}
+.flow .box{background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:9px 14px;font-weight:600;color:var(--ink)}
+.flow .arr{color:var(--accent);font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <p class="kicker">研究报告解读 · 2026-12-22</p>
+  <h1>弱信号与 AI 交易预测：<br>Dacheng Xiu 如何看机器学习在金融中的位置</h1>
+  <p class="lede">这篇不是在说「AI 能预测市场」，而是在说三件事：<strong>金融信号弱到什么程度、什么机器在这种条件下还能学到东西、以及再聪明的机器也越不过哪条统计上限。</strong>核心结论可以压缩成三句：信号弱，所以要把大量微弱信号全部保留并整体收缩；小 R² 不等于没用，要看它构建出的组合；数据教不了的东西，算法也学不到。</p>
+  <p class="source-line">来源帖：Jasper Bell（@jasperbellx）在 X 发布的 8 图双栏长文，正文大意为「量化研究者 Dacheng Xiu 如何看 AI 在交易中的预测」，由整理者根据 Xiu 的讲座与论文汇编。Dacheng Xiu（修大成）为芝加哥大学布斯商学院计量经济学、统计学与金融学教授。<br>
+  原帖：<a href="https://x.com/jasperbellx/status/2135028430492278921">https://x.com/jasperbellx/status/2135028430492278921</a><br>
+  口径：本页数字转录自帖子配图及其标注的来源，未逐一回查原论文全文；图中标注 Illustrative 的为示意形状、非真实数据。解读与原图内容分开标注。不是投资建议。</p>
+</header>
+
+<div class="verdict">
+  <div class="verdict-head"><h2>结论先行：三层裁定</h2><span>方法层 / 收益层 / 上限层</span></div>
+  <div class="vrow">
+    <div class="vnum">一</div>
+    <div><h3>方法层成立<span class="tag ok">最硬、最可迁移</span></h3>
+    <p>金融收益信号极弱（典型样本外 R² 约 1% 量级）时，把大量微弱信号全部保留并整体收缩的方法——Ridge、bagging／随机森林、L2 正则神经网络——系统性优于做变量筛选的方法（Lasso、梯度提升、L1 正则）。</p></div>
+  </div>
+  <div class="vrow">
+    <div class="vnum">二</div>
+    <div><h3>收益层要打折<span class="tag warn">毛收益 ≠ 可实现收益</span></h3>
+    <p>小 R² 确实能传导成可观的组合 Sharpe（多空十分位价值加权 <span class="num">1.35</span>、等权 <span class="num">2.45</span>；LLM 新闻信号毛 Sharpe 最高 <span class="num">4.60</span>），但等权与毛收益数字大量来自小盘股与高换手（神经网络多空月换手 110%–130%），扣成本、价值加权后大幅缩水（LLM 可解释 embedding 净 Sharpe 最高 <span class="num">1.66</span>）。</p></div>
+  </div>
+  <div class="vrow">
+    <div class="vnum">三</div>
+    <div><h3>上限层不可逾越<span class="tag limit">统计极限</span></h3>
+    <p>必须从历史数据估计 alpha 的投资者，最优可行 Sharpe 约 <span class="num">0.82</span>，而 alpha 已知的不可行上限约 <span class="num">4.8</span>——80% 以上的理论 alpha 是弱信号加有限样本施加的统计极限，不是调参失败，任何机器都拿不到。</p></div>
+  </div>
+  <p class="oneliner">一句话：信号弱，所以全部保留、好好收缩；小 R² 仍可构建强组合；没有机器能学到数据无法教授之物。</p>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="v">~1<small>%</small></div><div class="l">收益预测的典型样本外 R² 量级（计算机视觉识别准确率接近 99%）</div></div>
+  <div class="stat"><div class="v">2.45 <small>/ 1.35</small></div><div class="l">神经网络多空十分位 Sharpe：等权 / 价值加权（Gu–Kelly–Xiu 2020）</div></div>
+  <div class="stat"><div class="v">6.38 → 3.73</div><div class="l">LLM 新闻信号在模型知识截止日之后测得的等权 Sharpe，前视偏差一目了然</div></div>
+  <div class="stat"><div class="v">0.82 <small>/ ~4.8</small></div><div class="l">最优可行 Sharpe / alpha 已知的不可行上限，80%+ 不可达</div></div>
+</div>
+
+<nav class="toc" aria-label="本页目录">
+  <div class="toc-inner">
+    <a href="#prior">先验显式化</a>
+    <a href="#weak">弱信号证据</a>
+    <a href="#gkx">小 R² 真实 Sharpe</a>
+    <a href="#ridge">Ridge vs Lasso</a>
+    <a href="#shrink">正确收缩</a>
+    <a href="#workflow">工作流程</a>
+    <a href="#cnn">CNN 读价格图</a>
+    <a href="#llm">LLM 读新闻</a>
+    <a href="#crit">批评与回应</a>
+    <a href="#limit">统计极限</a>
+    <a href="#genai">GenAI 的位置</a>
+    <a href="#checklist">实用清单</a>
+    <a href="#etf">对 ETF 轮动的启示</a>
+    <a href="#sources">来源分级</a>
+    <button class="toggle" id="fadeToggle" aria-pressed="false" type="button">淡化示意图（D 级）</button>
+  </div>
+</nav>
+
+<section id="prior">
+  <div class="sec-head"><span class="sec-no">01</span><h2>金融为什么转向机器：先验的显式化</h2></div>
+  <p>预期收益估计本质上是预测问题。金融数据有两个特点：<strong>高维</strong>——基本面、技术指标，再加上文本、图像这类非结构化数据，相关预测变量极多；<strong>非线性</strong>——变量与收益之间的函数形式未知、可能复杂。</p>
+  <p>文中一个很漂亮的观点是：<strong>金融学其实一直在隐含地做机器学习。</strong>按特征给股票排序，本身就是非线性处理；用组合代替单只股票，是降维；Fama-French 因子是变量选择；Black-Litterman 先验、无套利约束、会计恒等式，都是正则化。区别只是：过去这些判断藏在经济学家的脑子里，现在机器学习把它们写成了可调参数的形式——先验被显式化、参数化、可迁移。</p>
+  <div class="prior-grid">
+    <div class="prior"><p class="belief">相信「系数很多，但都很小」（弥散且小）</p><p class="method">Ridge <small>岭回归 · 高斯先验</small></p></div>
+    <div class="prior"><p class="belief">相信「只有少数信号重要、其余为零」</p><p class="method">Lasso <small>拉普拉斯先验</small></p></div>
+    <div class="prior"><p class="belief">相信「收益由少数因子驱动」（低维因子结构）</p><p class="method">因子模型 / 自编码器</p></div>
+    <div class="prior"><p class="belief">相信「输入有空间或时间结构」</p><p class="method">CNN / RNN / 注意力机制</p></div>
+  </div>
+  <div class="reading"><span class="who">解读</span>选模型就是选先验，不存在「无假设的纯数据驱动」。争论「该用哪个模型」，本质是争论「你相信世界长什么样」。</div>
+</section>
+
+<section id="weak">
+  <div class="sec-head"><span class="sec-no">02</span><h2>弱信号无处不在</h2><span class="src">Shen and Xiu 统计<br>2022 年顶刊报告值</span></div>
+  <p>总体模型中，非零系数是真信号、零系数是假信号；有限样本里出现一片灰区：非零但极小的系数即<strong>弱信号</strong>，单个变量的影响小到可忽略。</p>
+  <p>证据：Shen 与 Xiu 收集了 2022 年五份顶级经济学期刊、三份顶级金融期刊已发表论文报告的 R²，直方图在零附近形成尖峰。四分之一的报告值，<strong>经济学低于 9.7%、金融学低于 5.8%</strong>——而且这还是已发表的、可能已经偏向成功结果的样本，发表偏倚意味着真实分布只会更弱。对比计算机视觉接近 99% 的识别准确率，经济金融的典型 R² 只有 1% 上下。</p>
+  <div class="chart d-grade">
+    <h3>已发表论文报告 R² 的分布形状<span class="grade d">D 级 · 示意</span></h3>
+    <p class="cap">零附近尖峰、向右迅速衰减。形状为示意（原图标注 Illustrative），非真实直方图数据；标注的 25% 分位数值来自 Shen and Xiu 的统计。</p>
+    <div id="chart-hist"></div>
+    <div class="legend"><span><i style="background:var(--accent)"></i>经济学（五份顶刊）25% 分位 9.7%</span><span><i style="background:var(--teal)"></i>金融学（三份顶刊）25% 分位 5.8%</span></div>
+  </div>
+  <p>成因之一是市场是<strong>对抗性</strong>的：一个规律一旦变得可预测，就会有人交易它，直到它消失。剩下能被学到的，往往是成百上千个各自小到可忽略的微弱效应之和。这一条，是后面全部方法论结论的源头。</p>
+</section>
+
+<section id="gkx">
+  <div class="sec-head"><span class="sec-no">03</span><h2>小 R²、真实 Sharpe</h2><span class="src">Gu, Kelly and Xiu 2020<br>Review of Financial Studies</span></div>
+  <p>基准研究 <em>Empirical Asset Pricing via Machine Learning</em>：1957–2016 年美国股票、<strong>920 个协变量</strong>，18 年训练（1957–1974）、12 年验证（1975–1986）、30 年样本外测试（1987–2016），比较线性模型、惩罚回归、树与 1–5 层隐藏层神经网络。</p>
+  <div class="tbl-wrap">
+    <div class="tbl-cap">个股层面样本外 R²（%）<span class="grade a">A 级 · 已发表</span></div>
+    <div class="tbl-sub">原图 Table 1。负 R² 意味着比「直接预测零」的朴素基准还差；920 个变量的 OLS 过拟合到 −3.46%。</div>
+    <table>
+      <thead><tr><th>方法</th><th>全市场</th><th>市值前 1000</th><th>市值后 1000</th></tr></thead>
+      <tbody id="tbl-gkx"></tbody>
+    </table>
+  </div>
+  <p>三层隐藏层神经网络最好（全市场 0.40%），更深反而变差；随机森林的叶节点平均不到 6 个。样本小、信噪比极低时，深度与复杂度帮不上忙。</p>
+  <p>但把预测<strong>聚合成组合</strong>后，差距被放大：S&amp;P 500 收益的自下而上预测，神经网络月度 R² 最高达 1.80%，而 OLS 类方法为负。聚合平均掉了最小股票的噪声。</p>
+  <div class="chart">
+    <h3>S&amp;P 500 自下而上预测的月度 R²（%）<span class="grade a">A 级 · 已发表</span></h3>
+    <p class="cap">原图 Table 5。零线右侧为击败零预测；NN3 达峰 1.80%，OLS 类方法为负。</p>
+    <div id="chart-port"></div>
+  </div>
+  <p>传导到组合收益：用神经网络预测给 S&amp;P 500 择时，年化样本外 Sharpe <strong>0.77</strong>，对买入持有 0.51；按预测排序的多空十分位组合，价值加权 Sharpe <strong>1.35</strong>、等权 <strong>2.45</strong>，OLS 基准只有 0.61 和 0.83。</p>
+  <div class="note"><b>两盆冷水（文中亦提）：</b>神经网络多空组合月换手率 110%–130%，等权 2.45 很大程度来自小盘股，扣掉交易成本和冲击后会大幅缩水。所有方法一致认定的主导预测变量，是短期反转、动量等价格趋势，其次流动性、波动率、估值比率——机器并没有发现什么全新的东西，它把已知信号组合得更好。</div>
+  <div class="rule"><b>规则：</b>不要只按 R² 判断预测，要按它构建的组合判断。</div>
+</section>
+
+<section id="ridge">
+  <div class="sec-head"><span class="sec-no">04</span><h2>机器能学习弱信号吗：Ridge 击败零，Lasso 变成零</h2><span class="src">Shen and Xiu<br>EDHEC 讲座 2025-03</span></div>
+  <p>这是全篇的理论核心。检验标准很朴素：方法能否在样本外<strong>击败朴素零预测</strong>？信号全弱时，零是一个强基准；击败不了它，就说明没学到任何有用信息。</p>
+  <ul class="tight">
+    <li><strong>最优调参的 Ridge 击败零；最优调参的 Lasso 就是零。</strong>Ridge 把所有系数一起向零收缩但一个都不删，微弱信号的总和被保留下来；Lasso 把大多数系数直接压成零，恰好把弱信号全杀掉了——等惩罚大到它不再差于零时，它自己也已经变成零了。</li>
+    <li>任一惩罚下 Lasso 都不优于零，直到惩罚大到自身变零；Ridge 则在宽惩罚范围内击败零，精确选惩罚不关键，交叉验证仍然有效。</li>
+    <li>无惩罚的 ridgeless（插值式过拟合）回归在低信噪比下表现差。</li>
+    <li>已知有用变量时，基准改为对这些变量的回归，Ridge 增广回归同样击败基准。</li>
+    <li>即使真实模型极稀疏（只有 2%–10% 的系数非零），只要 R² 低，<strong>Ridge 仍然赢 Lasso</strong>。</li>
+  </ul>
+  <div class="chart d-grade">
+    <h3>惩罚强度 vs 样本外误差（相对零预测）<span class="grade d">D 级 · 示意</span></h3>
+    <p class="cap">形状示意，非真实数据。Ridge 误差曲线在零线下呈 U 形（击败零）；Lasso 曲线在零线上方，随惩罚增大趋近零（始终差于零，直到自身变零）。</p>
+    <div id="chart-curves"></div>
+    <div class="legend"><span><i style="background:var(--accent)"></i>Ridge：宽范围内击败零</span><span><i style="background:var(--red)"></i>Lasso：不优于零</span></div>
+  </div>
+  <div class="tbl-wrap">
+    <div class="tbl-cap">强信号 vs 弱信号：谁能击败零预测<span class="grade b">B 级 · 讲座</span></div>
+    <table>
+      <thead><tr><th>方法</th><th>强信号</th><th>弱信号</th></tr></thead>
+      <tbody>
+        <tr><td>OLS 或插值回归</td><td class="pos">击败零</td><td class="neg">不能</td></tr>
+        <tr><td>Lasso</td><td class="pos">击败零</td><td class="neg">不能（最优即零）</td></tr>
+        <tr class="hl"><td>Ridge</td><td>击败零</td><td>击败零</td></tr>
+        <tr><td>交叉验证选惩罚</td><td class="pos">有效</td><td class="pos">有效</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="reading"><span class="who">解读</span>「Ridge 赢了」推不出「世界不稀疏」，只能推出「信号弱」。早期文献说「稀疏是幻觉」，Shen 与 Xiu 补充的是：弱信号是常见问题，并解释了 Lasso 为何常表现差。直觉算例：1000 个变量各贡献极小的真实效应，Lasso 把 950 个压成零，丢掉的正是信号总和的大部分；Ridge 把每个系数同比例缩小，噪声被压、总和保留。</div>
+  <div class="rule"><b>规则：</b>弱信号时把每个信号都轻微收缩，不要抛弃大多数。</div>
+</section>
+
+<section id="shrink">
+  <div class="sec-head"><span class="sec-no">05</span><h2>树与网络的正确收缩</h2><span class="src">Shen and Xiu 实证表<br>Welch–Goyal / Gu–Kelly–Xiu 数据</span></div>
+  <p>同一逻辑推广到非线性方法：随机森林靠平均大量树，行为像 Ridge（bagging）；梯度提升逐步拟合残差，行为像 Lasso；神经网络用 <strong>L2 权重衰减</strong>能学弱信号，用 <strong>L1</strong> 则不能（除非信号强）。</p>
+  <div class="tbl-wrap">
+    <div class="tbl-cap">样本外 R²（%）：市场收益 vs 个股<span class="grade b">B 级 · 讲座</span></div>
+    <div class="tbl-sub">市场：Welch and Goyal 数据，16 个预测变量、74 个年度观测、1948–2021。个股：Gu–Kelly–Xiu 数据，920 个协变量、1957–2021。个股选股策略 Sharpe：L2 神经网络 2.13、Ridge 1.64、L1 神经网络 1.55。</div>
+    <table>
+      <thead><tr><th>方法</th><th>美国市场收益</th><th>美国个股</th></tr></thead>
+      <tbody id="tbl-shrink"></tbody>
+    </table>
+  </div>
+  <p>市场层面最能说明问题：L2 神经网络 1.41%、随机森林 1.30%、Ridge 0.8%，而 Lasso 是 −12.19%、提升树 −14.21%、OLS −81.08%。负 R² 意味着比「直接预测零」还差得多。个股层面同样的排序：L2 神经网络 0.26% 居首，OLS −1.25% 垫底。</p>
+  <div class="rule"><b>要点：</b>不怕用相当复杂的 ML 方法，只要收缩足够、且收缩类型正确。</div>
+</section>
+
+<section id="workflow">
+  <div class="sec-head"><span class="sec-no">06</span><h2>Xiu 的工作流程</h2><span class="src">被问「如何区分弱信号与噪声」时<br>他描述的流程</span></div>
+  <div class="steps">
+    <div class="step"><span class="n">STEP 1</span><p><b>先 Ridge + 交叉验证</b>，不急着上复杂模型。</p></div>
+    <div class="step"><span class="n">STEP 2</span><p><b>读样本外 R²</b>，先测量信号强度。</p></div>
+    <div class="step"><span class="n">STEP 3</span><p>R² 约 <b>1%–2%</b> 即信号明显弱（无硬阈值），此时<b>跳过 Lasso 与 boosting</b>。</p></div>
+    <div class="step"><span class="n">STEP 4</span><p>再试<b>随机森林与 L2 神经网络</b>。</p></div>
+    <div class="step"><span class="n">STEP 5</span><p>用<b>按数据校准的模拟</b>检查方法是否适合这个场景。</p></div>
+  </div>
+  <p>补充两条边界：简单可解释模型或统计推断时，Lasso 仍有位置；并非所有金融问题都是弱信号——收益对市场因子回归的 R² 可达 30%–40%。组合构建的建议是：用 Ridge 或稠密模型预测预期收益，再做标准优化。</p>
+  <div class="rule"><b>规则：</b>先 Ridge、测量信号，再选能保留弱信号的机器。</div>
+</section>
+
+<section id="cnn">
+  <div class="sec-head"><span class="sec-no">07</span><h2>CNN 读取价格图</h2><span class="src">Jiang, Kelly and Xiu 2023<br>Journal of Finance</span></div>
+  <p><em>(Re-)Imag(in)ing Price Trends</em> 把股票的开高低收、成交量和均线画成图片，让 CNN 自己学哪些形态预示未来涨跌，不给它任何技术分析先验。图像覆盖过去 5/20/60 天，预测 5/20/60 天后；美国样本 1993–2019。</p>
+  <div class="flow"><span class="box">价格图（OHLC + 成交量 + 均线）</span><span class="arr">→</span><span class="box">CNN</span><span class="arr">→</span><span class="box">上涨概率</span></div>
+  <p>月度方向预测准确率<strong>超过 53%</strong>，显著优于动量和短期反转。文中强调：准确率只提高 1%–2%，传导到组合收益上可以很大。CNN 策略交易频率与周度反转相近，Sharpe 约翻倍。</p>
+  <div class="chart">
+    <h3>Sharpe：等权 vs 价值加权<span class="grade a">A 级 · 已发表</span></h3>
+    <p class="cap">等权与价值加权的差距说明收益主要藏在小盘股里。周度信号 7.2 只是信号强度展示，作者明确注明实盘不可达。</p>
+    <div id="chart-cnn"></div>
+    <div class="legend"><span><i style="background:var(--accent)"></i>等权</span><span><i style="background:var(--teal)"></i>价值加权</span></div>
+  </div>
+  <p>两个迁移结果值得注意：用 5 天数据训练的 CNN 拿去预测季度收益，等权 Sharpe 0.9，好于直接用 60 天训练的 0.4；美国训练的 CNN 用到 26 个外国市场，平均国家 Sharpe 从本地训练的 0.3 升到 0.7。它学到的形态有跨市场、跨期限的共性。</p>
+  <div class="note"><b>保留意见：</b>已知趋势、流动性、风险信号只能解释 CNN 预测变异的 12% 或更少——但这不等于剩下 88% 是新 alpha，也可能只是没被现有变量捕捉到的代理。方法要点在于：CNN 无技术分析先验，从价格曲线本身学习。</div>
+</section>
+
+<section id="llm">
+  <div class="sec-head"><span class="sec-no">08</span><h2>LLM 读新闻，以及前视偏差这个大坑</h2><span class="src">Chen, Kelly and Xiu<br>工作论文，2026-12 修订版</span></div>
+  <p><em>Expected Returns and Large Language Models</em> 的做法是两步：语言模型把新闻文章转成数值向量（embedding），计量模型再由向量预测收益。Reuters 新闻、美国加另外 15 国；2025 版 6 年滚动训练加 2 年验证，2004–2019 年样本外。</p>
+  <div class="flow"><span class="box">新闻文章</span><span class="arr">→</span><span class="box">语言模型 embedding</span><span class="arr">→</span><span class="box">预期收益</span><span class="arr">→</span><span class="box">多空五分位组合</span></div>
+  <div class="chart">
+    <h3>毛收益 Sharpe：语言模型 vs 词袋类方法<span class="grade b">B 级 · 工作论文</span></h3>
+    <p class="cap">ChatGPT 为 text-embedding-3-large。语言模型平均击败词袋模型且与语言无关；价格对新闻的吸收延迟可达数日；新闻信息胜过主导日收益的短期反转。</p>
+    <div id="chart-llm"></div>
+  </div>
+  <p>语言模型赢在理解上下文、否定和细微语气——上下文超越单词本身。2026 年 12 月的修订版加入<strong>可解释 embedding</strong>（17 个模块、90 个经济问题）加 Ridge，日多空组合毛 Sharpe 等权 5.98、价值加权 1.72，扣成本后最高净 Sharpe 本方法 1.66、LLaMA3 1.02。与次日收益最相关的属性是现金流新闻与预期修正。</p>
+  <p>但这一节真正的重点是警告：<strong>用后期文本训练的语言模型，可能已经「知道」新闻发表之后发生了什么</strong>，回测会偷看答案。他们用模型知识截止日期和匿名化输入做检验：</p>
+  <div class="chart">
+    <h3>前视偏差检验：知识截止日前后<span class="grade b">B 级 · 工作论文</span></h3>
+    <p class="cap">可解释 embedding 的等权 Sharpe，2023 年 12 月知识截止日之前 vs 之后——为报告模型中最大降幅。截止后仍有预测力，但回测数字被前视偏差灌了多少水，一目了然。</p>
+    <div id="chart-look"></div>
+  </div>
+  <p>财报文本也有增量信息：文本意外信号预测超出数值盈余意外的漂移，第 60 天多空五分位价差 <strong>1.84 个百分点</strong>，高于标准化未预期盈余的 1.06；文本与数字极端不一致时，后续收益跟随文本。</p>
+  <div class="rule"><b>规则：</b>信任文本模型回测之前，先在它的训练截止日之后的数据上测试。</div>
+  <div class="reading"><span class="who">解读</span>这与传统回测的幸存者偏差、成分调整、复权口径问题同性质——只要用到了事后才知道的信息，数字先打个大折再看。</div>
+</section>
+
+<section id="crit">
+  <div class="sec-head"><span class="sec-no">09</span><h2>神话与批评：逐条回应</h2><span class="src">Xiu 2025、2026 讲座<br>原图对照表，助手转述</span></div>
+  <div class="crit">
+    <div class="crit-row"><div class="q">机器是黑箱</div><div class="a">可解释性重要，但要怪问题本身难，不是机器的错。</div></div>
+    <div class="crit-row"><div class="q">扣成本后不赚钱</div><div class="a">目标错位：不告诉模型关心成本，它就不会。成本常指向非流动小盘股，标准模型只最小化预测误差；若成本前击败传统方法，对两者施加成本感知准则后应继续击败。</div></div>
+    <div class="crit-row"><div class="q">只是略胜基准</div><div class="a">准确率小幅提升可以传导为组合表现大幅提升——小 R²、真实 Sharpe 已是例证。</div></div>
+    <div class="crit-row"><div class="q">调参过拟合、不稳健</div><div class="a">调参应广泛探索，模型应对随机种子与数据折稳健。</div></div>
+    <div class="crit-row"><div class="q">A 机器赢 B 机器</div><div class="a">胜出可能只是反映更多调参努力；应问模型是否教了我们新东西。</div></div>
+    <div class="crit-row"><div class="q">只用于预测</div><div class="a">ML 也服务于风险溢价、套期保值、弱因子与模型检验。</div></div>
+  </div>
+  <p>关于复杂性：多参数模型可被收缩得像简单模型，<strong>收缩强度等于先验强度</strong>；复杂模型在数据暗中简单时最佳。结构文化（问为什么）与预测文化（问是什么）互补、从不竞争。</p>
+</section>
+
+<section id="limit">
+  <div class="sec-head"><span class="sec-no">10</span><h2>真实限制与套利的统计极限</h2><span class="src">Da, Nagel and Xiu<br>The Statistical Limit of Arbitrage</span></div>
+  <p>限制来自数据，而非机器：信号弱；样本短（金融时间序列仅数十年）；非平稳与关系漂移使旧数据相关性降低、有效样本更小；变量相对样本太多。这会打击强化学习、长周期预测这类吃数据的方法，但不改变方法之间的相对排名。</p>
+  <p>Da、Nagel 与 Xiu 问了一个更根本的问题：必须从历史收益里估计 alpha 的投资者，能多接近「假设 alpha 已知」的教科书最优 Sharpe（S* = √(αᵀα)）？美国月度股票 1965 年 1 月至 2020 年 12 月：</p>
+  <div class="chart">
+    <h3>可行策略 vs alpha 已知的不可行上限（Sharpe）<span class="grade b">B 级 · 讲座呈现</span></h3>
+    <p class="cap">最优可行策略（OPT）0.82、横截面回归 0.70、错误发现率控制（BH）0.65、Lasso 0.62；alpha 已知的上限平均约 4.8。股票越多，alpha 估计噪声累积越严重。</p>
+    <div id="chart-limit"></div>
+  </div>
+  <p>也就是说，<strong>最优可行策略只能拿到理论 alpha 的不到 20%，剩下 80% 以上不是调参失败，也不是 ML 无效的证据，而是弱信号加有限样本施加的统计极限</strong>，任何机器都越不过。</p>
+  <div class="rule"><b>保留：</b>Ridge、bagging、L2。<b>避开：</b>Lasso、boosting、L1（弱信号场景）。</div>
+</section>
+
+<section id="genai">
+  <div class="sec-head"><span class="sec-no">11</span><h2>GenAI 的位置：先验，不是答案</h2></div>
+  <p>最后一节把生成式 AI 定位为<strong>扩充先验</strong>的工具：财报、电话会、新闻、研报、政策文件的语言，以及代码、分类体系、会计规则、合同的内部结构——这些定性与制度信息过去进不了模型，现在可以。Xiu 建议把 GenAI 看作在语言、观念、制度、关系上构建丰富先验的方式，正因金融数据短缺而宝贵。</p>
+  <p>LLM 像一座随身的专家图书馆，但不保证正确与可靠。总结句是：<strong>机器学习让先验形式化，生成式 AI 扩充先验，理论说明先验何时起约束作用。</strong>许多对金融 AI 的批评，实为在描述数据本身：弱信号、有限样本、regime 变化。前路是伙伴关系——AI 提供灵活的测量与预测，金融经济学负责选好先验。</p>
+</section>
+
+<section id="checklist">
+  <div class="sec-head"><span class="sec-no">12</span><h2>实用清单十条</h2><span class="src">原图汇总<br>助手压缩转述</span></div>
+  <ol class="checklist">
+    <li>把预期收益当测量问题，不是算命问题。</li>
+    <li>从 Ridge 与交叉验证开始，读样本外 R²。</li>
+    <li>R² 约 1%–2% 即弱信号：保留全部信号，用 Ridge、bagging、L2。</li>
+    <li>信号弱时避免 Lasso、boosting、L1。</li>
+    <li>复杂模型可以，但收缩要够、惩罚类型要对。</li>
+    <li>按组合结果判断预测，不要只看 R²。</li>
+    <li>把交易成本写进模型目标。</li>
+    <li>检查对随机种子与数据折的稳健性。</li>
+    <li>文本模型必须在训练截止日之后的数据上验证。</li>
+    <li>尊重数据能教授内容的统计极限。</li>
+  </ol>
+</section>
+
+<section id="etf">
+  <div class="sec-head"><span class="sec-no">13</span><h2>对 A 股 ETF 动量轮动的启示</h2><span class="src">助手分析<br>非原图内容</span></div>
+  <p>现有策略口径：池子含纳指、标普、红利低波、科创50、黄金、中证500 等 ETF，120 日动量、Top3、月度调仓一类规则。按这篇的逻辑，最直接的启示有四条：</p>
+  <ul class="tight">
+    <li><strong>评判标准是扣成本后的组合表现与换手</strong>，不是信号本身的拟合优度；集中持仓 Top3 时，单信号失效的代价被放大。</li>
+    <li>若以后把多个弱信号（动量、波动、流动性等）合成一个打分，宜用<strong>等权或 Ridge 式整体收缩合成</strong>，而不是挑「最强的那个」或做变量筛选——ETF 池子小、样本短，弱信号特征更极端。</li>
+    <li><strong>回测前视偏差自查</strong>：成分调整、复权口径、幸存者偏差，与 LLM 前视偏差同性质，数字先打个大折再看。</li>
+    <li><strong>统计上限提醒</strong>：月度数据只有几十年样本，任何参数优化（窗口、TopN）的样本外可信度都低；稳健性检验（参数邻域、子样本）比最优参数本身重要。</li>
+  </ul>
+</section>
+
+<section id="sources">
+  <div class="sec-head"><span class="sec-no">附</span><h2>来源分级与口径保留</h2></div>
+  <div class="src-grade">
+    <div class="g" style="color:var(--teal)">A</div>
+    <div><p><strong>同行评审已发表</strong>：Gu, Kelly and Xiu 2020（Review of Financial Studies）；Jiang, Kelly and Xiu 2023（Journal of Finance）。</p></div>
+  </div>
+  <div class="src-grade">
+    <div class="g" style="color:var(--accent)">B</div>
+    <div><p><strong>工作论文 / 讲座幻灯片，数字为作者报告</strong>：Shen and Xiu 弱信号（EDHEC 2025 讲座）；Chen, Kelly and Xiu LLM 新闻（2025 幻灯片、2026 年 12 月修订版）；Da, Nagel and Xiu 套利统计极限（2026 幻灯片呈现）；Xiu 的 AI/ML for Investment 与 Financial Machine Learning 讲座（2025–2026）。</p></div>
+  </div>
+  <div class="src-grade">
+    <div class="g" style="color:var(--gold)">C</div>
+    <div><p><strong>二手整理</strong>：Jasper Bell 的 8 图长文——结构、措辞与取舍为整理者所为，引述为转述，未逐字核对 Xiu 原话。</p></div>
+  </div>
+  <div class="src-grade">
+    <div class="g" style="color:var(--amber)">D</div>
+    <div><p><strong>示意</strong>：图中标注 Illustrative 的直方图形状、Ridge/Lasso 曲线、强弱信号示意、CNN/LLM 流程示意——形状示意，非真实数据。本页顶部目录有开关可淡化 D 级内容。</p></div>
+  </div>
+  <div class="note" style="margin-top:22px"><b>口径保留</b>
+    <ul class="tight" style="margin:8px 0 0">
+      <li>全部数字转录自配图及其标注来源，未逐一回查原论文；如与原文有出入，以原文为准。</li>
+      <li>Sharpe 数字多为毛收益、等权口径，含小盘股与高换手效应，不可直接当作可实现收益；价值加权与净 Sharpe 已在文中分开标注。</li>
+      <li>CNN 周度 Sharpe 7.2 为信号强度展示，作者注明实盘不可达。</li>
+      <li>LLM 新闻 2026 年 12 月修订版为最新工作论文版本，结论可能随修订变化；前视偏差检验本身依赖截止日期与匿名化设计。</li>
+      <li>弱信号理论结论在高维、弱信号设定下成立；强信号问题（如因子回归 R² 30%–40%）结论不同，Lasso 等筛选方法仍有位置。</li>
+      <li>不是投资建议。</li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  Dacheng Xiu 弱信号与 AI 交易预测解读报告 · 2026-12-22<br>
+  原帖：<a href="https://x.com/jasperbellx/status/2135028430492278921">x.com/jasperbellx/status/2135028430492278921</a>（Jasper Bell 根据 Xiu 讲座与论文整理）。本页为解读整理，数字口径见「来源分级与口径保留」。
+</footer>
+
+</div>
+
+<script>
+(function(){
+"use strict";
+var NS="http://www.w3.org/2000/svg";
+function el(name,attrs,parent,text){
+  var n=document.createElementNS(NS,name);
+  for(var k in attrs)n.setAttribute(k,attrs[k]);
+  if(text!=null)n.textContent=text;
+  if(parent)parent.appendChild(n);
+  return n;
+}
+function svgRoot(id,w,h,label){
+  var host=document.getElementById(id); if(!host)return null;
+  var s=el("svg",{viewBox:"0 0 "+w+" "+h,role:"img","aria-label":label},host);
+  return s;
+}
+var INK="var(--ink)",MUT="var(--muted)",LINE="var(--line)",ACC="var(--accent)",TEAL="var(--teal)",RED="var(--red)",AMB="var(--amber)";
+function fmt(v,d){return (v>0&&d===2?"+":"")+v.toFixed(d==null?2:d);}
+
+/* ---- tables from data ---- */
+var gkx=[
+ ["OLS（全部 920 变量）",-3.46,-11.28,-1.30],
+ ["OLS-3",0.16,0.31,0.17],
+ ["PLS",0.27,-0.14,0.42],
+ ["PCR",0.26,0.06,0.34],
+ ["Elastic net",0.11,0.25,0.20],
+ ["GLM",0.19,0.14,0.30],
+ ["随机森林",0.33,0.63,0.35],
+ ["提升树",0.34,0.52,0.32],
+ ["NN1（一层）",0.33,0.49,0.38],
+ ["NN2（两层）",0.39,0.62,0.46],
+ ["NN3（三层，达峰）",0.40,0.70,0.45],
+ ["NN4（四层）",0.39,0.67,0.47],
+ ["NN5（五层）",0.36,0.64,0.42]
+];
+var tb=document.getElementById("tbl-gkx");
+gkx.forEach(function(r,i){
+  var tr=document.createElement("tr");
+  if(i===10)tr.className="hl"; if(i===0)tr.className="bad";
+  tr.innerHTML="<td>"+r[0]+"</td>"+r.slice(1).map(function(v){
+    return '<td class="'+(v<0?"neg":"")+'">'+v.toFixed(2)+"</td>";}).join("");
+  tb.appendChild(tr);
+});
+var shrink=[
+ ["Ridge",0.8,0.19],
+ ["Lasso",-12.19,0.10],
+ ["OLS 或 ridgeless",-81.08,-1.25],
+ ["随机森林",1.30,0.10],
+ ["提升树",-14.21,-0.30],
+ ["神经网络 L2（双居首）",1.41,0.26],
+ ["神经网络 L1",-10.31,0.14]
+];
+var ts=document.getElementById("tbl-shrink");
+shrink.forEach(function(r){
+  var tr=document.createElement("tr");
+  if(r[0].indexOf("L2")>-1)tr.className="hl";
+  tr.innerHTML="<td>"+r[0]+"</td>"+r.slice(1).map(function(v){
+    return '<td class="'+(v<0?"neg":"pos")+'">'+v.toFixed(2)+"</td>";}).join("");
+  ts.appendChild(tr);
+});
+
+/* ---- 1. illustrative histograms ---- */
+(function(){
+  var s=svgRoot("chart-hist",860,300,"弱信号分布示意直方图"); if(!s)return;
+  var x0=60,x1=830,y0=250,top=30;
+  // schematic decaying shapes (D-grade illustrative, not data)
+  var econ=[1,.72,.5,.35,.24,.16,.11,.07,.045,.03,.02,.012];
+  var fin =[1,.8,.6,.43,.3,.2,.13,.085,.055,.035,.022,.014];
+  var bw=(x1-x0)/12;
+  function bars(data,color,dx,op){
+    data.forEach(function(v,i){
+      var h=v*(y0-top);
+      el("rect",{x:x0+i*bw+dx,y:y0-h,width:bw*0.36,height:h,fill:color,opacity:op,rx:2},s);
+    });
+  }
+  bars(econ,ACC,4,.9); bars(fin,TEAL,bw*0.44,.9);
+  el("line",{x1:x0,y1:y0,x2:x1,y2:y0,stroke:LINE,"stroke-width":1.5},s);
+  el("text",{x:x0,y:y0+24,"font-size":13,fill:MUT},s,"R² = 0");
+  el("text",{x:x1,y:y0+24,"font-size":13,fill:MUT,"text-anchor":"end"},s,"R² →");
+  el("text",{x:x0+6,y:top-8,"font-size":14,fill:INK,"font-weight":700},s,"零附近尖峰");
+  // quartile markers (schematic positions, values real)
+  [[0.097,ACC,"经济学 25% 分位 9.7%"],[0.058,TEAL,"金融学 25% 分位 5.8%"]].forEach(function(m,idx){
+    var x=x0+ (m[0]/0.6)*(x1-x0);
+    el("line",{x1:x,y1:top+30+idx*0,x2:x,y2:y0,stroke:m[1],"stroke-width":1.5,"stroke-dasharray":"5 4"},s);
+    el("text",{x:x+8,y:top+52+idx*24,"font-size":13.5,fill:m[1],"font-weight":700},s,m[2]);
+  });
+  el("text",{x:x1,y:top-8,"font-size":12.5,fill:AMB,"text-anchor":"end","font-weight":700},s,"形状示意 · 非真实数据");
+})();
+
+/* ---- 2. portfolio R2 diverging bars ---- */
+(function(){
+  var data=[["OLS-3+H",-0.22],["PLS",-0.85],["PCR",-1.55],["ENet+H",0.75],["GLM+H",0.71],
+            ["RF",1.37],["GBRT+H",1.40],["NN1",1.08],["NN2",1.13],["NN3",1.80],["NN4",1.63],["NN5",1.17]];
+  var rowH=30,top=14,h=top+data.length*rowH+30;
+  var s=svgRoot("chart-port",860,h,"S&P 500 组合月度 R² 条形图"); if(!s)return;
+  var labW=110,x0=labW,x1=790,min=-1.8,max=2.1,zero=x0+(0-min)/(max-min)*(x1-x0);
+  [-1.5,-1,-0.5,0,0.5,1,1.5,2].forEach(function(t){
+    var x=x0+(t-min)/(max-min)*(x1-x0);
+    el("line",{x1:x,y1:top,x2:x,y2:top+data.length*rowH,stroke:LINE,"stroke-width":t===0?2:1,"stroke-dasharray":t===0?"":"3 4"},s);
+    el("text",{x:x,y:h-8,"font-size":12,fill:MUT,"text-anchor":"middle"},s,t.toFixed(1));
+  });
+  data.forEach(function(d,i){
+    var y=top+i*rowH, xv=x0+(d[1]-min)/(max-min)*(x1-x0);
+    el("text",{x:labW-10,y:y+19,"font-size":13.5,fill:INK,"text-anchor":"end","font-weight":d[0]==="NN3"?700:400},s,d[0]);
+    el("rect",{x:Math.min(zero,xv),y:y+5,width:Math.abs(xv-zero),height:17,rx:3,
+      fill:d[1]<0?RED:(d[0]==="NN3"?TEAL:ACC),opacity:d[1]<0?.75:.92},s);
+    el("text",{x:d[1]>=0?xv+7:xv-7,y:y+19,"font-size":12.5,fill:d[1]<0?RED:INK,
+      "text-anchor":d[1]>=0?"start":"end","font-family":"var(--mono)"},s,d[1].toFixed(2));
+  });
+  el("text",{x:zero+6,y:top-2,"font-size":12,fill:MUT},s,"零预测基准");
+})();
+
+/* ---- 3. Ridge vs Lasso illustrative curves ---- */
+(function(){
+  var s=svgRoot("chart-curves",860,320,"Ridge 与 Lasso 误差曲线示意"); if(!s)return;
+  var x0=70,x1=820,yTop=36,yBot=262,zeroY=150;
+  el("line",{x1:x0,y1:zeroY,x2:x1,y2:zeroY,stroke:MUT,"stroke-width":1.5,"stroke-dasharray":"6 4"},s);
+  el("text",{x:x0,y:zeroY-10,"font-size":13,fill:MUT,"font-weight":700},s,"零预测的误差");
+  el("text",{x:x1,y:zeroY-10,"font-size":12.5,fill:TEAL,"text-anchor":"end"},s,"线下 = 击败零");
+  el("text",{x:x1,y:zeroY+22,"font-size":12.5,fill:RED,"text-anchor":"end"},s,"线上 = 差于零");
+  function curve(fn,color){
+    var pts=[];
+    for(var i=0;i<=60;i++){var t=i/60;pts.push((x0+t*(x1-x0)).toFixed(1)+","+(zeroY+fn(t)).toFixed(1));}
+    el("polyline",{points:pts.join(" "),fill:"none",stroke:color,"stroke-width":3.5,"stroke-linecap":"round"},s);
+  }
+  // Ridge: starts above (ridgeless bad), dips below zero in wide range, returns to zero
+  curve(function(t){return 78*Math.exp(-6*t)-46*Math.sin(Math.PI*Math.min(1,t*1.12))*Math.exp(-0.7*t)+2*t;},ACC);
+  // Lasso: above zero, decays toward zero, never below
+  curve(function(t){return 62*Math.exp(-3.2*t)+3;},RED);
+  el("text",{x:x0+300,y:zeroY+92,"font-size":15,fill:ACC,"font-weight":700},s,"Ridge：宽惩罚范围内击败零");
+  el("text",{x:x0+120,y:zeroY-58,"font-size":15,fill:RED,"font-weight":700},s,"Lasso：最优即零");
+  el("line",{x1:x0,y1:yBot,x2:x1,y2:yBot,stroke:LINE,"stroke-width":1.5},s);
+  el("text",{x:x0,y:yBot+26,"font-size":13,fill:MUT},s,"惩罚弱（接近无惩罚）");
+  el("text",{x:x1,y:yBot+26,"font-size":13,fill:MUT,"text-anchor":"end"},s,"惩罚强 →");
+  el("text",{x:x1,y:yTop-12,"font-size":12.5,fill:AMB,"text-anchor":"end","font-weight":700},s,"形状示意 · 非真实数据");
+})();
+
+/* ---- generic grouped / single vertical bars ---- */
+function vBars(id,data,opts){
+  opts=opts||{};
+  var s=svgRoot(id,860,opts.h||330,opts.label||"条形图"); if(!s)return;
+  var top=34,bot=(opts.h||330)-64,x0=56,x1=836;
+  var max=opts.max||Math.max.apply(null,data.map(function(d){return Math.max.apply(null,d.vals);}));
+  max=max*1.14;
+  [0,.25,.5,.75,1].forEach(function(f){
+    var y=bot-f*(bot-top),v=max*f;
+    el("line",{x1:x0,y1:y,x2:x1,y2:y,stroke:LINE,"stroke-width":f===0?1.5:1,"stroke-dasharray":f===0?"":"3 4"},s);
+    el("text",{x:x0-8,y:y+4,"font-size":12,fill:MUT,"text-anchor":"end","font-family":"var(--mono)"},s,v.toFixed(1));
+  });
+  var slot=(x1-x0)/data.length;
+  data.forEach(function(d,i){
+    var cx=x0+slot*i+slot/2, n=d.vals.length, bw=Math.min(52,(slot-24)/n);
+    d.vals.forEach(function(v,j){
+      var h=v/max*(bot-top), x=cx-(n*bw+(n-1)*6)/2+j*(bw+6);
+      var color=(opts.colors&&opts.colors[j])||ACC;
+      if(d.hatch&&j===0)color=AMB;
+      el("rect",{x:x,y:bot-h,width:bw,height:h,rx:3,fill:color,opacity:d.dim?0.55:0.92},s);
+      el("text",{x:x+bw/2,y:bot-h-7,"font-size":13,fill:INK,"text-anchor":"middle",
+        "font-weight":700,"font-family":"var(--mono)"},s,v.toFixed(2).replace(/0$/,""));
+    });
+    var lines=d.label.split("\n");
+    lines.forEach(function(ln,k){
+      el("text",{x:cx,y:bot+22+k*17,"font-size":13,fill:INK,"text-anchor":"middle",
+        "font-weight":k===0?600:400},s,ln);
+    });
+  });
+}
+
+/* ---- 4. CNN equal vs value weighted ---- */
+vBars("chart-cnn",[
+  {label:"CNN 月度信号",vals:[2.4,0.5]},
+  {label:"周度短期反转\n（月度调仓）",vals:[1.2,0.3]},
+  {label:"CNN 季度信号",vals:[1.3,0.5]},
+  {label:"CNN 周度信号\n（实盘不可达）",vals:[7.2,1.5],dim:false}
+],{colors:[ACC,TEAL],label:"CNN Sharpe 等权与价值加权对照",h:350});
+
+/* ---- 5. LLM Sharpe ---- */
+vBars("chart-llm",[
+  {label:"ChatGPT",vals:[4.60]},
+  {label:"LLaMA2",vals:[4.14]},
+  {label:"LLaMA3",vals:[4.12]},
+  {label:"LLaMA",vals:[4.08]},
+  {label:"RoBERTa",vals:[4.01]},
+  {label:"SESTM",vals:[3.32]},
+  {label:"BERT",vals:[2.99]},
+  {label:"Word2vec",vals:[2.51]}
+],{colors:[ACC],label:"LLM 新闻毛收益 Sharpe",h:330});
+
+/* ---- 6. lookahead before/after ---- */
+vBars("chart-look",[
+  {label:"2023 年 12 月截止日之前\n（回测含前视偏差）",vals:[6.38]},
+  {label:"截止日之后\n（真实样本外）",vals:[3.73]}
+],{colors:[RED],label:"前视偏差检验 Sharpe 对照",h:330});
+// recolor second bar teal
+(function(){
+  var host=document.getElementById("chart-look"); if(!host)return;
+  var rects=host.querySelectorAll("rect");
+  if(rects.length>=2)rects[1].setAttribute("fill",TEAL);
+})();
+
+/* ---- 7. statistical limit horizontal bars ---- */
+(function(){
+  var data=[["最优可行策略 OPT",0.82,TEAL],["横截面回归",0.70,ACC],["错误发现率控制 BH",0.65,ACC],
+            ["Lasso",0.62,ACC],["alpha 已知上限（不可行）",4.8,RED]];
+  var rowH=44,top=16,h=top+data.length*rowH+34;
+  var s=svgRoot("chart-limit",860,h,"套利统计极限 Sharpe 对照"); if(!s)return;
+  var labW=230,x0=labW,x1=790,max=5.4;
+  [0,1,2,3,4,5].forEach(function(t){
+    var x=x0+t/max*(x1-x0);
+    el("line",{x1:x,y1:top,x2:x,y2:top+data.length*rowH,stroke:LINE,"stroke-width":t===0?1.5:1,"stroke-dasharray":t===0?"":"3 4"},s);
+    el("text",{x:x,y:h-10,"font-size":12,fill:MUT,"text-anchor":"middle","font-family":"var(--mono)"},s,t);
+  });
+  data.forEach(function(d,i){
+    var y=top+i*rowH, w=d[1]/max*(x1-x0);
+    el("text",{x:labW-12,y:y+27,"font-size":14,fill:INK,"text-anchor":"end","font-weight":i===0||i===4?700:400},s,d[0]);
+    el("rect",{x:x0,y:y+7,width:w,height:26,rx:4,fill:d[2],opacity:i===4?0.35:0.92,
+      stroke:i===4?RED:"none","stroke-dasharray":i===4?"6 4":""},s);
+    el("text",{x:x0+w+10,y:y+27,"font-size":14.5,fill:INK,"font-weight":700,"font-family":"var(--mono)"},
+      s,(i===4?"约 ":"")+d[1].toFixed(2).replace(/0$/,""));
+  });
+  var bx=x0+0.82/max*(x1-x0);
+  el("text",{x:bx+70,y:top+27,"font-size":13.5,fill:RED,"font-weight":700},s,"← 80%+ 不可达");
+})();
+
+/* ---- D-grade fade toggle ---- */
+var btn=document.getElementById("fadeToggle");
+btn.addEventListener("click",function(){
+  var on=document.body.classList.toggle("fade-d");
+  btn.setAttribute("aria-pressed",on?"true":"false");
+  btn.textContent=on?"恢复示意图（D 级）":"淡化示意图（D 级）";
+});
+})();
+</script>
+</body>
+</html>

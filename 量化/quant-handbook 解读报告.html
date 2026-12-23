@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>quant-handbook 解读报告</title>
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&family=Noto+Sans+SC:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f5f3; --surface:#ffffff; --surface2:#eceee9; --ink:#1a1d1a; --muted:#5b625b;
+  --line:#d8dcd4; --accent:#0f5e52; --accent-soft:#dcebe6;
+  --g-b:#0f7a5c; --g-bm:#3d9271; --g-cp:#b7791f; --g-c:#b04a2f; --g-d:#8a2f2f;
+  --warn-bg:#fdf3e3; --warn-line:#e3c98f; --bad-bg:#fbeae6;
+  --mono:"IBM Plex Mono",ui-monospace,monospace;
+  --serif:"Noto Serif SC","Songti SC",serif;
+  --sans:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#141613; --surface:#1e211d; --surface2:#272b25; --ink:#e8eae4; --muted:#a3aa9f;
+    --line:#363b33; --accent:#5fc4ae; --accent-soft:#22352f;
+    --g-b:#4cc49a; --g-bm:#6cb894; --g-cp:#e0a83e; --g-c:#e07a5a; --g-d:#e08a8a;
+    --warn-bg:#2e2a1c; --warn-line:#6b5c33; --bad-bg:#33221e;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.75;padding-bottom:max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))}
+main{max-width:920px;margin:0 auto;padding:28px 20px 72px}
+h1,h2,h3{font-family:var(--serif);line-height:1.35;margin:0}
+h2{font-size:26px;font-weight:900;margin:52px 0 6px;padding-top:26px;border-top:2px solid var(--ink)}
+h2 .no{font-family:var(--mono);font-size:14px;color:var(--accent);vertical-align:6px;margin-right:10px}
+.sub{color:var(--muted);margin:0 0 18px;font-size:15px}
+p{margin:10px 0}
+a{color:var(--accent)}
+.mono{font-family:var(--mono)}
+.meta{font-family:var(--mono);font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 18px;margin-bottom:18px;align-items:center}
+.meta a{padding:8px 0;display:inline-block}
+h1{font-size:clamp(30px,6vw,46px);font-weight:900}
+.verdict{margin:22px 0 8px;font-family:var(--serif);font-size:clamp(21px,4.4vw,30px);font-weight:600;line-height:1.55}
+.verdict b{color:var(--accent)}
+.verdict .neg{color:var(--g-c)}
+.lede{font-size:16.5px;max-width:46em}
+.keyline{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:20px 0}
+.keyline p{margin:0}
+.layers{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:18px 0}
+@media(max-width:680px){.layers{grid-template-columns:1fr}}
+.layer{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px}
+.layer .grade{font-family:var(--serif);font-size:44px;font-weight:900;line-height:1}
+.layer h3{font-size:18px;margin:8px 0 6px}
+.layer p{font-size:14.5px;color:var(--muted);margin:0}
+.gb{color:var(--g-b)} .gcp{color:var(--g-cp)} .gc{color:var(--g-c)} .gbm{color:var(--g-bm)}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:18px 0}
+@media(max-width:680px){.facts{grid-template-columns:repeat(2,1fr)}}
+.fact{background:var(--surface);padding:14px 16px}
+.fact .v{font-family:var(--mono);font-size:22px;font-weight:600;line-height:1.3}
+.fact .k{font-size:13px;color:var(--muted)}
+ul.tight{margin:10px 0;padding-left:20px}
+ul.tight li{margin:6px 0}
+.note{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:10px;padding:14px 18px;margin:16px 0;font-size:15px}
+.note p{margin:4px 0}
+.chart{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;margin:18px 0}
+.row{display:grid;grid-template-columns:196px 1fr 52px;align-items:center;gap:12px;padding:7px 0}
+@media(max-width:560px){.row{grid-template-columns:118px 1fr 44px;gap:8px}}
+.row .lab{font-size:14.5px}
+.row .lab small{display:block;color:var(--muted);font-size:12.5px;line-height:1.4}
+.track{height:18px;background:var(--surface2);border-radius:4px;overflow:hidden}
+.fill{height:100%;border-radius:4px}
+.row .gv{font-family:var(--serif);font-weight:900;font-size:20px;text-align:right}
+.scale{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+.legend{font-size:13.5px;color:var(--muted);margin-top:6px}
+details.mod{background:var(--surface);border:1px solid var(--line);border-radius:10px;margin:12px 0;overflow:hidden}
+details.mod summary{cursor:pointer;list-style:none;padding:16px 18px;display:flex;align-items:center;gap:14px;min-height:56px}
+details.mod summary::-webkit-details-marker{display:none}
+details.mod summary .mg{font-family:var(--serif);font-weight:900;font-size:24px;min-width:44px}
+details.mod summary .mt{flex:1;min-width:0}
+details.mod summary .mt b{font-size:17px;display:block;line-height:1.4}
+details.mod summary .mt span{font-size:13.5px;color:var(--muted);display:block;line-height:1.5}
+details.mod summary .chev{font-family:var(--mono);color:var(--muted);transition:transform .2s}
+details.mod[open] summary .chev{transform:rotate(90deg)}
+.modbody{padding:2px 18px 18px;border-top:1px solid var(--line)}
+.modbody h4{margin:14px 0 4px;font-size:14px;color:var(--accent);letter-spacing:.04em}
+.modbody h4.bad{color:var(--g-c)}
+.modbody ul{margin:4px 0;padding-left:20px}
+.modbody li{margin:5px 0;font-size:15px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0}
+.controls input[type=search]{flex:1;min-width:180px;min-height:44px;padding:10px 14px;font-size:16px;font-family:var(--sans);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.chip{min-height:40px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-family:var(--sans);font-size:14.5px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+@media (prefers-color-scheme:dark){.chip[aria-pressed=true]{color:#0e1512}}
+.count{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.miss{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.miss .item{display:grid;grid-template-columns:1fr auto;gap:4px 14px;padding:14px 18px;border-top:1px solid var(--line)}
+.miss .item:first-child{border-top:none}
+.miss .item b{font-size:16px}
+.miss .item p{grid-column:1/-1;margin:0;font-size:14.5px;color:var(--muted)}
+.tag{font-family:var(--mono);font-size:12px;padding:3px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent);align-self:start;white-space:nowrap}
+.empty{padding:22px;text-align:center;color:var(--muted);display:none}
+table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:15px}
+th,td{padding:12px 14px;text-align:left;vertical-align:top;border-top:1px solid var(--line)}
+thead th{border-top:none;background:var(--surface2);font-size:13.5px}
+td.num{font-family:var(--mono);font-weight:600;white-space:nowrap}
+.badge{display:inline-block;font-family:var(--mono);font-size:11.5px;padding:2px 8px;border-radius:999px;vertical-align:2px;margin-left:6px;white-space:nowrap}
+.badge.syn{background:var(--warn-bg);color:var(--g-cp);border:1px solid var(--warn-line)}
+.badge.real{background:var(--accent-soft);color:var(--accent)}
+.badge.d{background:var(--bad-bg);color:var(--g-d)}
+@media(max-width:640px){
+  table,thead,tbody,tr,td{display:block}
+  thead{display:none}
+  tr{border-top:1px solid var(--line);padding:8px 0}
+  tr:first-child{border-top:none}
+  td{border-top:none;padding:5px 14px}
+  td.num{white-space:normal;font-size:17px}
+}
+.vs,.keep{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+@media(max-width:680px){.vs,.keep{grid-template-columns:1fr}}
+.vs .col,.keep .col{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px}
+.vs h3,.keep h3{font-size:17px;margin-bottom:8px}
+.vs ul,.keep ul{margin:0;padding-left:20px;font-size:15px}
+.vs li,.keep li{margin:6px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--surface2);padding:1px 6px;border-radius:4px;overflow-wrap:anywhere}
+.src{display:grid;grid-template-columns:auto 1fr;gap:0 16px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 18px;margin:16px 0}
+.src .lv{font-family:var(--serif);font-weight:900;font-size:24px;padding:12px 0;border-top:1px solid var(--line)}
+.src .tx{padding:12px 0;border-top:1px solid var(--line);font-size:15px}
+.src .first{border-top:none}
+.switch{display:inline-flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-size:15px;padding:6px 0}
+.switch input{width:22px;height:22px;accent-color:var(--accent);margin:0;flex:none}
+body.dim-d [data-grade="D"]{opacity:.25}
+[data-grade="D"]{transition:opacity .25s}
+footer{margin-top:56px;border-top:2px solid var(--ink);padding-top:20px;color:var(--muted);font-size:14.5px}
+footer a{padding:8px 0;display:inline-block}
+</style>
+</head>
+<body>
+<main>
+
+<div class="meta">
+  <span>核查日期 2026-12-23</span>
+  <span>仓库 HEAD <span class="mono">90149b7</span>（2026-12-07）</span>
+  <a href="https://github.com/QuantMLResearch/quant-handbook" target="_blank" rel="noopener">原仓库 github.com/QuantMLResearch/quant-handbook</a>
+</div>
+
+<h1>quant-handbook 解读报告</h1>
+
+<p class="verdict">总裁定：<b>框架是真的</b>，<span class="neg">「工业级」是包装的</span>，<span class="neg">数字是合成的</span>。</p>
+
+<p class="lede">这是一套 A 股中低频选股全流程的教学骨架——8 模块 31 讲，防泄漏主线（PIT 的 <code>available_at</code>、Purged CV、校准隔离、未知状态不放行）明显高于一般量化教程，值得当检查清单读。但讲义宣称系统性超过代码实现，全部演示都是人为植入的强信号，没有真实数据端到端验证。按它自称的「买方 / 私募机构级闭环」标准，它不合格；按「防泄漏教材 + 契约式教学原型」标准，它是同类里认真的。</p>
+
+<div class="keyline">
+  <p><strong>读法一句话：</strong>精读 M2 的 PIT 契约、M4 的评估框架、M5 的 CV 与校准隔离、M8 的 Brinson + Carino；所有具体数字、容量、阈值、板块规则细节，回一手源核对后再用。</p>
+</div>
+
+<h2><span class="no">01</span>三层裁定</h2>
+<p class="sub">评分口径：A 可直接作可靠教材，B 框架可用需修正口径，C 只能作概念骨架，D 误导。</p>
+
+<div class="layers">
+  <div class="layer">
+    <div class="grade gb">B</div>
+    <h3>框架层</h3>
+    <p>问题分解是对的：数据 PIT → 特征 → 因子评估 → ML → 风险模型 → 优化 → 撮合 → 归因监控，且每一步都先问「信息什么时候可见、成交是否真实、残差是不是 Alpha」。防泄漏意识在中文开源教程里少见。</p>
+  </div>
+  <div class="layer">
+    <div class="grade gcp">C+</div>
+    <h3>实现层</h3>
+    <p>教学参考实现，不是生产系统。CatBoost、ERC、FMCAR、价格笼子等承诺未实现清单很长；Barra 只是通用因子协方差骨架。反复出现的模式：代码注释比讲义谨慎，讲义把代码的限定条件抹掉了。</p>
+  </div>
+  <div class="layer">
+    <div class="grade gc">C</div>
+    <h3>数字层</h3>
+    <p>演示信号全部人为植入且过强，合成 IC、ICIR、多空年化、容量表都不可按字面理解。容量、贴水、TC、超额区间这类数字普遍无来源、无日期、无口径。</p>
+  </div>
+</div>
+
+<h2><span class="no">02</span>仓库形态</h2>
+<p class="sub">静态通读 31 讲讲义与对应 examples 代码，并实跑测试套件。</p>
+
+<div class="facts">
+  <div class="fact"><div class="v">2026-10-27</div><div class="k">建仓日期</div></div>
+  <div class="fact"><div class="v">565 / 97</div><div class="k">stars / forks</div></div>
+  <div class="fact"><div class="v">7</div><div class="k">提交总数</div></div>
+  <div class="fact"><div class="v">84 / 85</div><div class="k">实跑测试通过（见口径）</div></div>
+  <div class="fact"><div class="v">31 讲</div><div class="k">8 模块，讲义约 23.4 万字符</div></div>
+  <div class="fact"><div class="v">92</div><div class="k">文件（36 md、42 py）</div></div>
+  <div class="fact"><div class="v">~5,438</div><div class="k">examples 代码行数</div></div>
+  <div class="fact"><div class="v">MIT</div><div class="k">12 月 1 日才加上</div></div>
+</div>
+
+<ul class="tight">
+  <li><strong>提交形态：</strong>初始提交一次倾倒全部内容，之后是 README 修订、加 LICENSE、12 月 7 日两次 Carino 归因修正。无 CI、无 release；README 的「Tests 100%」徽章为自报。</li>
+  <li><strong>测试实跑口径：</strong>base + ml + optimization 共 85 个测试，<strong>84 通过</strong>，唯一失败是未装 deep 的 torch 模块、不是断言失败，耗时 13.7 秒。除深度学习外其余部分可核实，徽章的「100%」无法全量核实。</li>
+  <li><strong>出品方：</strong>VitePress 文档站，官网 quantml.cn。QuantML 是长期运营的中文量化 ML 社区（公众号、知识星球、Model / Factor Zoo），不是无名新号。</li>
+  <li><strong>诚实与营销的位置：</strong>站内 <code>learning_path.md</code> 自认「31 讲已有可运行基础版本，正在逐讲深化；深化表是计划，不是已完成清单；毕业项目尚未提供端到端解答」，README 也有教学与实盘的边界声明。<strong>诚实的部分埋在站内深处，营销的部分摆在 README 门面。</strong></li>
+  <li><strong>形态推断（标明是推断，非定论）：</strong>单次全量提交、结构高度统一、讲义残留不存在的 <code>tutorial/</code> 运行路径（按讲义命令跑不通，正确入口是仓库根目录 <code>uv run python -m examples.xxx</code>）、讲义与代码多处口径漂移——符合 AI 大量生成、再人工审计迭代的产物特征。代码的防御性校验和边界注释显示审计是认真的。</li>
+</ul>
+
+<h2><span class="no">03</span>8 模块评级</h2>
+<p class="sub">没有一个模块到 A，也没有一个掉到 C 以下：上限是「框架可用」，下限是「概念骨架」。</p>
+
+<div class="chart" role="img" aria-label="8 个模块评级条形图：M1 C+、M2 B-、M3 C+、M4 B-、M5 B-、M6 C+、M7 C+、M8 B-">
+  <div class="row"><div class="lab">M1 认知与工程栈<small>第 1–4 讲</small></div><div class="track"><div class="fill" style="width:68%;background:var(--g-cp)"></div></div><div class="gv gcp">C+</div></div>
+  <div class="row"><div class="lab">M2 数据工程与 PIT<small>第 5–8 讲 · 全书最扎实</small></div><div class="track"><div class="fill" style="width:78%;background:var(--g-bm)"></div></div><div class="gv gbm">B−</div></div>
+  <div class="row"><div class="lab">M3 特征工程<small>第 9–13 讲</small></div><div class="track"><div class="fill" style="width:68%;background:var(--g-cp)"></div></div><div class="gv gcp">C+</div></div>
+  <div class="row"><div class="lab">M4 因子评估<small>第 14–17 讲</small></div><div class="track"><div class="fill" style="width:78%;background:var(--g-bm)"></div></div><div class="gv gbm">B−</div></div>
+  <div class="row"><div class="lab">M5 金融 ML<small>第 18–22 讲</small></div><div class="track"><div class="fill" style="width:78%;background:var(--g-bm)"></div></div><div class="gv gbm">B−</div></div>
+  <div class="row"><div class="lab">M6 风险与优化<small>第 23–26 讲</small></div><div class="track"><div class="fill" style="width:68%;background:var(--g-cp)"></div></div><div class="gv gcp">C+</div></div>
+  <div class="row"><div class="lab">M7 回测与执行<small>第 27–29 讲</small></div><div class="track"><div class="fill" style="width:68%;background:var(--g-cp)"></div></div><div class="gv gcp">C+</div></div>
+  <div class="row"><div class="lab">M8 归因与监控<small>第 30–31 讲 · 完成度最高</small></div><div class="track"><div class="fill" style="width:78%;background:var(--g-bm)"></div></div><div class="gv gbm">B−</div></div>
+  <div class="scale"><span>D 误导</span><span>C 概念骨架</span><span>B 框架可用</span><span>A 可靠教材</span></div>
+  <p class="legend">四个 B−（M2 / M4 / M5 / M8）是值得精读的部分；四个 C+ 的共同病因是承诺落差与数字口径，不是方向错误。模块评级为分析判断（C 级来源）。</p>
+</div>
+
+<h2><span class="no">04</span>逐模块要点</h2>
+<p class="sub">点开每个模块看保留项与关键错误举例。</p>
+
+<details class="mod">
+  <summary><span class="mg gcp">C+</span><span class="mt"><b>M1 认知与工程栈</b><span>成本与偏差意识好，但开篇数字就自相矛盾</span></span><span class="chev">›</span></summary>
+  <div class="modbody">
+    <h4>值得保留</h4>
+    <ul><li>交易成本、偏差、工程栈的意识在开篇就立住，方向正确。</li></ul>
+    <h4 class="bad">关键错误举例</h4>
+    <ul>
+      <li>第 1 讲 FLAM 把中证 1000 周频 1000×50 当独立决策，算出 IR 4.53，与它自己说的「IR&gt;2.5 已属顶尖」直接冲突。</li>
+      <li>市场中性基差公式推导符号写错（结论对）；2% 价格笼子被泛化到主板、ST 涨跌幅一刀切 ±5%，板块规则不分层。</li>
+      <li>第 3 讲说单日全截面 200 因子约 10GB，实际约 8.6MB，差三个数量级；把 Pandas 说成行式存储也是错的。</li>
+      <li>DSR 演示对负 Sharpe 套假设参数，讲义过度解释。</li>
+    </ul>
+  </div>
+</details>
+
+<details class="mod">
+  <summary><span class="mg gbm">B−</span><span class="mt"><b>M2 数据工程与 PIT</b><span>全书最扎实，PIT 契约值得照抄</span></span><span class="chev">›</span></summary>
+  <div class="modbody">
+    <h4>值得保留</h4>
+    <ul>
+      <li><code>effective_date</code> 与 <code>available_at</code> 的区分、<code>available_at &lt;= cutoff</code> 的取数规则、七表 schema。</li>
+      <li>财报版本选择正确：旧年报晚到更正不会覆盖新季报，这个测试设计很好。</li>
+      <li>未知状态排除不默认放行、非交易日报错、指数快照整批。</li>
+    </ul>
+    <h4 class="bad">扣分项</h4>
+    <ul>
+      <li>行情 upsert 会覆盖旧值、无版本，本身不是 PIT；只存后复权收盘价，没有复权因子和公司行动事件。</li>
+      <li>行业受约束回归公式把回归权重与约束权重混淆，且代码没实现；概念标签缺失。</li>
+      <li>第 8 讲号称的「未来数据注入渗透测试」名不副实：代码根本没注入、没哈希比对。</li>
+      <li>Barra 估计池的具体参数无出处<span data-grade="D">（D 级，不可引用为事实）</span>。</li>
+    </ul>
+  </div>
+</details>
+
+<details class="mod">
+  <summary><span class="mg gcp">C+</span><span class="mt"><b>M3 特征工程</b><span>第 12 讲是 B 级，其余承诺落差最大</span></span><span class="chev">›</span></summary>
+  <div class="modbody">
+    <h4>值得保留</h4>
+    <ul><li>第 12 讲预处理四步法是本模块最好的一讲（MAD 去极值、WLS 中性化、秩与正交校验），单讲可评 B。</li></ul>
+    <h4 class="bad">关键错误举例</h4>
+    <ul>
+      <li>第 10 讲 GP/A、SUE、PEAD、F-Score 均未实现；第 11 讲多档 OFI、聪明钱 Q 因子未实现。</li>
+      <li>标准化 OFI 没有采样频率不变性，Cont 的同期解释力被直接转成日频 Alpha。</li>
+      <li>第 13 讲条件数公式写错（协方差矩阵应为 λmax/λmin）；白化正交化会放大弱信号的低特征值方向——与弱信号现实正好相反；<code>V⁻¹b</code> 合成无收缩。</li>
+    </ul>
+  </div>
+</details>
+
+<details class="mod">
+  <summary><span class="mg gbm">B−</span><span class="mt"><b>M4 因子评估</b><span>评估框架是真知识，数字不能按讲义读</span></span><span class="chev">›</span></summary>
+  <div class="modbody">
+    <h4>值得保留</h4>
+    <ul><li>边际 IC 与累计 IC 的区分、HAC、假因子排查框架，都是真知识。</li></ul>
+    <h4 class="bad">关键错误举例</h4>
+    <ul>
+      <li>年化 ICIR 口径混杂：演示值 14.09 恰好等于 t 值，远超它自称的优秀标准 1.5–3.0。</li>
+      <li>第 15 讲多空利差复利成年化 3996%、Sharpe 122，还不加警告。</li>
+      <li>第 16 讲讲义输出表与代码不一致、最佳调仓周期规则无推导；第 17 讲算术年化 −163.44% 口径错（复利年收益不可能低于 −100%），二值阈值准入无统计依据。</li>
+    </ul>
+  </div>
+</details>
+
+<details class="mod">
+  <summary><span class="mg gbm">B−</span><span class="mt"><b>M5 金融 ML</b><span>Purged CV 与校准隔离认真，CatBoost 缺席</span></span><span class="chev">›</span></summary>
+  <div class="modbody">
+    <h4>值得保留</h4>
+    <ul>
+      <li>Purged / CPCV 主体正确且偏保守，<code>RankReturnCalibrator</code> 的时间边界检查很认真。</li>
+      <li>LightGBM / SHAP / PyTorch 都是真调用，不是伪代码。</li>
+    </ul>
+    <h4 class="bad">扣分项</h4>
+    <ul>
+      <li>CatBoost 标题有、代码和依赖都没有，完全缺席。</li>
+      <li>五档标签其实优化的是「进前五分之一」，不是宣称的 Top 精细排序；验证集同时用于早停和报告 IC；SHAP 解释的是训练集。</li>
+      <li>深度学习没有与 GBDT 对照，讲义输出与代码不符；校准器没集成进组合生成，最后仍是 Top-K 等权。</li>
+      <li>合成 IC 0.278 不可外推（见第 06 节）。</li>
+    </ul>
+  </div>
+</details>
+
+<details class="mod">
+  <summary><span class="mg gcp">C+</span><span class="mt"><b>M6 风险与优化</b><span>优化器可靠，Barra 与风险平价是空壳</span></span><span class="chev">›</span></summary>
+  <div class="modbody">
+    <h4>值得保留</h4>
+    <ul><li>cvxpy 的 TE 硬约束、行业中性、换手与冲击成本主体如宣称，求解后还查约束残差，这部分可靠。</li></ul>
+    <h4 class="bad">关键错误举例</h4>
+    <ul>
+      <li>Barra 代码只是通用因子协方差骨架，没有 CNE5 描述子、受限回归、Eigenfactor 调整、VRA、Bias Statistic。</li>
+      <li>FMCAR、ERC 未实现，HRP 为变体；买卖费率非对称未实现。</li>
+      <li>第 25 讲讲义的「换手上限放宽后净超额断崖」是数学错误——成本已进目标函数，放宽约束不会强迫交易；代码演示其实已经纠正了讲义。</li>
+    </ul>
+  </div>
+</details>
+
+<details class="mod">
+  <summary><span class="mg gcp">C+</span><span class="mt"><b>M7 回测与执行</b><span>账本值得保留，但不是全真撮合</span></span><span class="chev">›</span></summary>
+  <div class="modbody">
+    <h4>值得保留</h4>
+    <ul><li>T+1、现金与应收股利账本、涨跌停保守拒单、未成交保留现金、公司行为四时点。</li></ul>
+    <h4 class="bad">关键错误举例</h4>
+    <ul>
+      <li>实际是日频开盘调仓模拟器，不是讲义所称的全真事件驱动撮合；无向量化引擎对照。</li>
+      <li>价格笼子 / 停牌估值 / 板块涨跌停矩阵未实现，且笼子适用范围写错。</li>
+      <li>开盘流动性是外生黑箱；固定 1 分钱滑点对 2 元股是 50bp、对 100 元股是 1bp。</li>
+      <li data-grade="D">第 28 讲容量表：按它自己的公式用示例参数复算，沪深 300 指增最优规模约 4.6 万亿，表中却写 150–300 亿，差两个数量级——表来自未披露的经验而非公式测算（D 级）。</li>
+    </ul>
+  </div>
+</details>
+
+<details class="mod">
+  <summary><span class="mg gbm">B−</span><span class="mt"><b>M8 归因与监控</b><span>Brinson + Carino 是全书完成度最高的部分</span></span><span class="chev">›</span></summary>
+  <div class="modbody">
+    <h4>值得保留</h4>
+    <ul>
+      <li>Brinson-Fachler 与 Carino 多期链接扎实：现金类别、费用单列、闭合校验、多期链接都对。</li>
+      <li>第 31 讲相对回撤三级熔断状态机设计合理。</li>
+    </ul>
+    <h4 class="bad">扣分项</h4>
+    <ul>
+      <li>Barra 归因只是外生因子收益的恒等式拆分，残差闭合不等于验证了模型；风险可加性表述过简。</li>
+      <li>FMCAR / US-E3 / Bias Statistic / MRAD 未实现。</li>
+      <li>监控阈值与讲义不一致，控制量没有被优化器真正消费，无持久化、柜台对账与告警分发。</li>
+    </ul>
+  </div>
+</details>
+
+<h2><span class="no">05</span>承诺未实现清单</h2>
+<p class="sub">系统性问题一：讲义 &gt; 代码 &gt; 证据。以下每项都是讲义或标题宣称、代码中不存在或名不副实的。可搜索、可按模块筛选。</p>
+
+<div class="controls">
+  <input type="search" id="missSearch" placeholder="搜索未实现项，如 CatBoost、笼子、SUE…" aria-label="搜索未实现项">
+  <span class="count" id="missCount"></span>
+</div>
+<div class="controls" id="missChips" role="group" aria-label="按模块筛选">
+  <button class="chip" data-mod="all" aria-pressed="true">全部</button>
+  <button class="chip" data-mod="M1" aria-pressed="false">M1 认知</button>
+  <button class="chip" data-mod="M2" aria-pressed="false">M2 数据</button>
+  <button class="chip" data-mod="M3" aria-pressed="false">M3 特征</button>
+  <button class="chip" data-mod="M5" aria-pressed="false">M5 ML</button>
+  <button class="chip" data-mod="M6" aria-pressed="false">M6 风险优化</button>
+  <button class="chip" data-mod="M7" aria-pressed="false">M7 回测执行</button>
+  <button class="chip" data-mod="M8" aria-pressed="false">M8 归因监控</button>
+</div>
+
+<div class="miss" id="missList">
+  <div class="item" data-mod="M5"><b>CatBoost</b><span class="tag">M5 · 第 19 讲</span><p>讲义标题写「LightGBM / CatBoost 排序」，代码和依赖里都没有 CatBoost，完全缺席。</p></div>
+  <div class="item" data-mod="M6"><b>ERC（等风险贡献）</b><span class="tag">M6 · 第 26 讲</span><p>风险平价一讲宣称 ERC，代码未实现；HRP 也只是变体。</p></div>
+  <div class="item" data-mod="M6 M8"><b>FMCAR</b><span class="tag">M6 / M8</span><p>风险模型与归因两处提及，均未实现。</p></div>
+  <div class="item" data-mod="M6 M8"><b>Bias Statistic / MRAD</b><span class="tag">M6 / M8</span><p>Barra 风险模型诊断件，未实现；US-E3 同样缺席。</p></div>
+  <div class="item" data-mod="M1 M7"><b>2% 价格笼子</b><span class="tag">M1 / M7</span><p>未实现，且适用范围被泛化到主板，板块规则不分层（主板 / 创业板 / 科创板 / 北交所未区分）。</p></div>
+  <div class="item" data-mod="M2"><b>概念标签</b><span class="tag">M2</span><p>数据工程宣称的概念板块标签，代码缺失。</p></div>
+  <div class="item" data-mod="M3"><b>GP/A 与 SUE</b><span class="tag">M3 · 第 10 讲</span><p>基本面因子一讲的 GP/A、SUE、PEAD、F-Score 均未实现。</p></div>
+  <div class="item" data-mod="M3"><b>聪明钱 Q 因子 / 多档 OFI</b><span class="tag">M3 · 第 11 讲</span><p>高频降频一讲的核心因子未实现；标准化 OFI 无采样频率不变性。</p></div>
+  <div class="item" data-mod="M7"><b>向量化引擎对照</b><span class="tag">M7 · 第 27 讲</span><p>标题是「向量化 vs 事件驱动」，向量化引擎对照不存在；事件驱动实为日频开盘模拟器。</p></div>
+  <div class="item" data-mod="M2"><b>未来数据注入渗透测试</b><span class="tag">M2 · 第 8 讲</span><p>号称的渗透测试名不副实：代码没有注入未来数据、没有哈希比对。</p></div>
+  <div class="item" data-mod="M6"><b>Barra CNE5 全套</b><span class="tag">M6 · 第 23 讲</span><p>只有通用因子协方差骨架：无 CNE5 描述子、受限回归、Eigenfactor 调整、VRA。</p></div>
+  <div class="item" data-mod="M2"><b>行业受约束回归</b><span class="tag">M2 · 第 7 讲</span><p>公式把回归权重与约束权重混淆，代码未实现。</p></div>
+  <div class="empty" id="missEmpty">没有匹配的未实现项，换个关键词试试。</div>
+</div>
+
+<h2><span class="no">06</span>合成数字警示</h2>
+<p class="sub">系统性问题二：合成强信号演示被讲义当验证结论，代码注释的限定被讲义抹掉。下表把「合成示意」与「实测」分开标注——示意数字只能看形状，不能引用量级。</p>
+
+<table>
+  <thead><tr><th>数字</th><th>出处</th><th>为什么不能按字面读</th></tr></thead>
+  <tbody>
+    <tr>
+      <td class="num">Rank IC 0.24–0.28<span class="badge syn">合成示意</span></td>
+      <td>M5 演示（合成 0.278）</td>
+      <td>人为植入的强信号，完美单调、精准半衰期都是构造出来的，不可外推到真实因子。</td>
+    </tr>
+    <tr>
+      <td class="num">年化 ICIR 14.09<span class="badge syn">合成示意</span></td>
+      <td>第 14 讲</td>
+      <td>恰好等于 t 值，口径混杂；且远超讲义自称的优秀标准 1.5–3.0，自己打自己。</td>
+    </tr>
+    <tr>
+      <td class="num">多空年化 3996%<span class="badge syn">合成示意</span></td>
+      <td>第 15 讲</td>
+      <td>多空利差复利成年化 3996%、Sharpe 122，讲义不加警告。形状可看，量级无意义。</td>
+    </tr>
+    <tr>
+      <td class="num">算术年化 −163.44%<span class="badge syn">口径错误</span></td>
+      <td>第 17 讲</td>
+      <td>复利年收益不可能低于 −100%，这是算术年化的口径错误，不是策略表现。</td>
+    </tr>
+    <tr data-grade="D">
+      <td class="num">容量 150–300 亿<span class="badge d">D 级</span></td>
+      <td>第 28 讲容量表</td>
+      <td>按它自己的公式用示例参数复算约 4.6 万亿，与表中 150–300 亿差两个数量级。表来自未披露的经验而非公式测算，无来源、无日期、无口径。</td>
+    </tr>
+    <tr data-grade="D">
+      <td class="num">贴水 / TC / 超额区间<span class="badge d">D 级</span></td>
+      <td>多讲散布</td>
+      <td>市场数字普遍无来源、无日期、无口径，一律按不可引用处理。</td>
+    </tr>
+    <tr>
+      <td class="num">测试 84 / 85 通过<span class="badge real">实测</span></td>
+      <td>本次核查实跑</td>
+      <td>base + ml + optimization，13.7 秒；唯一失败是未装 torch，非断言失败。这是本页少数可直接引用的实测数字。</td>
+    </tr>
+    <tr>
+      <td class="num">单日 200 因子约 8.6MB<span class="badge real">复算</span></td>
+      <td>对照第 3 讲</td>
+      <td>讲义称约 10GB，复算约 8.6MB，差三个数量级。</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="note">
+  <p><strong>无真实数据闭环：</strong>AKShare 仅在第 4 讲可选下载四只样本股；毕业三项目是作业不是交付。全部演示为合成强信号，这正是数字层只给 C 的原因。</p>
+</div>
+
+<h2><span class="no">07</span>最大的方法论缺口：弱信号缺席</h2>
+<p class="sub">与 Xiu 弱信号清单对照，这是它最该补的一课。它教会你「不泄漏」，但没教会你「信号弱到测不出时该怎么办」——而后者才是真实研究的大部分时间。</p>
+
+<div class="vs">
+  <div class="col">
+    <h3>它教了的：防泄漏</h3>
+    <ul>
+      <li>PIT <code>available_at</code> 与版本选择</li>
+      <li>Purged CV + 收益校准隔离</li>
+      <li>未知状态不默认放行</li>
+      <li>未成交保留现金、保守拒单</li>
+    </ul>
+  </div>
+  <div class="col">
+    <h3>它没教的：弱信号</h3>
+    <ul>
+      <li>没有因子权重收缩、协方差收缩、特征值截断</li>
+      <li>没有多重检验校正</li>
+      <li>样本外纪律要到第 5 模块才出现，第 17 讲已把样本内指标写成准入标准</li>
+      <li>第 13 讲的白化与 <code>V⁻¹b</code> 最优合成权重，恰恰在放大估计误差</li>
+    </ul>
+  </div>
+</div>
+
+<p>换句话说：正交化与逆矩阵合成在强信号合成演示里显得精确，在弱信号现实里是反向放大噪声。这不是某一讲的笔误，是全书的方法论取向与真实研究之间的落差。</p>
+
+<h2><span class="no">08</span>值得保留与使用建议</h2>
+
+<div class="keep">
+  <div class="col">
+    <h3>值得保留</h3>
+    <ul>
+      <li>PIT 数据契约（<code>effective_date</code> vs <code>available_at</code>、七表 schema）</li>
+      <li>未知不放行、Purged CV 与校准隔离</li>
+      <li>WLS 中性化校验、边际 / 累计 IC 区分</li>
+      <li>假因子排查框架、公司行为账本</li>
+      <li>Brinson + Carino、相对回撤熔断</li>
+      <li><code>learning_path.md</code> 的掌握标准与 <code>resources.md</code> 的一手源导读——标注核验日期和边界，比讲义正文可靠</li>
+    </ul>
+  </div>
+  <div class="col">
+    <h3>怎么用</h3>
+    <ul>
+      <li>当 A 股选股全流程的检查清单与防泄漏教材读，重点 M2、M4 框架、M5 的 CV / 校准、M8 归因</li>
+      <li>所有具体数字、容量、阈值、板块规则细节，回一手源核对后再用</li>
+      <li>代码可作契约式教学原型改造</li>
+      <li>不可直接当生产系统，也不可当 CNE5 / CatBoost / ERC 的复刻</li>
+      <li>运行入口用仓库根目录 <code>uv run python -m examples.xxx</code>，不要按讲义的 <code>tutorial/</code> 路径</li>
+    </ul>
+  </div>
+</div>
+
+<h2><span class="no">09</span>来源分级</h2>
+<p class="sub">本页每个判断的证据等级。打开开关可一键淡化全部 D 级内容，看剩下什么还站得住。</p>
+
+<label class="switch"><input type="checkbox" id="dimD"> 淡化 D 级内容（讲义无出处数字）</label>
+
+<div class="src">
+  <div class="lv first">A</div><div class="tx first"><strong>仓库代码与讲义原文、实跑测试结果。</strong>如 84/85 测试、未实现清单、公式错误，均可回仓库逐条对照。</div>
+  <div class="lv">B</div><div class="tx"><strong>仓库自述与 GitHub 页面数据。</strong>如 stars / forks、提交历史、<code>learning_path.md</code> 的自认边界。</div>
+  <div class="lv">C</div><div class="tx"><strong>分析判断。</strong>模块评级、三层裁定、AI 辅助形态推断——是解读者的判断，不是仓库事实。</div>
+  <div class="lv" data-grade="D">D</div><div class="tx" data-grade="D"><strong>讲义中无出处的市场数字与容量表。</strong>容量 150–300 亿、贴水、TC、超额区间、Barra 估计池参数——不可引用为事实，淡化开关作用于本页所有此类内容。</div>
+</div>
+
+<footer>
+  <p><strong>口径保留：</strong>模块评级和 AI 辅助形态是分析判断（C 级）；讲义中无出处的市场数字一律按不可引用处理（D 级）；深度学习那 1 个测试因未装 torch 未能实跑验证，84/85 的口径不含 deep 部分。核查基于 2026-12-23 的仓库状态（HEAD <span class="mono">90149b7</span>），仓库后续更新不在本页范围内。</p>
+  <p><a href="https://github.com/QuantMLResearch/quant-handbook" target="_blank" rel="noopener">对照原仓库：github.com/QuantMLResearch/quant-handbook</a></p>
+</footer>
+
+</main>
+<script>
+(function(){
+  var input=document.getElementById('missSearch');
+  var chips=document.querySelectorAll('#missChips .chip');
+  var items=document.querySelectorAll('#missList .item');
+  var count=document.getElementById('missCount');
+  var empty=document.getElementById('missEmpty');
+  var activeMod='all';
+  function apply(){
+    var q=(input.value||'').trim().toLowerCase();
+    var shown=0;
+    items.forEach(function(it){
+      var modOk=(activeMod==='all')||((' '+it.getAttribute('data-mod')+' ').indexOf(' '+activeMod+' ')>=0);
+      var qOk=!q||it.textContent.toLowerCase().indexOf(q)>=0;
+      var show=modOk&&qOk;
+      it.style.display=show?'':'none';
+      if(show)shown++;
+    });
+    count.textContent=shown+' / '+items.length+' 项';
+    empty.style.display=shown===0?'block':'none';
+  }
+  input.addEventListener('input',apply);
+  chips.forEach(function(ch){
+    ch.addEventListener('click',function(){
+      activeMod=ch.getAttribute('data-mod');
+      chips.forEach(function(c){c.setAttribute('aria-pressed',c===ch?'true':'false');});
+      apply();
+    });
+  });
+  apply();
+  var dim=document.getElementById('dimD');
+  dim.addEventListener('change',function(){
+    document.body.classList.toggle('dim-d',dim.checked);
+  });
+})();
+</script>
+</body>
+</html>
