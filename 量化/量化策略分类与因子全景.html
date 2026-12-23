@@ -1,0 +1,1343 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>量化策略分类与因子全景</title>
+<style>
+:root{
+  --navy:#122b3c; --ink:#1f3141; --muted:#5d6d7c; --accent:#0e5b68; --accent-soft:#e9f3f2;
+  --gold:#b48a3c; --paper:#fffdf9; --bg:#f1ede4; --line:#ddd4c3;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:18px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI","Microsoft YaHei","PingFang SC","Hiragino Sans GB",sans-serif;font-size:15.5px;line-height:1.9;-webkit-font-smoothing:antialiased}
+#progress{position:fixed;top:0;left:0;height:3px;width:100%;background:linear-gradient(90deg,var(--gold),#e3c27a);transform:scaleX(0);transform-origin:0 50%;z-index:999;pointer-events:none}
+.hero{position:relative;overflow:hidden;padding:70px clamp(24px,6vw,110px) 62px;background:radial-gradient(circle at 88% 10%,rgba(212,171,94,.20),transparent 32%),radial-gradient(circle at 12% 95%,rgba(75,144,150,.25),transparent 40%),linear-gradient(125deg,#0c1f2c 0%,#143a49 52%,#1b4c52 100%);color:#f5f0e4}
+.hero .inner{max-width:1320px;margin:0 auto}
+.eyebrow{font-size:12px;letter-spacing:.28em;color:#d8b571;font-weight:700;text-transform:uppercase;margin-bottom:16px}
+.hero h1{font-size:clamp(34px,5.2vw,62px);line-height:1.15;letter-spacing:.02em;margin:0 0 18px;font-weight:800;color:#fcf8ef}
+.hero .subtitle{font-size:clamp(15px,1.8vw,21px);line-height:1.7;margin:0;color:#c8dde2;max-width:960px;font-weight:400}
+.hero .meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:30px}
+.chip{border:1px solid rgba(240,225,196,.24);background:rgba(255,255,255,.07);padding:6px 14px;border-radius:999px;font-size:12.5px;color:#e9e2d1;letter-spacing:.02em}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-top:34px;max-width:940px}
+.stat{border-top:1px solid rgba(234,213,167,.32);padding-top:12px}
+.stat b{display:block;font-size:27px;font-weight:700;color:#f3d28e;line-height:1.3;letter-spacing:.01em}
+.stat span{font-size:12.5px;color:#a9c1c9}
+.layout{max-width:1520px;margin:0 auto;padding:34px 24px 90px;display:grid;grid-template-columns:292px minmax(0,1fr);gap:24px;align-items:start}
+.sidebar{position:sticky;top:22px;max-height:calc(100vh - 44px);overflow-y:auto;background:rgba(255,253,249,.95);border:1px solid var(--line);border-radius:16px;padding:18px 14px 16px;box-shadow:0 14px 40px rgba(24,44,58,.07);scrollbar-width:thin}
+.side-title{font-size:11px;letter-spacing:.22em;color:var(--gold);font-weight:700;padding:0 10px 8px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.sidebar a{display:block;text-decoration:none;color:#3e5365;font-size:13px;line-height:1.55;padding:5px 10px;border-left:2px solid transparent;border-radius:4px;transition:background .15s,color .15s,border-color .15s}
+.sidebar a.lvl1{font-weight:700;color:#17364a;margin-top:9px;font-size:13.5px}
+.sidebar a:hover{background:#f1f6f5;color:var(--accent)}
+.sidebar a.active{background:#eef6f4;border-left-color:var(--gold);color:var(--accent);font-weight:700}
+main{min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:clamp(26px,4.4vw,64px);box-shadow:0 18px 50px rgba(31,50,64,.08)}
+main > h2:first-child{margin-top:0;border-top:0;padding-top:0}
+h2{font-size:clamp(24px,2.7vw,34px);line-height:1.35;font-weight:800;color:var(--navy);margin:54px 0 18px;padding-top:24px;border-top:2px solid var(--line);letter-spacing:.01em}
+h3{font-size:clamp(19px,2vw,24px);line-height:1.45;font-weight:700;color:#123a4a;margin:46px 0 16px;padding:13px 18px 13px 20px;background:linear-gradient(90deg,#edf5f4 0%,rgba(237,245,244,0) 98%);border-left:5px solid var(--accent);border-radius:3px 12px 12px 3px;letter-spacing:.01em}
+main p{margin:12px 0;color:#2c4050}
+main ul, main ol{margin:12px 0 16px;padding-left:1.5em}
+main li{margin:6px 0;padding-left:2px}
+main li::marker{color:var(--accent)}
+strong{color:#0e2a3b;font-weight:700}
+em{color:#6e5524}
+code{font-family:Consolas,"SFMono-Regular",monospace;background:#f1ede3;padding:1px 5px;border-radius:4px;font-size:.92em}
+blockquote{margin:16px 0;padding:13px 20px;background:#fbf6e9;border-left:4px solid var(--gold);border-radius:0 10px 10px 0;color:#5e4d2c;font-size:14.5px}
+blockquote p{margin:0}
+hr{border:none;height:1px;background:linear-gradient(90deg,var(--line),transparent);margin:36px 0}
+.table-wrap{overflow-x:auto;margin:16px 0 28px;border:1px solid #ddd6c8;border-radius:10px;background:#fff;scrollbar-width:thin}
+table{border-collapse:collapse;width:100%;font-size:13px;line-height:1.62}
+table.wide{min-width:1180px}
+th{background:#16384b;color:#fff;font-weight:600;text-align:left;padding:10px 12px;font-size:12.5px;letter-spacing:.02em}
+td{padding:8px 12px;border-bottom:1px solid #ebe6dc;vertical-align:top;color:#2d4050}
+tbody tr:nth-child(even) td{background:#f7f9fa}
+tbody tr:hover td{background:#eef5f4}
+tbody tr:last-child td{border-bottom:none}
+table.factor td:first-child{color:var(--accent);font-weight:600;white-space:nowrap;font-size:12.5px}
+table.factor td:nth-child(2){color:#12384b;font-weight:600}
+table.overview td:first-child{font-weight:700;color:#12384b;white-space:nowrap}
+table.overview td:nth-child(2){font-weight:700;color:#12384b}
+table.overview{font-size:11.8px;table-layout:fixed;width:100%;min-width:0}
+table.overview th{padding:8px 6px;font-size:11.4px}
+table.overview td{padding:7px 6px}
+table.overview th:nth-child(1){width:3.5%}
+table.overview th:nth-child(2){width:12.5%}
+table.overview th:nth-child(3){width:10%}
+table.overview th:nth-child(4){width:25%}
+table.overview th:nth-child(5){width:9.5%}
+table.overview th:nth-child(6){width:6.5%}
+table.overview th:nth-child(7){width:10.5%}
+table.overview th:nth-child(8){width:22.5%}
+table.term td:first-child{font-weight:600;color:#12384b;white-space:nowrap}
+.scroll-note{font-size:11.5px;color:#8a6a2d;margin:4px 0 -10px 4px;letter-spacing:.03em}
+.back-top{position:fixed;right:20px;bottom:22px;width:42px;height:42px;border-radius:50%;background:#17384b;color:#f5e7c8;border:1px solid rgba(255,255,255,.15);display:grid;place-items:center;cursor:pointer;text-decoration:none;box-shadow:0 8px 24px rgba(15,35,50,.25);font-size:18px;z-index:50;opacity:0;pointer-events:none;transition:opacity .2s}
+.back-top.show{opacity:1;pointer-events:auto}
+.site-foot{max-width:1200px;margin:0 auto;padding:0 24px 46px;color:#72808e;font-size:12.5px;text-align:center;line-height:1.8}
+@media(max-width:1050px){.layout{grid-template-columns:1fr;padding:24px 16px 70px}.sidebar{position:relative;top:auto;max-height:260px}.back-top{right:14px;bottom:14px}main{padding:26px 20px}}
+@media print{body{background:#fff}.hero{background:#fff;color:#122b3c;padding:20px 0;border-bottom:2px solid #b48a3c}.hero h1{color:#122b3c}.hero .subtitle,.stats,.chip{display:none}.layout{display:block;padding:0}.sidebar,.back-top,#progress{display:none}main{border:none;box-shadow:none;padding:0}h2{page-break-after:avoid}h3{page-break-after:avoid}.table-wrap{overflow:visible}table.wide{min-width:0;font-size:9px} th{white-space:normal}}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<header class="hero"><div class="inner">
+<div class="eyebrow">Quant Research Playbook · 分类 / 三笔账 / 因子</div>
+<h1>量化策略分类与因子全景</h1>
+<p class="subtitle">按收益来源的 10 个一级类别 + 2 个叠加维度：逐个拆开、算三笔账、列因子</p>
+<div class="meta"><span class="chip">文档版本 v1.0</span><span class="chip">2026-12-22</span><span class="chip">用途：研究框架 · 因子库索引 · 团队培训</span></div>
+<div class="stats"><div class="stat"><b>10 + 2</b><span>一级收益来源 + 叠加维度</span></div><div class="stat"><b>500</b><span>条因子／特征条目</span></div><div class="stat"><b>34</b><span>张对照与清单表</span></div><div class="stat"><b>4.9 万</b><span>字正文</span></div></div>
+</div></header>
+<div class="layout">
+<aside class="sidebar"><div class="side-title">目 录 · CONTENTS</div><nav><a class="lvl1" href="#h1">使用说明</a>
+<a class="lvl1" href="#h2">1. 分类标准：先问钱从哪里来</a>
+<a class="lvl2" href="#h3">1.1 第一原则：按收益的最终来源分类</a>
+<a class="lvl2" href="#h4">1.2 为什么原始六类不在同一层级</a>
+<a class="lvl2" href="#h5">1.3 三条正交维度：不是类别，而是标签</a>
+<a class="lvl2" href="#h6">1.4 归类五规则</a>
+<a class="lvl2" href="#h7">1.5 十二个条目总览</a>
+<a class="lvl2" href="#h8">1.6 三笔账怎么读</a>
+<a class="lvl2" href="#h9">1.7 落在本工作台的视角</a>
+<a class="lvl1" href="#h10">2. 逐类拆解：定位、三笔账、因子清单</a>
+<a class="lvl2" href="#h11">2.1 趋势跟踪</a>
+<a class="lvl2" href="#h12">2.2 均值回归</a>
+<a class="lvl2" href="#h13">2.3 事件驱动</a>
+<a class="lvl2" href="#h14">2.4 截面动量与多因子</a>
+<a class="lvl2" href="#h15">2.5 Carry／期限结构</a>
+<a class="lvl2" href="#h16">2.6 波动率风险溢价（VRP）</a>
+<a class="lvl2" href="#h17">2.7 套利</a>
+<a class="lvl2" href="#h18">2.8 做市／流动性提供</a>
+<a class="lvl2" href="#h19">2.9 资金流与结构性交易</a>
+<a class="lvl2" href="#h20">2.10 加密原生</a>
+<a class="lvl2" href="#h21">2.11 高频（叠加层）</a>
+<a class="lvl2" href="#h22">2.12 机器学习（叠加层）</a>
+<a class="lvl1" href="#h23">3. 横向对照、归类速查与研究纪律</a>
+<a class="lvl2" href="#h24">3.1 十二类横向体检表</a>
+<a class="lvl2" href="#h25">3.2 混合策略归类速查</a>
+<a class="lvl2" href="#h26">3.3 因子研究：十步工作流</a>
+<a class="lvl2" href="#h27">3.4 术语表</a>
+<a class="lvl2" href="#h28">3.5 一页结论</a>
+<a class="lvl1" href="#h29">延伸阅读（经典文献与因子库）</a></nav></aside>
+<main>
+<h2 id="h1">使用说明</h2>
+<ul>
+<li><strong>分类原则</strong>：一级类别只看“收益最终从哪里来”；频率、工具、风险暴露、产品形态只是贴在类别上的标签，不另立类别。</li>
+<li><strong>第 1 章</strong>讲分类标准、为什么原始六类不在同一层级、十二个条目总览。</li>
+<li><strong>第 2 章</strong>逐个拆解 12 个条目：定位、收益来源、子策略地图、三笔账、失效条件、完整因子清单。</li>
+<li><strong>第 3 章</strong>做横向对比、混合策略归类、因子检验纪律和术语表。</li>
+<li><strong>数字口径</strong>：文中的年化收益、Sharpe、回撤，除特别说明外，均指<strong>成熟机构在正常市场、扣除交易与融资成本后的策略层面量级</strong>，未扣管理费和业绩分成。它们是量级参考，不是收益承诺，也不是散户实盘预期。杠杆可以同比例放大收益与回撤。</li>
+<li><strong>“所有可能因子”</strong>：因子是开放集合，没有真正的“全部”。本文按经济学逻辑把每一类的因子族穷举成检查表，并列出每个因子族下的主要变体，目标是<strong>不漏大类、不漏常用变体、可据此继续扩展</strong>，而不是给出一份能直接上线的策略。因子不是越多越好；没有经济逻辑、没有样本外证据的因子，只是数据挖掘的候选。</li>
+</ul>
+<hr>
+<h2 id="h2">1. 分类标准：先问钱从哪里来</h2>
+<h3 id="h3">1.1 第一原则：按收益的最终来源分类</h3>
+<p>给一个策略归类，只问三个问题：</p>
+<ol>
+<li><strong>这笔钱最终由谁支付？</strong> 对手盘为什么愿意亏、或者为什么不得不让利？</li>
+<li><strong>你承担了什么风险？</strong> 方向、基差、尾部、库存、信用、流动性、技术……</li>
+<li><strong>你的优势来自哪里？</strong> 行为偏差、风险溢价、信息、制度摩擦、执行速度，还是纯粹的数据处理？</li>
+</ol>
+<p>按这三问，收益来源可以归为四股力量：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>收益的根本来源</th><th>机制</th><th>对应类别</th></tr></thead>
+<tbody>
+<tr><td>行为偏差与信息优势</td><td>过度反应、反应不足、羊群、处置效应、信息解读差</td><td>趋势跟踪、均值回归、事件驱动</td></tr>
+<tr><td>风险补偿与风格因子</td><td>承担别人不愿承担的风险，长期获得溢价</td><td>截面动量与多因子、Carry／期限结构、波动率风险溢价</td></tr>
+<tr><td>市场结构与制度摩擦</td><td>规则、通道、清算、券源、库存、被迫交易</td><td>套利、做市／流动性提供、资金流与结构性交易、加密原生</td></tr>
+<tr><td>速度与工具</td><td>不是收益来源，是放大器</td><td>高频、机器学习（叠加层）</td></tr>
+</tbody></table></div>
+<h3 id="h4">1.2 为什么原始六类不在同一层级</h3>
+<p>“趋势跟踪、均值回归、套利、高频、事件驱动、机器学习”是最常见的六种叫法，但它们回答的是三个不同的问题：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>原始六类的名字</th><th>实际回答的问题</th><th>在本文中的位置</th></tr></thead>
+<tbody>
+<tr><td>趋势跟踪、均值回归、套利、事件驱动</td><td>收益从哪里来</td><td>一级类别（收益来源）</td></tr>
+<tr><td>高频</td><td>持有多久、执行多快</td><td>速度／执行叠加层</td></tr>
+<tr><td>机器学习</td><td>用什么工具找信号</td><td>工具叠加层</td></tr>
+</tbody></table></div>
+<p>所以会出现“机器学习的高频统计套利”这种叠加：来源是<strong>均值回归／统计套利</strong>，速度是<strong>高频</strong>，工具是<strong>机器学习</strong>。把它硬塞进一个格子，就说不清它到底在赚什么钱。反过来，只按“股票策略、期货策略、期权策略”分，也分不清趋势和套利——它们可能在同一个品种上做相反的事。</p>
+<h3 id="h5">1.3 三条正交维度：不是类别，而是标签</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>维度</th><th>取值</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td>持有期／速度</td><td>超高频（&lt;1 秒）、高频（秒–分钟）、日内、短周期（1–20 日）、中周期（1–12 月）、长周期（1 年以上）</td><td>决定成本敏感度、容量、基础设施门槛；<strong>任何来源都可以跨频率</strong></td></tr>
+<tr><td>实现工具</td><td>规则／技术指标、统计与计量模型、优化算法、机器学习／深度学习、强化学习、遗传规划</td><td>决定发现信号与组合的方式；<strong>工具不创造收益来源</strong></td></tr>
+<tr><td>风险暴露与产品形态</td><td>方向性／市场中性／多空、单品种／截面、杠杆、公募／私募／CTA／指数增强／Smart Beta／多策略</td><td>决定收益如何被包装、放大或对冲；<strong>不是新的收益来源</strong></td></tr>
+</tbody></table></div>
+<p>此外还有<strong>品种维度</strong>（股票、指数、ETF、期货、期权、债券、外汇、商品、加密资产）和<strong>所在市场维度</strong>（A 股、港股、美股、境内期货、境外市场），它们影响制度约束与可交易性，但不改变收益的根本来源。</p>
+<h3 id="h6">1.4 归类五规则</h3>
+<ol>
+<li><strong>单一来源直接归类。</strong> 成分股突破新高做多——趋势跟踪；配对价差偏离做回归——均值回归。</li>
+<li><strong>多来源混合，按归因拆开。</strong> 先确定主导收益来源，其余标成“叠加”。例如“趋势 + carry”的 CTA，主类可归趋势，carry 部分单列为风险补偿来源；做归因时不能把两份收益混在一起。</li>
+<li><strong>同名异源，按真实来源归类。</strong> “统计套利”不含确定性套利，本质是统计意义上的均值回归／相对价值；“指数增强”是 beta + 多因子 alpha；“CTA”是产品形态，里面可能是趋势，也可能是 carry、波动率或多策略；“市场中性”只是风险暴露标签，既可以是统计套利，也可以是并购套利或期权对冲。</li>
+<li><strong>只用了机器学习，不是新类别。</strong> “机器学习选股”按收益来源归入截面多因子；“机器学习预测日内反转”归入均值回归 × 日内／高频；“机器学习做事件研究”归入事件驱动。ML 只能作为工具标签。</li>
+<li><strong>只说了高频，不是完整归类。</strong> 必须继续问：它在赚价差、返佣、微结构反转，还是延迟套利？对应到做市、套利、均值回归等来源。</li>
+<li><strong>说不清谁付钱，就先当成没有 edge。</strong> 可能只是 beta、只是运气，或者只是过拟合。</li>
+</ol>
+<h3 id="h7">1.5 十二个条目总览</h3>
+<p><strong>10 个一级收益来源 + 2 个叠加层</strong>。下表“典型回撤”指正常市况；“尾部回撤”指压力情形或危机；“容量”是资金容量量级。</p>
+<div class="table-wrap"><table class="overview">
+<thead><tr><th>#</th><th>类别</th><th>家族</th><th>一句话收益来源</th><th>典型持有期</th><th>容量</th><th>Sharpe 量级</th><th>典型回撤 / 尾部</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>趋势跟踪</td><td>行为与信息</td><td>价格延续；行为偏差与套保需求</td><td>日–月</td><td>大</td><td>0.5–0.8（分散 CTA）</td><td>15–25% / 30–50%</td></tr>
+<tr><td>2</td><td>均值回归</td><td>行为与信息</td><td>过度反应与被迫卖出</td><td>秒–日</td><td>小–中</td><td>0.5–1.2</td><td>5–15% / 20–40%+</td></tr>
+<tr><td>3</td><td>事件驱动</td><td>行为与信息</td><td>事件不确定性中的信息解读</td><td>日–月</td><td>小–中</td><td>0.5–1.0</td><td>10–20% / 25–35%+</td></tr>
+<tr><td>4</td><td>截面动量与多因子</td><td>风险补偿与风格</td><td>风险溢价 + 行为偏差 + 机构约束</td><td>月–年</td><td>大</td><td>0.4–1.0（组合）</td><td>20–30% / 30%+；因子可连输 5–10 年</td></tr>
+<tr><td>5</td><td>Carry／期限结构</td><td>风险补偿与风格</td><td>持有与展期收益；风险偏好反转的保险费</td><td>周–年</td><td>大</td><td>0.4–0.7</td><td>10–20% / 30–40%</td></tr>
+<tr><td>6</td><td>波动率风险溢价</td><td>风险补偿与风格</td><td>卖保险；承担尾部风险</td><td>周–月</td><td>中</td><td>0.5–1.0（表面）</td><td>30–80%+（视杠杆）</td></tr>
+<tr><td>7</td><td>套利</td><td>市场结构与摩擦</td><td>制度摩擦、融资成本、交割与通道</td><td>秒–月</td><td>中–大</td><td>杠杆后 ROE 8–20%</td><td>10–20% / 本金腰斩</td></tr>
+<tr><td>8</td><td>做市／流动性提供</td><td>市场结构与摩擦</td><td>价差、返佣；承担库存与逆向选择</td><td>毫秒–日</td><td>中</td><td>1–3（头部）</td><td>5–15% / 尾部大</td></tr>
+<tr><td>9</td><td>资金流与结构性交易</td><td>市场结构与摩擦</td><td>预测被迫交易与规则资金流</td><td>日–周</td><td>小</td><td>年化增强 2–6%</td><td>10–20% / 20–40%+</td></tr>
+<tr><td>10</td><td>加密原生</td><td>市场结构与摩擦</td><td>加密市场制度与风险补偿</td><td>分钟–月</td><td>小</td><td>周期波动极大</td><td>20–50% / 单次 20–100%</td></tr>
+<tr><td>11</td><td>高频（叠加层）</td><td>速度／执行</td><td>微结构、延迟、返佣；按所服务的来源归属</td><td>毫秒–秒</td><td>受基础设施限制</td><td>头部 3–8</td><td>常态低 / 技术故障可致命</td></tr>
+<tr><td>12</td><td>机器学习（叠加层）</td><td>工具</td><td>不独立创造收益来源</td><td>—</td><td>—</td><td>不适用</td><td>过拟合阴跌 / 杠杆下 20–50%</td></tr>
+</tbody></table></div>
+<blockquote><p>读表提醒：Sharpe 量级是“策略层面”的口径，不代表加杠杆后的收益率；高频的 Sharpe 与对资本的年化收益率不是一回事；套利与做市的 Sharpe 好看，但尾部来自融资链、库存和技术故障，不能只看常态。</p></blockquote>
+<h3 id="h8">1.6 三笔账怎么读</h3>
+<p>对每一类，都只算三笔账：</p>
+<ul>
+<li><strong>能赚多少（收益账）</strong>：常态年化量级、Sharpe、单笔优势、收益分布形状（正偏还是负偏）。看的是“扣完成本后的净预期”，不是回测里的毛收益。</li>
+<li><strong>能亏多少（生存账）</strong>：正常回撤、尾部回撤、恢复期、最坏情形下是否会被强平、抽贷、清盘。<strong>能不能扛过最坏情形，决定了你能不能长期玩。</strong></li>
+<li><strong>凭什么玩（护城河账）</strong>：这笔钱为什么轮到你赚？是承担了别人不愿承担的风险、拥有别人没有的成本／数据／通道／速度，还是比别人更能忍？三样都没有，长期净期望大概率为负。</li>
+</ul>
+<p><strong>三笔账必须同时成立。</strong> 收益再高，活不到兑现的那天也没有意义；只讲回测净值、不讲回撤从哪来、更不讲对手是谁的策略，“能赚多少”那一栏通常不可信。</p>
+<h3 id="h9">1.7 落在本工作台的视角</h3>
+<p>当前量化工作台以 <strong>A 股股票、ETF、指数的日线与分钟线</strong> 为主（QDC 有股票日线、ETF 日线、指数日线、估值数据、复权因子、部分分钟线）。用现有数据能验证的边界大致如下，供排期参考：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>类别</th><th>在本工作台的可行性</th><th>缺什么</th></tr></thead>
+<tbody>
+<tr><td>趋势跟踪</td><td><strong>可验证</strong>（ETF／指数日线、分钟线）</td><td>多品种、跨市场数据可扩展</td></tr>
+<tr><td>均值回归</td><td><strong>可验证</strong>（短期反转、配对、ETF 溢价）</td><td>盘口与成交微观数据不是必需</td></tr>
+<tr><td>事件驱动</td><td>部分可验证</td><td>公告、财报日历、分析师预期、文本数据</td></tr>
+<tr><td>截面动量与多因子</td><td><strong>可验证</strong>（有估值与行情，可构建价值／质量／动量的一部分）</td><td>完整财务三表、预期数据、行业分类、point-in-time 纪律</td></tr>
+<tr><td>Carry／期限结构</td><td>部分可验证</td><td>期货、债券、利率曲线、外汇数据</td></tr>
+<tr><td>波动率风险溢价</td><td>基本不可验证</td><td>期权行情、隐含波动率、希腊字母、保证金模型</td></tr>
+<tr><td>套利</td><td>大部分不可验证</td><td>盘口、申赎清单、期现数据、券源与融资成本</td></tr>
+<tr><td>做市／流动性提供</td><td>不可验证</td><td>tick 级盘口、逐笔成交、委托、费率和延迟数据</td></tr>
+<tr><td>资金流与结构性交易</td><td>部分可验证</td><td>指数规则、成分、ETF 申赎、持仓、期权未平仓</td></tr>
+<tr><td>加密原生</td><td>不可验证</td><td>交易所与链上数据、合约、资金费率</td></tr>
+<tr><td>高频</td><td>基本不可验证</td><td>逐笔／Level-2、订单、机房、延迟、撮合规则</td></tr>
+<tr><td>机器学习</td><td>依赖上述来源</td><td>不是数据问题，是标签、验证与真实成本的问题</td></tr>
+</tbody></table></div>
+<p>结论：<strong>先用日线与分钟线把趋势、均值回归、多因子做扎实；其余类别要么补数据，要么明确只做理论研究。</strong> 用日线数据“回测”高频、做市、裸卖期权得到的高收益，基本不能当真。</p>
+<hr>
+<h2 id="h10">2. 逐类拆解：定位、三笔账、因子清单</h2>
+<blockquote><p>每一节的结构相同：<strong>定位 → 收益来源 → 子策略地图 → 三笔账 → 失效条件 → 因子清单</strong>。</p></blockquote>
+<blockquote><p>因子表中的“用法要点”是研究起点，不是固定方向；任何因子的方向、窗口、有效性都要用自己的样本外检验确认。</p></blockquote>
+<hr>
+<h3 id="h11">2.1 趋势跟踪</h3>
+<p><strong>定位</strong>：押注“过去的方向会延续”。以单品种时间序列为主，也可以在截面上做多强空弱。核心不是预测拐点，而是<strong>截断亏损、让利润奔跑</strong>。它是正偏收益：小亏多次，大赚少数几次。</p>
+<p><strong>收益来源</strong>：</p>
+<ul>
+<li><strong>行为偏差</strong>：反应不足、羊群效应、处置效应（拿不住盈利、死扛亏损）、锚定。</li>
+<li><strong>风险溢价</strong>：趋势跟踪者承担了“趋势突然反转”的尾部风险，也替套保者接走了他们想转移的价格风险，长期获得补偿。</li>
+<li><strong>危机 alpha</strong>：危机中资产相关性上升、趋势更持续，趋势策略常与股债组合正相反，这是它被配置的原因之一。</li>
+</ul>
+<p><strong>子策略地图</strong>：</p>
+<ul>
+<li><strong>时间序列动量（TSMOM）</strong>：过去 N 月收益为正做多、为负做空，经典窗口 1／3／6／12 个月。</li>
+<li><strong>均线与通道</strong>：双均线／三重均线交叉、Donchian 通道、海龟突破、N 日新高突破。</li>
+<li><strong>多周期趋势合成</strong>：短中长周期信号投票或加权，降低单一窗口的噪声。</li>
+<li><strong>波动率调整趋势</strong>：仓位与趋势强度成正比、与波动率成反比。</li>
+<li><strong>基本面／宏观趋势</strong>：盈利预期修正趋势、宏观动量、商品供需趋势。</li>
+<li><strong>日内趋势</strong>：开盘区间突破（ORB）、日内动量、隔夜趋势延续。</li>
+</ul>
+<p><strong>三笔账</strong>：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>账</th><th>量级</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>能赚多少</td><td>长期年化约 <strong>5%–10%</strong>；分散 CTA Sharpe 约 <strong>0.5–0.8</strong></td><td>大趋势年份可赚 20%–40%；单品种、短周期或高杠杆的回测可以更高，但不可持续。收益正偏，靠少数大盈利年份拉长期均值。</td></tr>
+<tr><td>能亏多少</td><td>正常回撤 <strong>15%–25%</strong>；尾部 <strong>30%–50%</strong></td><td>连续 3–5 年不赚钱很正常。长期震荡、假突破、跳空穿止损、杠杆过高是主要死法。单品种集中比多品种分散深得多。</td></tr>
+<tr><td>凭什么玩</td><td>行为偏差 + 风险溢价 + 危机 alpha</td><td>门槛是<strong>多品种分散、低成本、足够长的样本、铁纪律、波动率与杠杆管理</strong>。只拿一两个品种、几条均线跑出的回测，不构成 edge。</td></tr>
+</tbody></table></div>
+<p><strong>典型结构</strong>：趋势信号（多周期、多品种）→ 波动率目标定仓位 → 多品种等风险（或风险平价）→ 止损／反向信号／时间退出 → 组合层回撤熔断。信号只是第一步，<strong>仓位管理和分散贡献了大部分生存概率</strong>。</p>
+<p><strong>什么时候会失效</strong>：市场进入长期低波动、区间震荡；假突破频繁；交易成本与滑点吃掉边际；回测用了未来数据（例如用当日收盘信号当日成交）；品种不足、杠杆过高，一次跳空就出局；趋势被太多资金交易而拥挤。</p>
+<p><strong>因子清单（趋势跟踪）</strong>：</p>
+<div class="table-wrap"><table class="factor">
+<thead><tr><th>因子族</th><th>因子</th><th>计算 / 含义</th><th>用法要点</th></tr></thead>
+<tbody>
+<tr><td>价格与趋势</td><td>过去 N 日收益率（TSMOM）</td><td>close_t / close_{t−N} − 1，N = 20／60／120／250</td><td>正做多、负做空或空仓；最核心的时间序列动量</td></tr>
+<tr><td>价格与趋势</td><td>12−1 动量</td><td>过去 12 个月收益剔除最近 1 个月</td><td>剔除短期反转污染，跨市场通用</td></tr>
+<tr><td>价格与趋势</td><td>多周期动量合成</td><td>1／3／6／12 个月收益的加权、投票或平均</td><td>平滑单窗口噪声；权重需样本外确定</td></tr>
+<tr><td>价格与趋势</td><td>均线位置</td><td>close / MA_N − 1 或 close &gt; MA_N</td><td>趋势过滤；价格在均线上方偏多</td></tr>
+<tr><td>价格与趋势</td><td>均线交叉状态</td><td>MA_short − MA_long 的符号或数值</td><td>金叉／死叉；慢信号，假信号多</td></tr>
+<tr><td>价格与趋势</td><td>均线斜率</td><td>MA_N 对时间回归的斜率（年化）</td><td>判断方向与速度；斜率转平需警惕</td></tr>
+<tr><td>价格与趋势</td><td>通道突破（Donchian）</td><td>close 突破过去 N 日最高／最低（20／55 日）</td><td>顺势入场；配合波动率过滤假突破</td></tr>
+<tr><td>价格与趋势</td><td>距 N 日高／低点距离</td><td>1 − close / max_N；close / min_N − 1</td><td>越接近高点越强；可作突破前瞻</td></tr>
+<tr><td>价格与趋势</td><td>趋势强度（ADX）</td><td>平均趋向指数的趋势部分</td><td>高 ADX 趋势强；低 ADX 区间震荡</td></tr>
+<tr><td>价格与趋势</td><td>趋势质量（R²）</td><td>价格对时间回归的决定系数</td><td>高 R² 的方向更可靠；常与斜率合用</td></tr>
+<tr><td>价格与趋势</td><td>效率比 ER</td><td>abs(P_t − P_{t−N}) / 路径上价格变化绝对值之和</td><td>高 ER 为趋势，低 ER 为震荡；择时过滤</td></tr>
+<tr><td>价格与趋势</td><td>Hurst 指数</td><td>收益率序列的长记忆性；H &gt; 0.5 持续，H &lt; 0.5 反转</td><td>作为 regime 过滤，不做唯一信号</td></tr>
+<tr><td>价格与趋势</td><td>价格分位数</td><td>close 在过去 N 日区间的百分位</td><td>高位突破／低位破位；结合通道使用</td></tr>
+<tr><td>价格与趋势</td><td>回撤深度</td><td>close / 历史最高 − 1</td><td>趋势中继还是终结需另判，勿单独用</td></tr>
+<tr><td>价格与趋势</td><td>相对强弱 RS</td><td>标的收益 / 基准收益，或滚动回归残差</td><td>跨品种选强；横截面动量的基础</td></tr>
+<tr><td>价格与趋势</td><td>价格加速度</td><td>动量的变化、收益率二阶差分</td><td>趋势加速或衰竭的辅助信号</td></tr>
+<tr><td>价格与趋势</td><td>跳空缺口</td><td>开盘相对前收的跳空幅度；缺口是否回补</td><td>顺势缺口可延续；衰竭缺口需反向警惕</td></tr>
+<tr><td>波动与风险</td><td>实现波动率 RV</td><td>过去 N 日收益率标准差，年化</td><td>不直接选方向，用于仓位缩放</td></tr>
+<tr><td>波动与风险</td><td>ATR</td><td>平均真实波幅（含高低价）</td><td>止损、仓位、突破阈值的常用尺度</td></tr>
+<tr><td>波动与风险</td><td>Parkinson／Garman-Klass／Yang-Zhang 波动率</td><td>用高低开收价估计波动率</td><td>比收盘价波动率更有效；适合日内信息</td></tr>
+<tr><td>波动与风险</td><td>波动率变化</td><td>短窗波动率 − 长窗波动率，或 z-score</td><td>波动扩张利于突破，也放大假突破</td></tr>
+<tr><td>波动与风险</td><td>风险调整动量</td><td>过去收益 / 实现波动率</td><td>跨品种比较；高波动品种不被过度加权</td></tr>
+<tr><td>波动与风险</td><td>下行波动／最大回撤</td><td>仅用负收益计算的波动；区间最大回撤</td><td>风险预算；决定仓位上限</td></tr>
+<tr><td>波动与风险</td><td>波动率目标比例</td><td>σ_target / σ_realized</td><td>仓位系数，不是方向信号</td></tr>
+<tr><td>波动与风险</td><td>波动率状态（regime）</td><td>波动率分位、HMM 状态、阈值划分</td><td>低波动趋势易被利率等扰动打断，高波动须降杠杆</td></tr>
+<tr><td>量能与持仓</td><td>量比／成交量 z-score</td><td>volume_t / MA_volume_N 或滚动 z 值</td><td>放量确认突破；缩量突破易失败</td></tr>
+<tr><td>量能与持仓</td><td>量价趋势指标</td><td>OBV、A/D、CMF、MFI</td><td>与价格同向确认趋势，背离时警惕</td></tr>
+<tr><td>量能与持仓</td><td>换手率／成交额</td><td>成交量 / 流通股本；成交额及其变化</td><td>活跃度高利于趋势延续，但过头是拥挤</td></tr>
+<tr><td>量能与持仓</td><td>期货持仓量 OI</td><td>持仓量及其变化</td><td>价涨仓增为新多；价涨仓减多为空头回补</td></tr>
+<tr><td>量能与持仓</td><td>基差／期限结构</td><td>期货 − 现货；近月 − 远月</td><td>现货溢价常伴随强势；也可用于 Carry</td></tr>
+<tr><td>量能与持仓</td><td>持仓结构 COT</td><td>CFTC 商业／非商业净持仓及分位</td><td>极端投机仓位有反向风险；低频</td></tr>
+<tr><td>量能与持仓</td><td>杠杆与配置资金流</td><td>融资余额、北向资金、ETF 净流入</td><td>持续净流入印证趋势；骤变是风险信号</td></tr>
+<tr><td>横截面与状态</td><td>截面动量排名</td><td>过去 N 月收益的横截面排序</td><td>多强空弱；需行业／市值中性化</td></tr>
+<tr><td>横截面与状态</td><td>行业／板块相对强度</td><td>行业相对基准的动量与排名</td><td>行业轮动；注意拥挤与反转</td></tr>
+<tr><td>横截面与状态</td><td>市场宽度</td><td>上涨家数占比、站上均线股票占比、新高新低差</td><td>宽度扩张确认趋势；背离是风险</td></tr>
+<tr><td>横截面与状态</td><td>相关性／离散度</td><td>平均两两相关、截面收益标准差</td><td>低相关且高离散利于选股与趋势</td></tr>
+<tr><td>横截面与状态</td><td>风险偏好代理</td><td>VIX、信用利差、股债利差、资金流</td><td>risk-on／off 状态影响趋势胜率</td></tr>
+<tr><td>横截面与状态</td><td>beta／下行 beta</td><td>对市场收益的回归系数及下跌敏感度</td><td>选择高 beta 顺势或降低组合 beta</td></tr>
+<tr><td>基本面与宏观</td><td>宏观动量</td><td>PMI、工业增加值、利率、通胀、美元 3–6 月变化</td><td>自上而下的趋势过滤，低频</td></tr>
+<tr><td>基本面与宏观</td><td>盈利预期修正趋势</td><td>EPS 一致预期、目标价、营收预期的滚动修正</td><td>基本面趋势；常与分析师动量共用</td></tr>
+<tr><td>基本面与宏观</td><td>分析师动量</td><td>上调家数 − 下调家数、目标价变化</td><td>信息扩散较慢，月度调仓合适</td></tr>
+<tr><td>情绪与另类</td><td>新闻情绪趋势</td><td>新闻情绪滚动均值、变化率</td><td>趋势级别确认，不追单条新闻</td></tr>
+<tr><td>情绪与另类</td><td>搜索与社交媒体热度趋势</td><td>搜索量、帖子量、话题热度的滚动变化</td><td>关注度上升可延续，极端值常反转</td></tr>
+<tr><td>日历与结构</td><td>季节性／日历效应</td><td>月度、周内、日内时段、商品季节</td><td>必须叠加趋势与成本过滤，样本要够长</td></tr>
+</tbody></table></div>
+<hr>
+<h3 id="h12">2.2 均值回归</h3>
+<p><strong>定位</strong>：押注价格或价差偏离中枢后会回来。高胜率、低赔率、靠周转和风控吃饭；对交易成本、流动性和市场状态极其敏感。它是负偏收益：平时小赚，偶发大亏。</p>
+<p><strong>收益来源</strong>：</p>
+<ul>
+<li><strong>过度反应</strong>：短期情绪、追涨杀跌、流动性冲击造成价格偏离，随后修复。</li>
+<li><strong>流动性提供</strong>：在别人被迫卖出时接盘、在别人追买时卖出，赚取即时流动性溢价。</li>
+<li><strong>统计结构</strong>：配对资产的协整关系、同一资产的跨市场／跨期定价关系长期存在，偏离后回归。</li>
+</ul>
+<p><strong>子策略地图</strong>：</p>
+<ul>
+<li><strong>短期反转</strong>：1–10 日收益反转、日内反转、隔夜—日内分解。</li>
+<li><strong>超买超卖</strong>：RSI／KDJ／Williams %R／CCI、BIAS 乖离、布林带 %B。</li>
+<li><strong>配对交易与统计套利</strong>：同行业配对、协整残差回归、OU 过程；按统计关系做多低估、做空高估。</li>
+<li><strong>跨资产相对价值</strong>：期现基差、ETF 折溢价、跨期价差、跨市场价差、利率曲线曲率、波动率曲面。</li>
+<li><strong>可转债—正股</strong>：转股溢价率、纯债价值与期权价值的回归。</li>
+<li><strong>事件后过度反应</strong>：盈余公告、政策、舆情冲击后的修复。</li>
+</ul>
+<p><strong>三笔账</strong>：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>账</th><th>量级</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>能赚多少</td><td>毛收益可以很高，扣成本后常见年化 <strong>3%–8%</strong>；做得好的统计套利 Sharpe 约 <strong>0.5–1.2</strong></td><td>单笔胜率常 60%–75%，但盈亏比小于 1；持有期从秒到几天，越快容量越小、成本越重。</td></tr>
+<tr><td>能亏多少</td><td>正常回撤 <strong>5%–15%</strong>；流动性危机／拥挤踩踏可到 <strong>20%–40%+</strong>，高杠杆可归零</td><td>赢很多次小钱，一次输掉很多。2007 年 8 月美国“量化地震”就是拥挤的均值回归策略同时降杠杆的典型。</td></tr>
+<tr><td>凭什么玩</td><td>过度反应 + 做市／流动性提供 + 统计结构</td><td>必须同时具备<strong>低交易成本、做空与融资能力、券源、严格风控、状态过滤、比对手更快的退出</strong>。慢、贵、还满仓的人不是在做回归，是在接飞刀。</td></tr>
+</tbody></table></div>
+<p><strong>典型结构</strong>：计算偏离（z-score、配对残差）→ 判断是否处于均值回归状态（Hurst、ADX、波动率状态）→ 分批建仓、偏离越大仓位越大但设上限 → 回到中枢止盈、偏离扩大止损、时间止损 → 组合层限制行业和因子暴露。</p>
+<p><strong>什么时候会失效</strong>：成本上升（手续费、印花税、融券费、滑点）吞掉小价差；策略拥挤、大家一起平仓；协整关系因基本面或制度变化断裂；单边趋势或黑天鹅使“便宜还能更便宜”；A 股 T+1、涨跌停、停牌使退出受限；杠杆过高在回归前被强平。</p>
+<p><strong>因子清单（均值回归）</strong>：</p>
+<div class="table-wrap"><table class="factor">
+<thead><tr><th>因子族</th><th>因子</th><th>计算 / 含义</th><th>用法要点</th></tr></thead>
+<tbody>
+<tr><td>价格反转</td><td>短期收益率反转</td><td>过去 1／3／5／10 日收益取反</td><td>高短期收益偏空、低偏多；A 股短期反转常较显著</td></tr>
+<tr><td>价格反转</td><td>日内收益反转</td><td>开盘 30 分钟、尾盘收益取反</td><td>日内均值回归；需低延迟与低成本</td></tr>
+<tr><td>价格反转</td><td>隔夜—日内收益分解</td><td>隔夜收益与日内收益分别提取</td><td>两种资金行为不同，分别建模</td></tr>
+<tr><td>价格反转</td><td>连涨连跌／累计涨跌</td><td>连续同向天数、累计涨跌幅</td><td>极端后反转；需设阈值与止损</td></tr>
+<tr><td>价格反转</td><td>BIAS 乖离率</td><td>(close − MA_N) / MA_N</td><td>正乖离过大偏空；负乖离过大偏多</td></tr>
+<tr><td>价格反转</td><td>z-score 偏离</td><td>(close − 滚动均值) / 滚动标准差</td><td>标准化偏离，便于跨品种比较</td></tr>
+<tr><td>价格反转</td><td>超买超卖振荡器</td><td>RSI、KDJ、Williams %R、CCI</td><td>经典阈值 20／80 或 30／70；趋势市易钝化</td></tr>
+<tr><td>价格反转</td><td>布林带 %B</td><td>(close − lower) / (upper − lower)</td><td>接近 0／1 时回归，需波动率过滤</td></tr>
+<tr><td>价格反转</td><td>收盘位置与 K 线形态</td><td>(close − low) / (high − low)、长影线、吞没</td><td>尾盘强势／弱势次日反向；形态需量化</td></tr>
+<tr><td>价格反转</td><td>跳空缺口回补</td><td>跳空幅度、历史回补概率与时间</td><td>缺口引力；结合成交量与消息判断</td></tr>
+<tr><td>价格反转</td><td>涨跌停／连板</td><td>涨停、跌停、连板后的短期表现</td><td>A 股特有；需区分封单强度与流动性</td></tr>
+<tr><td>价格反转</td><td>52 周高／低点距离</td><td>close / 52 周高点；close / 52 周低点</td><td>长期反转或锚定，方向不稳定，需分市场检验</td></tr>
+<tr><td>价格反转</td><td>深度回撤后修复</td><td>距历史高点回撤、回撤持续时间</td><td>左侧抄底须配合基本面与流动性</td></tr>
+<tr><td>统计回归</td><td>一阶自相关 AR(1)</td><td>滚动估计日收益自回归系数</td><td>显著为负利于反转，为正利于趋势</td></tr>
+<tr><td>统计回归</td><td>方差比 VR</td><td>多期收益方差 / 单期方差的期数倍</td><td>VR &lt; 1 均值回归，&gt; 1 趋势；滚动检验</td></tr>
+<tr><td>统计回归</td><td>Hurst 指数</td><td>收益率序列长记忆性</td><td>H &lt; 0.5 支持回归；作为过滤而非唯一信号</td></tr>
+<tr><td>统计回归</td><td>OU 半衰期</td><td>用 Ornstein-Uhlenbeck 过程拟合偏离速度</td><td>决定持有期与止损距离；过慢不做</td></tr>
+<tr><td>统计回归</td><td>协整残差／配对价差 z-score</td><td>配对回归残差 (spread − mean) / std</td><td>核心开平仓信号；协整关系要滚动复核</td></tr>
+<tr><td>统计回归</td><td>配对相关性／距离</td><td>收益率相关、价差欧氏距离、行业相似度</td><td>候选配对筛选；高相关不等于协整</td></tr>
+<tr><td>统计回归</td><td>配对 beta／对冲比例</td><td>配对回归斜率或协整向量</td><td>决定对冲比例；错配会产生方向暴露</td></tr>
+<tr><td>统计回归</td><td>相对强弱比／比价</td><td>A 价格 / B 价格偏离其滚动均值</td><td>跨品种套利；注意比价趋势性漂移</td></tr>
+<tr><td>统计回归</td><td>基差偏离</td><td>期货 − 现货、ETF IOPV 溢折价、ADR 溢价</td><td>偏离回归中枢；需考虑持有成本与交割</td></tr>
+<tr><td>统计回归</td><td>跨期价差</td><td>近月 − 远月价差的均值与偏离</td><td>回归 + Carry 双重来源；注意展期</td></tr>
+<tr><td>统计回归</td><td>跨市场价差</td><td>同一资产不同市场的价差</td><td>受汇率、资本管制、交易时差影响</td></tr>
+<tr><td>统计回归</td><td>曲线曲率／蝶式价差</td><td>利率曲线或波动率曲面的相对价值</td><td>统计套利的高级形态；需专业定价</td></tr>
+<tr><td>统计回归</td><td>可转债转股溢价率</td><td>转债价格 / 转股价值 − 1</td><td>与正股、纯债价值联合回归；条款风险</td></tr>
+<tr><td>统计回归</td><td>同行业相对估值比价</td><td>PE／PB 相对行业或同类的 z-score</td><td>慢变量回归；需控制质量差异</td></tr>
+<tr><td>波动与分布</td><td>实现波动率</td><td>过去 N 日收益标准差</td><td>高波动时反转更强，但尾部风险更大</td></tr>
+<tr><td>波动与分布</td><td>振幅／高低价差</td><td>(high − low) / 前收盘</td><td>过度波动后回归的辅助过滤</td></tr>
+<tr><td>波动与分布</td><td>短期／长期波动率比</td><td>RV_short / RV_long</td><td>波动收缩后易均值回归；扩张期慎用</td></tr>
+<tr><td>波动与分布</td><td>偏度／极端收益</td><td>过去收益偏度、最大单日收益</td><td>彩票偏好与反转；MAX 效应</td></tr>
+<tr><td>波动与分布</td><td>特质波动率／残差收益</td><td>剔除市场、行业后的残差波动与残差收益</td><td>残差反转更纯粹；需风险模型</td></tr>
+<tr><td>流动性与微观</td><td>买卖价差</td><td>最优买价与卖价之差</td><td>反转收益必须显著超过价差与费用</td></tr>
+<tr><td>流动性与微观</td><td>Amihud 非流动性</td><td>平均 abs(收益) / 成交额</td><td>非流动性溢价；越高越难交易</td></tr>
+<tr><td>流动性与微观</td><td>换手率</td><td>成交量 / 流通股本</td><td>高换手→投机过度→回归；低换手→难退出</td></tr>
+<tr><td>流动性与微观</td><td>成交量 z-score／量价背离</td><td>成交量滚动 z 值、量价相关系数</td><td>异常放量后的回归；放量下跌需看承接</td></tr>
+<tr><td>流动性与微观</td><td>订单不平衡 OBI</td><td>买卖盘口差、主动买／卖成交差</td><td>短线回归信号；仅限逐笔数据</td></tr>
+<tr><td>流动性与微观</td><td>大单净流入</td><td>主动大单买入 − 卖出金额</td><td>资金流方向；数据供应商口径差异大</td></tr>
+<tr><td>流动性与微观</td><td>VWAP 偏离／尾盘效应</td><td>价格相对成交均价的偏离、收盘前冲击</td><td>日内回归；交易成本敏感</td></tr>
+<tr><td>流动性与微观</td><td>盘口深度／冲击成本</td><td>盘口挂单量、吃单后的价格变化</td><td>决定容量与可实现收益，不是选股信号</td></tr>
+<tr><td>情绪与资金</td><td>新闻情绪极端值</td><td>情绪指标的分位数或 z-score</td><td>极端负面后过度反应修复；NLP 质量决定成败</td></tr>
+<tr><td>情绪与资金</td><td>分析师过度反应</td><td>短期评级／目标价大幅调整</td><td>修正太快后回归；样本少需谨慎</td></tr>
+<tr><td>情绪与资金</td><td>社交媒体／搜索热度</td><td>帖子量、搜索指数、关注度</td><td>散户关注度极高时反转概率上升</td></tr>
+<tr><td>情绪与资金</td><td>资金流反转</td><td>ETF 申赎、北向资金、融资余额的极端值</td><td>拥挤交易反转；北向数据口径需注意</td></tr>
+<tr><td>情绪与资金</td><td>指数调仓冲击</td><td>成分调整前后收益、成交量</td><td>调仓结束后价格压力缓解</td></tr>
+<tr><td>情绪与资金</td><td>财报后过度反应</td><td>公告后 1–5 日异常收益</td><td>与事件驱动交叉；需事件日历</td></tr>
+<tr><td>基本面与估值</td><td>估值历史分位</td><td>PE／PB／PS 自身历史 z-score</td><td>高估值→未来回归；需剔除成长差异</td></tr>
+<tr><td>基本面与估值</td><td>股债性价比 ERP</td><td>盈利收益率 − 国债收益率</td><td>极端值对权益中期收益有指引</td></tr>
+<tr><td>基本面与估值</td><td>盈利均值回归</td><td>ROE、利润率相对行业／自身历史的偏离</td><td>质量反转；周期股需调整</td></tr>
+<tr><td>基本面与估值</td><td>商品库存／供需缺口</td><td>库存消费比、库存偏离历史均值</td><td>商品价格回归的锚；季节调整</td></tr>
+<tr><td>基本面与估值</td><td>汇率购买力平价偏离</td><td>实际汇率相对长期均值</td><td>长期慢变量；套息会压制回归</td></tr>
+<tr><td>基本面与估值</td><td>利率均值回归</td><td>利率相对政策利率或长期均衡的偏离</td><td>债券回归交易；宏观 regime 依赖强</td></tr>
+<tr><td>环境过滤</td><td>趋势强度</td><td>ADX、效率比、均线斜率</td><td>低 ADX／低 ER 环境才启用反转</td></tr>
+<tr><td>环境过滤</td><td>波动率状态</td><td>波动率分位、隐波水平</td><td>极高波动下反转策略尾部风险大（拥挤）</td></tr>
+<tr><td>环境过滤</td><td>相关性／市场宽度</td><td>平均相关性、涨跌家数比</td><td>相关性上升时分散失效，反转共振</td></tr>
+<tr><td>环境过滤</td><td>日历／时段效应</td><td>月初月末、周内、节假日、日内时段</td><td>小容量短周期；必须扣成本验证</td></tr>
+</tbody></table></div>
+<hr>
+<h3 id="h13">2.3 事件驱动</h3>
+<p><strong>定位</strong>：押注特定事件发生前后，信息尚未被完全定价。事件是标签，真正赚的是<strong>信息解读优势</strong>和<strong>承担事件不确定性</strong>的钱。它天然二元、样本少、容量小、流动差。</p>
+<p><strong>收益来源</strong>：</p>
+<ul>
+<li><strong>信息处理</strong>：更快、更准地解读公告、法律文件、监管流程、临床数据、财报细节。</li>
+<li><strong>概率与赔率定价</strong>：市场给事件结果的价格包含情绪与约束，你比别人更会算成功概率与时间价值。</li>
+<li><strong>流动性补偿</strong>：事件前后是市场最不确定的时候，愿意在此刻成交的人收取流动性溢价。</li>
+<li><strong>制度与流程知识</strong>：并购审批、破产重整、指数规则、法律程序有固定路径，专业人士更能判断时间与结果。</li>
+</ul>
+<p><strong>子策略地图</strong>：</p>
+<ul>
+<li><strong>并购套利（merger arb）</strong>：公告后买入被收购方，持有到交割，赚取价差；换股型需做空收购方。</li>
+<li><strong>困境债／破产重组</strong>：违约、重组、清算、债转股；赚取困境风险溢价与清算价值。</li>
+<li><strong>特殊机会</strong>：分拆（spin-off）、要约收购、配股、供股、回购、资产剥离。</li>
+<li><strong>盈余公告漂移（PEAD）与公告后过度反应</strong>：盈利惊喜后的缓慢漂移或短期修复。</li>
+<li><strong>分析师预期修正</strong>：评级、目标价、一致预期的变化。</li>
+<li><strong>新闻／舆情事件</strong>：自然灾害、事故、召回、诉讼、管理层变动。</li>
+<li><strong>监管／审批／政策事件</strong>：反垄断、药品审批、关税、制裁、行业政策。</li>
+<li><strong>临床／产品事件</strong>：临床分期数据读出、FDA／药监审批、新品发布。</li>
+<li><strong>宏观事件</strong>：利率决议、非农、CPI、选举、地缘冲突。</li>
+</ul>
+<p><strong>三笔账</strong>：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>账</th><th>量级</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>能赚多少</td><td>并购套利年化约 <strong>5%–8%</strong>；困境债／特殊机会 <strong>8%–15%</strong>（容量小、不流动）；多元事件基金扣成本后 <strong>6%–12%</strong> 常见</td><td>单笔成功事件可赚 10%–30%；事件窗口小、容量有限。并购价差年化要按完成概率和完成时间加权，不能只看毛价差。</td></tr>
+<tr><td>能亏多少</td><td>组合正常回撤 <strong>10%–20%</strong>，事件潮／危机 <strong>25%–35%+</strong></td><td>二元结果：并购告吹单日 −20% 到 −40%；药企临床失败 −30% 到 −70%；财报／指引暴雷 −10% 到 −30%；做空还可能被逼空，理论亏损无限。流动性差时想跑跑不掉。</td></tr>
+<tr><td>凭什么玩</td><td>信息处理速度 + 法律／行业深度 + 概率定价 + 流动性补偿</td><td>要能读合同、监管文件、临床数据，有专家网络与法务风控，有能承受单笔归零的资本。只看公开新闻标题就冲进去，多半是对方的退出流动性。</td></tr>
+</tbody></table></div>
+<p><strong>典型结构</strong>：事件日历与分类 → 事件池筛选（合规、流动性、可交易）→ 概率—赔率模型（完成概率 × 时间成本）→ 小仓位、分散、相关性约束 → 硬止损／对冲 → 事件后退出。</p>
+<p><strong>什么时候会失效</strong>：信息扩散越来越快，公告前已反映；事件样本太少，回测统计不显著；新闻数据有未来函数；crowding 使价差极窄；监管否决、融资失败、临床失败等尾部低估；流动性不足导致无法退出。</p>
+<p><strong>因子清单（事件驱动）</strong>：</p>
+<div class="table-wrap"><table class="factor">
+<thead><tr><th>因子族</th><th>因子</th><th>计算 / 含义</th><th>用法要点</th></tr></thead>
+<tbody>
+<tr><td>事件属性</td><td>事件类型与分类</td><td>并购、重组、分拆、增发、回购、解禁、停牌复牌、监管、诉讼、临床、产品、宏观</td><td>决定逻辑与样本池；不同类型不可混回测</td></tr>
+<tr><td>事件属性</td><td>公告日与公告时点</td><td>事件首次公告日期、盘前／盘后／盘中</td><td>对齐时间线，严防未来数据</td></tr>
+<tr><td>事件属性</td><td>事件强度</td><td>公告金额、涉及市值比、异常成交量与波动率</td><td>小事件易被忽略，大事件常已 pricing</td></tr>
+<tr><td>事件属性</td><td>事件窗口异常收益 CAR</td><td>公告前 (−N, 0) 与公告后 (0, +N) 累计异常收益</td><td>判断市场是否已定价、漂移是否持续</td></tr>
+<tr><td>事件属性</td><td>盈余惊喜 SUE</td><td>(实际 EPS − 一致预期) / 预期标准差</td><td>PEAD 的核心变量；需保留发布时点</td></tr>
+<tr><td>事件属性</td><td>营收惊喜</td><td>实际营收相对预期；利润率变化</td><td>补足 EPS 信息；区分一次性项目</td></tr>
+<tr><td>事件属性</td><td>盈利指引变化</td><td>管理层给出的前瞻指引上调／下调</td><td>往往比已实现业绩更重要</td></tr>
+<tr><td>事件属性</td><td>交易条款</td><td>现金／换股、换股比例、collar、终止费</td><td>并购套利的收益与风险边界</td></tr>
+<tr><td>事件属性</td><td>并购价差与年化</td><td>交割价 / 现价 − 1；按预计交割时间年化</td><td>核心收益指标；需与完成概率联合解读</td></tr>
+<tr><td>事件属性</td><td>隐含完成概率</td><td>由价差与失败后跌幅反推的市场隐含概率</td><td>与自己的概率比较，找预期差</td></tr>
+<tr><td>事件属性</td><td>预计完成时间</td><td>合同期限、审批里程碑、历史同类耗时</td><td>时间越长，年化越低、不确定性越大</td></tr>
+<tr><td>事件属性</td><td>历史同类事件成功率</td><td>按事件类型、行业、规模统计的基准率</td><td>概率模型基准；注意样本选择偏差</td></tr>
+<tr><td>事件属性</td><td>审批里程碑与条件</td><td>反垄断、股东投票、监管批准、融资条件</td><td>关注价差对里程碑的反应</td></tr>
+<tr><td>事件属性</td><td>困境指标</td><td>Altman Z、违约距离、CDS 利差、债券价格、现金消耗</td><td>破产／重组概率；与股权回收价值</td></tr>
+<tr><td>事件属性</td><td>重组／清算价值</td><td>资产重估、债务结构、债权人优先级</td><td>困境债的核心；需法律与会计专业度</td></tr>
+<tr><td>预期与分析</td><td>分析师评级与目标价修正</td><td>上调／下调家数、目标价变化幅度</td><td>预期修正漂移；发布有滞后</td></tr>
+<tr><td>预期与分析</td><td>一致预期变化</td><td>EPS／营收一致预期的 1–3 个月变化</td><td>比绝对水平更有信息量</td></tr>
+<tr><td>预期与分析</td><td>预期分歧与覆盖数</td><td>分析师预测标准差、覆盖人数</td><td>高分歧→波动大；低覆盖→信息效率低</td></tr>
+<tr><td>预期与分析</td><td>财报电话会语调</td><td>管理层语调、回避程度、信心词频</td><td>文本因子；需说话人分离与对齐</td></tr>
+<tr><td>预期与分析</td><td>应计与盈余质量</td><td>应计利润比例、现金流 / 净利润</td><td>识别盈余管理，提高惊喜可信度</td></tr>
+<tr><td>新闻舆情</td><td>新闻情绪</td><td>新闻标题／正文的情绪得分</td><td>极端情绪、增量信息；单条噪声大</td></tr>
+<tr><td>新闻舆情</td><td>新闻热度与覆盖量</td><td>新闻条数、来源数、突发速度</td><td>热度骤升常伴过度反应或短期动量</td></tr>
+<tr><td>新闻舆情</td><td>新闻新颖度／来源可信度</td><td>首次报道、独家、权威来源</td><td>重复旧闻没有信息量</td></tr>
+<tr><td>新闻舆情</td><td>社交媒体情绪与热度</td><td>帖子量、转发量、情绪变化</td><td>散户事件；极端热度可反向</td></tr>
+<tr><td>新闻舆情</td><td>搜索指数变化</td><td>Google／百度搜索趋势的突变</td><td>关注度代理；低频滞后</td></tr>
+<tr><td>新闻舆情</td><td>供应链／行业溢出</td><td>同行业、客户、供应商的关联事件</td><td>事件传导；需产业链关系数据</td></tr>
+<tr><td>监管与临床</td><td>临床分期与数据读出</td><td>I／II／III 期、主要终点、历史读出成功率</td><td>二元事件；失败尾部极大</td></tr>
+<tr><td>监管与临床</td><td>审批里程碑</td><td>受理、审评、现场核查、批准／拒绝日期</td><td>为事件日历与概率更新提供节点</td></tr>
+<tr><td>监管与临床</td><td>监管问询／处罚</td><td>问询函、立案、罚款、整改</td><td>短期负面冲击与不确定性</td></tr>
+<tr><td>监管与临床</td><td>诉讼概率与赔偿</td><td>案件类型、历史胜率、潜在赔偿额</td><td>尾部；可用事件研究估计</td></tr>
+<tr><td>监管与临床</td><td>专利与知识产权</td><td>专利到期、诉讼、授权</td><td>医药／科技事件的核心</td></tr>
+<tr><td>监管与临床</td><td>政策、关税、制裁</td><td>政策文本、受益／受损行业映射</td><td>宏观事件驱动；需文本分类</td></tr>
+<tr><td>资金与持仓</td><td>事件前后资金流</td><td>成交额、大单净流入、北向、ETF 申赎</td><td>确认市场反应；也可是冲击来源</td></tr>
+<tr><td>资金与持仓</td><td>期权隐含波动率与偏斜</td><td>公告前 IV、IV crush、skew、put／call</td><td>市场已预期的波动；事件后常回落</td></tr>
+<tr><td>资金与持仓</td><td>期权未平仓与 gamma</td><td>OI 分布、gamma exposure</td><td>事件与到期共振，放大波动</td></tr>
+<tr><td>资金与持仓</td><td>空头兴趣与借券成本</td><td>short interest、days-to-cover、借券费</td><td>逼空风险；事件利多时空头回补</td></tr>
+<tr><td>资金与持仓</td><td>机构持仓</td><td>13F、基金持仓、股东结构 — 均有滞后</td><td>只做慢变量，不能当实时数据</td></tr>
+<tr><td>资金与持仓</td><td>内部人交易</td><td>高管／董事增减持、回购公告、减持计划</td><td>信息含量高但需区分流动性动机</td></tr>
+<tr><td>资金与持仓</td><td>解禁规模与时间</td><td>限售股解禁量 / 流通盘、解禁日</td><td>供给冲击；A 股尤其重要</td></tr>
+<tr><td>宏观与日历</td><td>宏观数据惊喜</td><td>实际值 − 预期值，按历史标准差标准化</td><td>CPI、非农、PMI 等；影响利率与汇率</td></tr>
+<tr><td>宏观与日历</td><td>央行与利率决议</td><td>政策利率、点阵图、前瞻指引变动</td><td>事件窗口交易；关注预期 vs 实际</td></tr>
+<tr><td>宏观与日历</td><td>地缘与选举</td><td>冲突、选举、贸易谈判、制裁</td><td>长尾事件，模型化极难，适合风险预算</td></tr>
+<tr><td>宏观与日历</td><td>事件日历</td><td>财报日、解禁日、期权到期、指数调仓、股东大会</td><td>提前建立事件池，防止漏事件</td></tr>
+<tr><td>宏观与日历</td><td>天气与灾害</td><td>台风、干旱、洪水、地震</td><td>商品与保险事件驱动；地理数据</td></tr>
+<tr><td>事后反应</td><td>公告后异常收益 CAR</td><td>公告后 1／3／5／20 日累计异常收益</td><td>PEAD 或过度反应；样本外验证</td></tr>
+<tr><td>事后反应</td><td>公告后漂移衰减</td><td>CAR 随时间衰减的速度</td><td>决定持有期；越长容量越小</td></tr>
+<tr><td>事后反应</td><td>成交量／波动率衰减</td><td>事件后成交量、波动率相对事件前的比例</td><td>情绪冷却；可做退出信号</td></tr>
+<tr><td>事后反应</td><td>分析师修正滞后</td><td>公告后分析师修正的时滞与幅度</td><td>漂移的解释变量之一</td></tr>
+</tbody></table></div>
+<hr>
+<h3 id="h14">2.4 截面动量与多因子</h3>
+<p><strong>定位</strong>：横截面选股／选资产——按某类特征（因子）打分排序，买入高分位、卖出低分位，或只做多。收益来自<strong>风险溢价 + 行为偏差 + 机构约束</strong>。因子是“可排序的特征”，单因子波动很大；真正可投资的是多因子组合与风格纪律。</p>
+<p><strong>收益来源</strong>：</p>
+<ul>
+<li><strong>风险补偿</strong>：价值、低波、质量、规模等暴露对应基本面风险或流动性风险；投资者因长期忍受“不舒服”的暴露而获得溢价。</li>
+<li><strong>行为偏差</strong>：动量、反转、盈余漂移来自反应不足与反应过度；彩票偏好、过度自信、注意力有限。</li>
+<li><strong>机构约束</strong>：考核周期、跟踪误差、风险预算、被迫卖出与再平衡，使定价偏离得以持续。</li>
+</ul>
+<p><strong>子策略地图</strong>：</p>
+<ul>
+<li><strong>单因子</strong>：价值、质量、成长、低波、动量、反转、红利、规模、投资、盈利、流动性、行为（彩票／关注度）。</li>
+<li><strong>多因子组合</strong>：打分法（z-score／rank／IC 加权）、回归法、机器学习组合；行业／市值／beta 中性化。</li>
+<li><strong>产品形态</strong>：多空对冲、指数增强、Smart Beta、红利低波、质量价值风格。</li>
+<li><strong>事件增强</strong>：分析师预期修正、盈余惊喜、财报后漂移融入多因子。</li>
+<li><strong>组合层</strong>：风险模型、优化器、换手约束、容量约束。</li>
+</ul>
+<p><strong>三笔账</strong>：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>账</th><th>量级</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>能赚多少</td><td>分散的多因子多空年化超额约 <strong>3%–8%</strong>、Sharpe 约 <strong>0.4–1.0</strong>；单因子波动更大</td><td>Long-only 的绝大部分收益是股票 beta，不能把全部收益算成 alpha；因子公开后会拥挤、衰减。</td></tr>
+<tr><td>能亏多少</td><td>正常回撤 <strong>20%–30%</strong>，危机或杠杆下更深；因子可连输 <strong>5–10 年</strong></td><td>美股价值因子 2017–2020 长期跑输；2009 年反弹中动量多空遭遇历史级空头回补。加杠杆会把“暂时跑输”变成“永久出局”。</td></tr>
+<tr><td>凭什么玩</td><td>风险补偿 + 行为偏差 + 机构约束</td><td>门槛是<strong>低成本、分散、耐心、纪律再平衡、干净的点时（point-in-time）数据</strong>。公开因子人人可复制，赚的是承受周期性落后的钱，不是秘密公式。</td></tr>
+</tbody></table></div>
+<p><strong>典型结构</strong>：因子定义 → 数据清洗与中性化 → 单因子检验（IC、分层、换手、衰减）→ 因子相关性聚类 → 多因子合成（等权／ICIR／优化）→ 组合约束与交易成本 → 归因与失效监控。</p>
+<p><strong>什么时候会失效</strong>：因子拥挤、估值过高；数据挖掘与多重检验；行业／市值／beta 未中性化；幸存者偏差、复权错误、财报披露时点前视；换手成本吃掉超额；宏观 regime 切换（利率、通胀、增长）；因子定义漂移。</p>
+<p><strong>因子清单（截面动量与多因子）</strong>：</p>
+<div class="table-wrap"><table class="factor">
+<thead><tr><th>因子族</th><th>因子</th><th>计算 / 含义</th><th>用法要点</th></tr></thead>
+<tbody>
+<tr><td>价值与估值</td><td>账面市值比 B/P</td><td>账面净资产 / 市值</td><td>经典价值因子；金融、周期股需单独处理</td></tr>
+<tr><td>价值与估值</td><td>盈利收益率 E/P</td><td>净利润（或调整后） / 市值</td><td>与市盈率互为倒数；负盈利公司需剔除</td></tr>
+<tr><td>价值与估值</td><td>销售、现金流、EBITDA 估值</td><td>S/P、CF/P、FCF yield、EBITDA/EV</td><td>对盈利波动大的公司更稳；注意资本开支</td></tr>
+<tr><td>价值与估值</td><td>股息率</td><td>近 12 月股息 / 股价；预期股息率</td><td>与红利因子高度相关；区分一次性高股息</td></tr>
+<tr><td>价值与估值</td><td>历史估值分位</td><td>PE／PB 相对自身过去 3–5 年的分位</td><td>慢变量；成长股会长期高位，慎用</td></tr>
+<tr><td>价值与估值</td><td>相对行业／同类估值</td><td>相对行业中位数或匹配组的折溢价</td><td>控制行业差异；避免行业 beta 混入</td></tr>
+<tr><td>价值与估值</td><td>Graham 数／有形资产价值</td><td>净资产、有形资产相对市值的折扣</td><td>深度价值；小盘与价值风险叠加</td></tr>
+<tr><td>质量与盈利</td><td>ROE／ROA／ROIC</td><td>各口径资本回报率；ROIC − WACC</td><td>质量核心；杠杆差异要用 ROIC 校正</td></tr>
+<tr><td>质量与盈利</td><td>毛利率、营业利润率、净利率</td><td>利润表各层利润率及其稳定性</td><td>高而稳的利润率更可信；看趋势</td></tr>
+<tr><td>质量与盈利</td><td>盈利稳定性</td><td>过去 N 年盈利／ROE 的波动或下修次数</td><td>低波动盈利获溢价；周期行业需调整</td></tr>
+<tr><td>质量与盈利</td><td>应计利润</td><td>(净利润 − 经营现金流) / 总资产</td><td>高应计→盈余质量差；经典质量信号</td></tr>
+<tr><td>质量与盈利</td><td>现金流 / 净利润</td><td>经营现金流与净利润之比</td><td>利润含金量；持续大于 1 更健康</td></tr>
+<tr><td>质量与盈利</td><td>财务杠杆与利息覆盖</td><td>资产负债率、净负债／EBITDA、EBIT／利息</td><td>高杠杆在信用收缩期杀伤大</td></tr>
+<tr><td>质量与盈利</td><td>Piotroski F-score</td><td>9 项盈利、杠杆、流动性、运营指标打分</td><td>低估值股票中筛高质量；小盘样本</td></tr>
+<tr><td>质量与盈利</td><td>资产周转与运营效率</td><td>营收／资产、存货与应收周转天数</td><td>运营质量；行业差异大，需中性化</td></tr>
+<tr><td>成长</td><td>营收增速</td><td>近季／近 12 月营收同比及加速</td><td>高增长需区分内生与外延</td></tr>
+<tr><td>成长</td><td>净利润／EPS 增速</td><td>同比、环比加速、连续超预期</td><td>负基数、周期高点失真</td></tr>
+<tr><td>成长</td><td>现金流增速</td><td>经营现金流同比增速</td><td>比利润难操纵；波动大</td></tr>
+<tr><td>成长</td><td>分析师预期增速</td><td>未来 1–2 年 EPS 一致预期增速</td><td>含预期信息；也要预期 surprise</td></tr>
+<tr><td>成长</td><td>研发、资本开支与内生增长</td><td>R&amp;D／营收、Capex 增速、有机增长</td><td>研发不一定转化为回报；分行业</td></tr>
+<tr><td>动量</td><td>12−1 动量</td><td>过去 12 个月收益剔除最近 1 个月</td><td>横截面多空最经典；按行业中性</td></tr>
+<tr><td>动量</td><td>6−1／3−1 动量</td><td>更短窗口的动量，剔除最近 1 月</td><td>对 A 股等市场窗口不同，需检验</td></tr>
+<tr><td>动量</td><td>残差动量</td><td>剔除市场／风格后的特质收益动量</td><td>更纯；依赖风险模型</td></tr>
+<tr><td>动量</td><td>行业／板块动量</td><td>行业指数收益、行业相对强度</td><td>行业轮动；关注拥挤</td></tr>
+<tr><td>动量</td><td>盈利动量与分析师修正</td><td>EPS 预期修正、上调家数、目标价变化</td><td>基本面动量；月度更新</td></tr>
+<tr><td>动量</td><td>52 周高点距离</td><td>close / 52 周高点 − 1</td><td>接近新高偏强；可归动量或行为</td></tr>
+<tr><td>反转</td><td>短期反转</td><td>过去 1／5／20 日收益取负</td><td>与动量相反；需成本与流动性过滤</td></tr>
+<tr><td>反转</td><td>长期反转</td><td>过去 3–5 年收益取负</td><td>长期过度反应；与价值相关</td></tr>
+<tr><td>低波与风险</td><td>历史波动率</td><td>过去 N 日收益标准差（可年化）</td><td>低波异象；杠杆约束解释部分溢价</td></tr>
+<tr><td>低波与风险</td><td>beta</td><td>对市场收益的回归系数</td><td>低 beta 异象；需长窗口估计</td></tr>
+<tr><td>低波与风险</td><td>特质波动率 IVOL</td><td>风险模型残差的标准差</td><td>彩票偏好下高 IVOL 收益低</td></tr>
+<tr><td>低波与风险</td><td>下行波动／最大回撤</td><td>只算负收益的波动、区间最大回撤</td><td>下行风险偏好；比总波动更贴近痛苦</td></tr>
+<tr><td>低波与风险</td><td>偏度／协偏度</td><td>收益三阶矩、对市场的尾部相关</td><td>彩票型高偏度股票收益低</td></tr>
+<tr><td>规模</td><td>市值</td><td>总市值、流通市值、自由流通市值</td><td>小规模溢价；A 股壳价值与流动性影响大</td></tr>
+<tr><td>流动性</td><td>换手率</td><td>成交量 / 流通股本</td><td>高换手常为负向；也代表交易成本</td></tr>
+<tr><td>流动性</td><td>Amihud 非流动性／成交额</td><td>平均 abs(收益) / 成交额</td><td>非流动性溢价；容量约束</td></tr>
+<tr><td>流动性</td><td>买卖价差、零收益天数</td><td>有效价差；无成交天数占比</td><td>交易成本与可交易性筛选</td></tr>
+<tr><td>红利与股东回报</td><td>分红率／股息增长</td><td>股息 / 净利润；股息连续增长年数</td><td>红利质量；高分红陷阱需查现金流</td></tr>
+<tr><td>红利与股东回报</td><td>回购收益率</td><td>回购金额 / 市值</td><td>股东回报；需区分执行与公告</td></tr>
+<tr><td>红利与股东回报</td><td>股东总回报</td><td>股息 + 回购、股息再投资回报</td><td>更全面的回报口径</td></tr>
+<tr><td>投资与资产</td><td>资本开支强度</td><td>Capex / 总资产或营收</td><td>投资因子；高投资常伴低回报</td></tr>
+<tr><td>投资与资产</td><td>资产增长／净营运资本</td><td>总资产同比、营运资本变动</td><td>资产扩张异象；周期与融资约束</td></tr>
+<tr><td>预期</td><td>分析师覆盖与预测分歧</td><td>覆盖人数、预测标准差</td><td>低覆盖→信息效率低；分歧→波动</td></tr>
+<tr><td>预期</td><td>一致预期变化</td><td>未来 1–2 年 EPS 预期的变化</td><td>预期修正动量；注意发布日期</td></tr>
+<tr><td>预期</td><td>盈余惊喜 SUE</td><td>实际 − 预期，除以预期标准差</td><td>PEAD；需保留 point-in-time 预期</td></tr>
+<tr><td>资金与持仓</td><td>资金流</td><td>个股主力净流入、ETF、北向、融资余额</td><td>与流动性、动量相关；口径差异大</td></tr>
+<tr><td>资金与持仓</td><td>机构持仓与内部人</td><td>13F、基金重仓、高管增减持</td><td>滞后；可作为慢变量或事件</td></tr>
+<tr><td>资金与持仓</td><td>空头兴趣／借券成本</td><td>short interest、days-to-cover</td><td>拥挤空头有逼空风险；A 股受限</td></tr>
+<tr><td>行为与彩票</td><td>MAX／彩票偏好</td><td>过去 1 月最大单日收益</td><td>高 MAX 未来收益低；散户偏好代理</td></tr>
+<tr><td>行为与彩票</td><td>关注度</td><td>搜索指数、社交媒体讨论量、新闻热度</td><td>高关注短多长空；需文本数据</td></tr>
+<tr><td>行为与彩票</td><td>价格水平、上市年龄、名称效应</td><td>低价股、次新股、股票名称／代码特征</td><td>A 股特色；易受制度与炒作影响，慎用</td></tr>
+<tr><td>宏观与风险</td><td>行业与风格 beta</td><td>对行业、利率、信用、商品、汇率的敏感度</td><td>风险模型与宏观情景分析</td></tr>
+<tr><td>宏观与风险</td><td>ESG 与气候暴露</td><td>ESG 评级、碳排放强度、转型风险</td><td>数据口径差异大；长期配置因子</td></tr>
+<tr><td>因子模型</td><td>Fama-French 3／5、Carhart 4、q-factor</td><td>市场、规模、价值、盈利、投资、动量、质量等基准</td><td>用于归因、风险控制与判断是否真有 alpha</td></tr>
+</tbody></table></div>
+<hr>
+<h3 id="h15">2.5 Carry／期限结构</h3>
+<p><strong>定位</strong>：持有高 carry 的资产，赚取<strong>持有收益 + 展期收益 − 融资成本</strong>。它在大多数月份稳定小赚，是典型的“收保险费”策略：负偏、尾部重。范围包括外汇套息、商品期限结构、债券 carry 与 roll-down、股息 carry、加密资金费率。</p>
+<p><strong>收益来源</strong>：</p>
+<ul>
+<li><strong>风险溢价</strong>：承担风险偏好反转、流动性枯竭、汇率尾部、商品供给冲击的保险费。</li>
+<li><strong>展期／滚动收益</strong>：期货贴水（backwardation）时做多近月、滚动到远月的正收益；曲线的形状本身是收益来源。</li>
+<li><strong>持有收益</strong>：债券票息、股息、借贷利率、资金费率；carry 的核心是“什么都不发生也能赚”。</li>
+</ul>
+<p><strong>子策略地图</strong>：</p>
+<ul>
+<li><strong>外汇套息</strong>：做多高利差货币、做空低利差货币；利差 × 波动率目标。</li>
+<li><strong>商品期限结构</strong>：做多 backwardation、做空 contango；展期收益 + 库存。</li>
+<li><strong>债券 carry 与 roll-down</strong>：持有高收益债券、骑乘收益率曲线、跨市场利差。</li>
+<li><strong>期限结构斜率／曲率交易</strong>：10Y−2Y、蝶式价差。</li>
+<li><strong>股息 carry</strong>：股息期货、分红季、回购。</li>
+<li><strong>加密 carry</strong>：永续资金费率、期现基差、质押收益、借贷利差。</li>
+<li><strong>波动率 carry</strong>：与波动率风险溢价重叠，归入 2.6。</li>
+</ul>
+<p><strong>三笔账</strong>：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>账</th><th>量级</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>能赚多少</td><td>外汇套息长期年化约 <strong>3%–6%</strong>、波动 8%–12%、Sharpe 约 <strong>0.4–0.7</strong>；分散的商品／债券 carry 组合年化 <strong>5%–10%</strong></td><td>大多数月份赚钱，看起来像稳定提款机；收益随风险偏好周期变化。</td></tr>
+<tr><td>能亏多少</td><td>平时慢涨，危机 1–3 个月可回吐 <strong>20%–30%</strong>，峰值回撤 <strong>30%–40%</strong>；高杠杆更深</td><td>2008 年、2024 年 8 月日元套息平仓是标准提醒。止损在隔夜跳空和流动性枯竭前经常无效。</td></tr>
+<tr><td>凭什么玩</td><td>承担全球风险偏好反转、流动性枯竭、汇率尾部的保险费</td><td>需要<strong>跨市场执行、低融资成本、波动率目标、尾部对冲、regime 风控</strong>。只挑收益率最高货币死扛的人，不是在收 carry，是在捡雷。</td></tr>
+</tbody></table></div>
+<p><strong>典型结构</strong>：计算各资产 carry（利率、展期、股息、资金费率）→ 按波动率标准化 → 分散到多国／多商品／多曲线 → 风险偏好与波动率 regime 降杠杆 → 尾部对冲（期权、风险平价）→ 展期与展期成本管理。</p>
+<p><strong>什么时候会失效</strong>：利差收窄、融资成本上升；风险偏好反转（carry 是 risk-on 代理）；央行干预汇率；流动性危机；商品库存过剩或供给冲击改变曲线；高杠杆遇到跳空；拥挤交易同时平仓。</p>
+<p><strong>因子清单（Carry／期限结构）</strong>：</p>
+<div class="table-wrap"><table class="factor">
+<thead><tr><th>因子族</th><th>因子</th><th>计算 / 含义</th><th>用法要点</th></tr></thead>
+<tbody>
+<tr><td>利率与利差</td><td>利差（利率差）</td><td>两国政策利率或短端收益率之差</td><td>外汇套息的核心；实际利率差更稳</td></tr>
+<tr><td>利率与利差</td><td>远期升贴水</td><td>远期汇率相对即期贴水，年化</td><td>利差的市场定价；套息收益的框架</td></tr>
+<tr><td>利率与利差</td><td>政策利率与预期</td><td>当前政策利率、市场对未来加降息的定价</td><td>预期变化主导汇率与 carry 反转</td></tr>
+<tr><td>利率与利差</td><td>实际利率</td><td>名义利率 − 通胀预期</td><td>比名义利差更真实；黄金、汇率</td></tr>
+<tr><td>利率与利差</td><td>利差交易拥挤度</td><td>高利差货币多头仓位、相关性</td><td>极端拥挤→反转风险</td></tr>
+<tr><td>债券与曲线</td><td>曲线斜率</td><td>10Y − 2Y、30Y − 10Y 收益率差</td><td>期限结构交易；经济周期信号</td></tr>
+<tr><td>债券与曲线</td><td>曲线曲率</td><td>2Y − 2×5Y + 10Y（蝶式）</td><td>相对价值交易；需久期中性</td></tr>
+<tr><td>债券与曲线</td><td>期限溢价</td><td>长期利率中的期限补偿（模型估计）</td><td>慢变量；与宏观风险相关</td></tr>
+<tr><td>债券与曲线</td><td>债券 carry</td><td>票息 + 收益率曲线变化带来的 roll-down − 融资成本</td><td>债券 carry 的完整定义</td></tr>
+<tr><td>债券与曲线</td><td>Roll-down（骑乘）</td><td>假设曲线不变时，持有期内收益率下移带来的资本利得</td><td>最好在陡峭曲线短端做</td></tr>
+<tr><td>债券与曲线</td><td>信用利差</td><td>企业债／新兴市场债收益率 − 同期限国债</td><td>信用 carry；违约与流动性风险</td></tr>
+<tr><td>债券与曲线</td><td>主权利差／主权 CDS</td><td>国家信用风险定价</td><td>新兴市场 carry；汇率叠加</td></tr>
+<tr><td>债券与曲线</td><td>盈亏平衡通胀率</td><td>名义债 − 通胀挂钩债的收益率差</td><td>通胀预期与通胀 carry</td></tr>
+<tr><td>债券与曲线</td><td>债券供给与拍卖</td><td>发行计划、拍卖投标倍数、期限分布</td><td>影响曲线与期限溢价；事件驱动</td></tr>
+<tr><td>商品期限结构</td><td>近远月价差</td><td>近月价格 − 远月价格（或远月贴水）</td><td>正值→backwardation；曲线形状</td></tr>
+<tr><td>商品期限结构</td><td>年化展期收益 roll yield</td><td>(近月 − 远月) / 远月 × 年化期数</td><td>商品 carry 的核心</td></tr>
+<tr><td>商品期限结构</td><td>升贴水状态</td><td>backwardation／contango 的符号与持续期</td><td>贴水做多、升水做空或避开</td></tr>
+<tr><td>商品期限结构</td><td>基差</td><td>现货 − 期货价格</td><td>与展期收益相关但不同；需交割成本</td></tr>
+<tr><td>商品期限结构</td><td>便利收益</td><td>持有现货相对期货的隐含收益</td><td>库存紧张的直接体现</td></tr>
+<tr><td>商品期限结构</td><td>库存与库存消费比</td><td>交易所库存、商业库存／消费量</td><td>低库存→贴水→正展期收益</td></tr>
+<tr><td>商品期限结构</td><td>仓单与交易所库存</td><td>注册仓单量及变化</td><td>可交割品紧张程度；高频可跟踪</td></tr>
+<tr><td>商品期限结构</td><td>供给与需求缺口</td><td>产量、进口、消费、开工率</td><td>供需平衡表；低频、修正滞后</td></tr>
+<tr><td>商品期限结构</td><td>季节性</td><td>历史同期的价格、库存与曲线形态</td><td>季节调整；样本要长</td></tr>
+<tr><td>商品期限结构</td><td>商品动量</td><td>趋势辅助，与 carry 低相关时组合</td><td>趋势 + carry 双因子 CTA 常见</td></tr>
+<tr><td>权益 carry</td><td>股息率与股息期货</td><td>预期股息 / 股价；股息期货价格</td><td>股息 carry；区分特别股息</td></tr>
+<tr><td>权益 carry</td><td>分红季与股息增长</td><td>分红月份、股息增速、脉冲</td><td>日历效应；分红季前后</td></tr>
+<tr><td>权益 carry</td><td>回购收益率</td><td>回购金额 / 市值</td><td>股东回报；事件确认</td></tr>
+<tr><td>权益 carry</td><td>借券成本</td><td>融券费率、借券可用量</td><td>做空成本；高借券费→拥挤空头</td></tr>
+<tr><td>加密 carry</td><td>永续资金费率</td><td>多头／空头定期支付的费率</td><td>资金费率套利的核心；极端值大</td></tr>
+<tr><td>加密 carry</td><td>期现基差</td><td>交割合约 − 现货；年化基差</td><td>现金套利；到期收敛</td></tr>
+<tr><td>加密 carry</td><td>借贷利率</td><td>交易所／DeFi 的借入借出利率</td><td>利差与流动性；对手方风险</td></tr>
+<tr><td>加密 carry</td><td>质押与流动性挖矿收益</td><td>staking APR、LP 收益、激励</td><td>高 APY 是风险补偿；合约风险</td></tr>
+<tr><td>加密 carry</td><td>稳定币收益率</td><td>货币基金式收益、链上借贷</td><td>与链下利率比较</td></tr>
+<tr><td>风险状态</td><td>波动率水平</td><td>资产实现波动率、VIX</td><td>波动率目标仓位；风险偏好代理</td></tr>
+<tr><td>风险状态</td><td>风险厌恶代理</td><td>信用利差、skew、股权风险溢价</td><td>carry 是 risk-on 的代理；regime 判断</td></tr>
+<tr><td>风险状态</td><td>相关性</td><td>各 carry 资产两两相关</td><td>危机时相关性趋同，分散失效</td></tr>
+<tr><td>风险状态</td><td>拥挤度</td><td>持仓、资金流、波动率卖方的仓位</td><td>拥挤交易反转；尾部信号</td></tr>
+<tr><td>风险状态</td><td>流动性与融资成本</td><td>买卖价差、融资利率、保证金</td><td>决定净 carry 与爆仓概率</td></tr>
+<tr><td>风险状态</td><td>展期与交易成本</td><td>展期滑点、期货换月成本</td><td>净收益的扣除项，必须计入</td></tr>
+<tr><td>风险状态</td><td>汇率与通胀</td><td>汇率水平、购买力、通胀差</td><td>跨币种 carry 的额外风险</td></tr>
+<tr><td>风险状态</td><td>政策与干预</td><td>资本管制、汇率干预、货币政策</td><td>尾部风险；制度性因素</td></tr>
+</tbody></table></div>
+<hr>
+<h3 id="h16">2.6 波动率风险溢价（VRP）</h3>
+<p><strong>定位</strong>：<strong>卖保险</strong>——卖出期权或做空波动率，长期收取隐含波动率高于实现波动率的溢价；或<strong>买保险</strong>——买尾部对冲，反向支付保费。两者是同一枚硬币。核心特征是负偏、尖峰厚尾、高胜率、低赔率。</p>
+<p><strong>收益来源</strong>：</p>
+<ul>
+<li><strong>保险风险溢价</strong>：投资者愿意为规避暴跌／暴涨支付高于公允的保险费；隐含波动率平均高于随后实现波动率（VRP 为正）。</li>
+<li><strong>波动率风险溢价／方差风险溢价</strong>：波动率与方差互换的定价中包含了风险厌恶。</li>
+<li><strong>供需结构</strong>：买方为对冲、为收益增强卖 covered call、为叙事买 call；结构性的保护需求支撑保费。</li>
+</ul>
+<p><strong>子策略地图</strong>：</p>
+<ul>
+<li><strong>卖出型</strong>：裸卖 put（现金担保 put）、covered call、short strangle／straddle、iron condor、put 价差。</li>
+<li><strong>波动率期货</strong>：做空 VIX 期货、做空 contango 展期；VIX ETP 波动大，需谨慎。</li>
+<li><strong>方差／波动率互换</strong>：系统化卖 variance、dispersion trading。</li>
+<li><strong>买保险／尾部对冲</strong>：买长期 put、买 call 保护尾部、VIX call、尾部风险基金。</li>
+<li><strong>波动率择时／目标</strong>：vol-target overlay 不改变来源，只改变仓位。</li>
+</ul>
+<p><strong>三笔账</strong>：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>账</th><th>量级</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>能赚多少</td><td>系统性卖波动率／卖 put 的风险溢价长期约年化 <strong>3%–8%</strong>（对保证金占用），胜率常 <strong>80%–90%</strong>，表面 Sharpe <strong>0.5–1.0</strong></td><td>买尾部保险则反过来：常态每年亏 5%–15%，危机时才大幅获利。收益是负偏的：多数时间小赚，少数时间巨亏。</td></tr>
+<tr><td>能亏多少</td><td>尾部可达 <strong>30%–80%</strong>，取决于杠杆与保护</td><td>2008 年裸卖 put／波动率可亏 50%+；2018 年 2 月 5 日 VIX 翻倍，XIV 一日约 −96%；裸卖认购理论亏损无限，价差可把亏损限制在宽度内；保证金追缴与流动性可在最差时点强平。</td></tr>
+<tr><td>凭什么玩</td><td>保险风险溢价 + 结构性保护需求</td><td>必须有<strong>极端行情下的保证金与流动性管理、尾部对冲、硬性仓位上限、期权定价与希腊字母管理</strong>。没有尾部风险预算，卖期权赚的只是预支未来爆仓的钱，不是稳定 alpha。</td></tr>
+</tbody></table></div>
+<p><strong>典型结构</strong>：选择标的与到期（sell put deltas、collar、put spread）→ 定仓位上限（按 worst-case 亏损计，不按保证金）→ 分散多个标的与到期 → 尾部对冲（买 far OTM put 或 VIX call）→ 滚动展期 → 压力测试（2008、2018-02-05、2020 年 3 月）。</p>
+<p><strong>什么时候会失效</strong>：低波环境卖 vol 收益薄但风险不变；波动率与相关性同时跳升；政策／流动性冲击；ETF 产品结构差异（XIV、SVXY 等）；做空期权产品可能被清算；黑天鹅；卖出过于集中；展期成本上升。</p>
+<p><strong>因子清单（波动率风险溢价）</strong>：</p>
+<div class="table-wrap"><table class="factor">
+<thead><tr><th>因子族</th><th>因子</th><th>计算 / 含义</th><th>用法要点</th></tr></thead>
+<tbody>
+<tr><td>隐含波动率</td><td>隐含波动率 IV</td><td>期权价格反解的波动率</td><td>保费定价基础；按 delta／期限标准化</td></tr>
+<tr><td>隐含波动率</td><td>IV rank／percentile</td><td>当前 IV 在过去 1 年范围中的分位</td><td>高 IV 卖 protection 更划算，但可能是危机前兆</td></tr>
+<tr><td>隐含波动率</td><td>VIX／波动率指数</td><td>标普 30 日隐含波动率指数</td><td>市场温度计；均值回归但非稳定</td></tr>
+<tr><td>隐含波动率</td><td>期限结构</td><td>近月 IV − 远月 IV；VIX／VIX3M 比率</td><td>倒挂（backwardation）是压力信号</td></tr>
+<tr><td>隐含波动率</td><td>波动率偏斜 skew</td><td>25-delta put IV − call IV；风险逆转</td><td>保护需求与尾部定价</td></tr>
+<tr><td>隐含波动率</td><td>蝶式／微笑曲率</td><td>25-delta butterfly</td><td>尾部凸性定价；危机时抬升</td></tr>
+<tr><td>隐含波动率</td><td>隐含相关性</td><td>指数期权隐含的个股相关性</td><td>dispersion trading 的核心</td></tr>
+<tr><td>隐含波动率</td><td>隐含—实现波动之差</td><td>IV − RV；方差风险溢价</td><td>正值常态；极窄或转负是信号</td></tr>
+<tr><td>实际波动率</td><td>实现波动率 RV</td><td>过去 N 日收益标准差</td><td>与 IV 比较；RV 用高频数据更准</td></tr>
+<tr><td>实际波动率</td><td>Parkinson／Garman-Klass／Yang-Zhang</td><td>用高低开收估计波动率</td><td>减少噪声；日内信息更多</td></tr>
+<tr><td>实际波动率</td><td>双幂变差、已实现半方差</td><td>跳跃稳健的波动估计、上行／下行分解</td><td>分离跳跃与连续波动；尾部建模</td></tr>
+<tr><td>实际波动率</td><td>波动率聚集与均值回归</td><td>GARCH、HAR 模型、波动率 z-score</td><td>预测 RV；解释 IV 的期限结构</td></tr>
+<tr><td>实际波动率</td><td>已实现偏度／峰度</td><td>高频收益的三阶、四阶矩</td><td>崩盘风险；尾部溢价定价</td></tr>
+<tr><td>实际波动率</td><td>跳跃强度</td><td>跳跃次数、幅度、跳跃变差</td><td>跳跃风险溢价；卖 vol 的隐藏风险</td></tr>
+<tr><td>期权市场结构</td><td>put／call ratio</td><td>成交或持仓的看跌看涨比</td><td>情绪与保护需求</td></tr>
+<tr><td>期权市场结构</td><td>期权未平仓 OI</td><td>各执行价 OI 的分布</td><td>支撑阻力、到期日效应</td></tr>
+<tr><td>期权市场结构</td><td>Dealer gamma／GEX</td><td>做市商净 gamma 暴露</td><td>正 gamma 抑波动，负 gamma 放大；数据需估算</td></tr>
+<tr><td>期权市场结构</td><td>希腊字母暴露</td><td>delta、gamma、vega、theta、charm、vanna</td><td>对冲与风险预算；不是选向信号</td></tr>
+<tr><td>期权市场结构</td><td>到期日与 0DTE 占比</td><td>到期分布、到期日临近的 gamma</td><td>到期周波动放大或钉住</td></tr>
+<tr><td>期权市场结构</td><td>最大痛点 max pain</td><td>使期权总价值最小化的价格</td><td>参考意义有限，勿迷信</td></tr>
+<tr><td>期权市场结构</td><td>期权成交量与价差</td><td>成交量、买卖价差、成交／持仓比</td><td>流动性与事件活动</td></tr>
+<tr><td>标的属性</td><td>标的历史波动率</td><td>个股／指数 RV</td><td>高波动标的保费更高，风险也更大</td></tr>
+<tr><td>标的属性</td><td>beta 与相关性</td><td>对指数、行业的 beta、相关结构</td><td>组合尾部相关；dispersion</td></tr>
+<tr><td>标的属性</td><td>财务杠杆、久期、股息</td><td>资本结构与现金流特征</td><td>权益波动率的结构性驱动</td></tr>
+<tr><td>标的属性</td><td>财报与事件日</td><td>财报日、FDA、会议、宏观数据</td><td>事件 vol、IV crush；卖出须避开或减仓</td></tr>
+<tr><td>市场状态</td><td>VIX 水平与变化</td><td>VIX 及短期变化</td><td>risk-off 时 IV、skew 同步飙升</td></tr>
+<tr><td>市场状态</td><td>信用利差与融资流动性</td><td>企业债利差、TED／FRA-OIS、回购利率</td><td>系统性尾部；先于或同步于股灾</td></tr>
+<tr><td>市场状态</td><td>风险厌恶与资金流</td><td>put 需求、基金仓位、做空波动率产品 AUM</td><td>拥挤与反向指标</td></tr>
+<tr><td>市场状态</td><td>相关性状态</td><td>平均相关、分散度</td><td>相关性跳升时卖 vol 与卖指数尾部叠加</td></tr>
+<tr><td>策略与定价</td><td>保证金与最坏亏损</td><td>worst-case loss、保证金、行权价宽度</td><td>仓位按最坏亏损定，不按保证金</td></tr>
+<tr><td>策略与定价</td><td>尾部对冲成本</td><td>长期 put、VIX call 的保费与滚动成本</td><td>决定净 carry；与卖 vol 同算一家账</td></tr>
+<tr><td>策略与定价</td><td>滚动收益与到期结构</td><td>展期、DTE 选择、滚动频率</td><td>影响 theta 与尾部暴露的配比</td></tr>
+<tr><td>策略与定价</td><td>波动率目标／杠杆</td><td>目标波动率、杠杆倍数</td><td>放大收益也放大尾部；必须设上限</td></tr>
+<tr><td>策略与定价</td><td>压力情景</td><td>2008、2018-02-05、2020-03 的模拟</td><td>卖 vol 的入场前必做</td></tr>
+</tbody></table></div>
+<hr>
+<h3 id="h17">2.7 套利</h3>
+<p><strong>定位</strong>：同时买入和卖出同一资产或高度相关资产的不同合约、市场、工具，锁定价差。严格套利（如期现交割、期权平价、ETF 申赎）接近确定性；现实中更多是<strong>相对价值</strong>，有收敛风险。收益来自<strong>制度摩擦、融资成本、通道与交割能力</strong>。</p>
+<blockquote><p>命名提醒：“统计套利”不是本节意义的套利，本质是均值回归／相对价值（见 2.2）；“并购套利”收益来自事件不确定性，归事件驱动（见 2.3）。本节讲的是定价关系有制度性约束的、更接近无风险的套利。</p></blockquote>
+<p><strong>收益来源</strong>：</p>
+<ul>
+<li><strong>定价关系强制收敛</strong>：交割、申赎、转股、期权平价、可赎回条款，使价差有制度性锚。</li>
+<li><strong>制度摩擦</strong>：跨市场准入、资本管制、交易规则、结算周期、税收差异。</li>
+<li><strong>融资与资产负债表</strong>：低融资成本、券源、抵押品、资金期限管理；别人借不到的钱你能借到，就是优势。</li>
+<li><strong>速度与运营</strong>：抢夺短暂错误的基差定价；清算、托管、交割不出错。</li>
+</ul>
+<p><strong>子策略地图</strong>：</p>
+<ul>
+<li><strong>股指期现套利</strong>：股指期货 vs 现货篮子／ETF；赚基差收敛，考虑分红、融券、冲击成本。</li>
+<li><strong>ETF 申赎套利</strong>：当二级市场价格偏离 IOPV 时，申购／赎回一篮子股票并卖出／买入。</li>
+<li><strong>跨期套利</strong>：同一期货不同月份的日历价差回归或展期。</li>
+<li><strong>跨市场套利</strong>：A/H 溢价、ADR／本地股、跨境 ETF 折溢价。</li>
+<li><strong>可转债套利</strong>：买入转债、做空正股（或 delta 对冲），赚取转股溢价率、期权价值与条款博弈。</li>
+<li><strong>期权平价／盒式／转换反转套利</strong>：利用 put-call parity、box spread。</li>
+<li><strong>固定收益与国债期货基差</strong>：CTD 券、净基差、回购与资金利率。</li>
+<li><strong>波动率套利与 dispersion</strong>：隐含波动率／相关性与实际波动率的差异（与 VRP 的边界模糊）。</li>
+<li><strong>加密期现／跨所套利</strong>。</li>
+</ul>
+<p><strong>三笔账</strong>：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>账</th><th>量级</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>能赚多少</td><td>纯无风险套利单笔只有 <strong>几个基点到 1%–2%</strong>，机会短命；市场中性、相对价值策略年化约 <strong>2%–6%</strong>，靠 <strong>3–10 倍杠杆</strong>把自有资本 ROE 做到 <strong>8%–20%</strong>；并购套利约 4%–8%</td><td>单笔很小，靠规模、周转和低融资成本。价差年化必须扣除融资、券费、冲击成本后再比较。</td></tr>
+<tr><td>能亏多少</td><td>正常回撤 <strong>10%–20%</strong> 不罕见，尾部可以<strong>本金腰斩</strong></td><td>压路机前捡硬币：胜率 80%–95%，但交易告吹、基差爆炸、融资抽贷、交割失败，单笔可亏 10%–40%；加杠杆几天吞掉几年利润。1998 年 LTCM 是标准案例。</td></tr>
+<tr><td>凭什么玩</td><td>制度摩擦 + 跨市场通道 + 融资成本 + 法律与交割能力</td><td>券源、融资利率、托管、清算、速度、资产负债表就是门槛。没有这些，做的不是套利，是<strong>加了杠杆的方向赌</strong>。</td></tr>
+</tbody></table></div>
+<p><strong>典型结构</strong>：识别定价关系 → 计算背离与收敛路径 → 用期货、现货、期权、融券把方向敞口降到最低 → 融资与保证金压力测试 → 执行与交割 → 监控基差、流动性、条款与对手方。</p>
+<p><strong>什么时候会失效</strong>：价差收敛慢于融资成本；拥挤；监管、准入或税收变化；保证金上升被迫平仓；资金链断裂；理论关系成立但融券／做空受限制；可转债强赎、下修等条款风险；模型低估基差风险；黑天鹅使多个“无风险”头寸同时亏损。</p>
+<p><strong>因子清单（套利）</strong>：</p>
+<div class="table-wrap"><table class="factor">
+<thead><tr><th>因子族</th><th>因子</th><th>计算 / 含义</th><th>用法要点</th></tr></thead>
+<tbody>
+<tr><td>期现套利</td><td>股指期货基差</td><td>期货价格 − 现货指数（或 ETF）</td><td>正基差升水、负基差贴水；决定套利方向</td></tr>
+<tr><td>期现套利</td><td>年化基差／持有成本</td><td>基差 / 现货 × 年化期数；含分红、融券费、冲击成本</td><td>净基差年化为正才值得做；注意交割月</td></tr>
+<tr><td>期现套利</td><td>期货升贴水与到期收敛</td><td>基差随到期日临近的收敛路径</td><td>提前平仓 or 持有交割；转仓成本</td></tr>
+<tr><td>期现套利</td><td>指数分红与除权</td><td>合约存续期的预期股息、除权调整</td><td>影响股指期货理论价格；分红数据要准</td></tr>
+<tr><td>期现套利</td><td>现货篮子复制成本</td><td>成分权重、冲击成本、融券费用、税费</td><td>影响套利下限；小盘成分难复制</td></tr>
+<tr><td>期现套利</td><td>股指期货持仓量与流动性</td><td>OI、成交量、盘口深度</td><td>容量约束；到期日流动性变化</td></tr>
+<tr><td>ETF 套利</td><td>IOPV 与二级价格偏离</td><td>溢价率 = 市价 / IOPV − 1；折价方向相反</td><td>核心信号；申赎到账时滞与成本</td></tr>
+<tr><td>ETF 套利</td><td>申赎清单与篮子</td><td>申购赎回篮子、现金替代比例</td><td>复制误差；跨境 ETF 有额度限制</td></tr>
+<tr><td>ETF 套利</td><td>申赎费率与到账时间</td><td>申赎费、转入转出时间、T+0/T+1</td><td>决定套利是否净赚；跨境需看额度</td></tr>
+<tr><td>ETF 套利</td><td>份额变化与规模</td><td>份额增减、AUM、跟踪误差</td><td>申赎行为的确认；ETF 流动性</td></tr>
+<tr><td>跨期与跨品种</td><td>跨期价差</td><td>近月 − 远月价格差及其分位</td><td>日历价差；库存、利率、期限结构影响</td></tr>
+<tr><td>跨期与跨品种</td><td>月间收敛路径</td><td>接近交割月的价差收敛</td><td>交割月逼仓风险；转仓成本</td></tr>
+<tr><td>跨期与跨品种</td><td>跨品种比价／协整</td><td>同产业链品种的价格比、协整残差</td><td>需基本面关系支撑；统计特征会漂移</td></tr>
+<tr><td>跨期与跨品种</td><td>跨市场价差</td><td>同资产不同市场的价格差</td><td>受资金准入、汇率、交易时差限制</td></tr>
+<tr><td>跨市场</td><td>A/H 溢价</td><td>A 股相对 H 股的价格溢价（同公司）</td><td>有汇率、准入、税收、流动性差异；作套利仍有风险</td></tr>
+<tr><td>跨市场</td><td>ADR／本地股价差</td><td>ADR 价格按汇率折算与本地股价的偏离</td><td>有转换费用、外汇管制、营业时间差</td></tr>
+<tr><td>跨市场</td><td>跨境 ETF 折溢价</td><td>QDII／跨境 ETF 市价与净值的偏离</td><td>额度限制可让溢价长期存在（不等于可套）</td></tr>
+<tr><td>跨市场</td><td>汇率与资本管制</td><td>即期、远期汇率、配额、额度</td><td>跨市场套利的隐藏成本与尾部</td></tr>
+<tr><td>期权套利</td><td>put-call parity 偏离</td><td>C − P = S − K·e^(−rT)；实际价差与理论差</td><td>欧式期权；美式有提前行权溢价</td></tr>
+<tr><td>期权套利</td><td>盒式价差／转换反转</td><td>用不同行权价或正股复制无风险组合</td><td>行权价、到期、流动性、手续费决定可得性</td></tr>
+<tr><td>期权套利</td><td>隐含波动率 vs 实际波动率</td><td>IV − 预期 RV；隐含方差风险溢价</td><td>与 VRP 重叠；并非严格无风险</td></tr>
+<tr><td>期权套利</td><td>波动率偏斜与期限结构</td><td>不同行权价、不同到期的 IV 差异</td><td>相对价值；尾部风险与流动性</td></tr>
+<tr><td>期权套利</td><td>隐含相关性</td><td>指数期权隐含的相关性与个股实现相关性之差</td><td>dispersion trading；相关性跳升风险</td></tr>
+<tr><td>可转债</td><td>转股溢价率</td><td>转债价格 / 转股价值 − 1</td><td>与正股价差；条款事件</td></tr>
+<tr><td>可转债</td><td>纯债价值</td><td>未来现金流按信用利率贴现</td><td>债底保护；信用风险与利率风险</td></tr>
+<tr><td>可转债</td><td>期权价值／隐含波动率</td><td>用期权定价拆出转股期权价值</td><td>与正股 IV 比较；可能高估</td></tr>
+<tr><td>可转债</td><td>强赎、下修、回售条款</td><td>触发条件与公告进度</td><td>条款博弈；强赎公告是重大事件</td></tr>
+<tr><td>可转债</td><td>正股波动率与信用利差</td><td>正股 RV、发行人 CDS／信用评级</td><td>转债定价的核心驱动</td></tr>
+<tr><td>固定收益</td><td>国债期货净基差</td><td>现券价格 − 期货价格 × 转换因子 − 持有收益</td><td>期现套利／基差交易的核心指标</td></tr>
+<tr><td>固定收益</td><td>CTD（最便宜可交割券）</td><td>可选券中交割成本最低的券</td><td>国债权重、转换因子；CTD 切换风险</td></tr>
+<tr><td>固定收益</td><td>回购利率与融资成本</td><td>质押回购利率、FRA、资金面松紧</td><td>杠杆 carry 的成本；资金面紧张时爆仓</td></tr>
+<tr><td>固定收益</td><td>收益率曲线与期限利差</td><td>2Y、5Y、10Y、30Y 收益率与斜率</td><td>曲线套利；久期对冲</td></tr>
+<tr><td>固定收益</td><td>信用利差与主权利差</td><td>企业债／新兴市场债相对国债利差</td><td>信用套利；违约尾部</td></tr>
+<tr><td>固定收益</td><td>Swap spread／基差</td><td>利率互换与国债利差、或互换曲线差异</td><td>相对价值；需模型与抵押品管理</td></tr>
+<tr><td>融资与成本</td><td>融资利率</td><td>隔夜／短期融资成本；保证金账户利率</td><td>套利收益的减项；资金链是生命线</td></tr>
+<tr><td>融资与成本</td><td>券源与借券成本</td><td>可融券数量、费率、召回条款</td><td>做空腿能否成立；Ark 型挤压时有风险</td></tr>
+<tr><td>融资与成本</td><td>保证金与压力测试</td><td>初始／维持保证金、隐含波动、最坏情景</td><td>价差扩大可能触发追保，套利变爆仓</td></tr>
+<tr><td>融资与成本</td><td>流动性与冲击成本</td><td>买卖价差、盘口深度、执行滑点</td><td>容量约束；小机会被成本吃掉</td></tr>
+<tr><td>融资与成本</td><td>交割与结算</td><td>交收周期、结算价规则、违约风险</td><td>到期日与交收规则细节决定成败</td></tr>
+<tr><td>融资与成本</td><td>对手方与托管风险</td><td>券商、交易所、清算所、托管行信用</td><td>极端情况下“无风险”头寸因对手方不对付</td></tr>
+<tr><td>加密套利</td><td>期现基差／年化基差</td><td>交割合约 − 现货；按到期年化</td><td>资金费率和基差套利；对手方与爆仓风险</td></tr>
+<tr><td>加密套利</td><td>永续资金费率</td><td>每 8 小时（或其它频率）结算的资金费</td><td>资金费率套利的收益源；极端时反向</td></tr>
+<tr><td>加密套利</td><td>跨所价差</td><td>同一币种在不同交易所的价差</td><td>提币时间、冻结、费率与安全性</td></tr>
+<tr><td>加密套利</td><td>稳定币溢价／脱锚</td><td>USDT 等相对美元价格的偏离</td><td>看似套利，实为信用风险；提币可能冻结</td></tr>
+</tbody></table></div>
+<hr>
+<h3 id="h18">2.8 做市／流动性提供</h3>
+<p><strong>定位</strong>：双边挂单、持续报价，赚取买卖价差、交易所返佣与库存价差。承担<strong>库存风险</strong>与<strong>逆向选择风险</strong>。高频是常见实现方式，但不是必要条件（债券、ETF、波动率低的期权、加密做市也有不同频率）。</p>
+<p><strong>收益来源</strong>：</p>
+<ul>
+<li><strong>价差收入</strong>：买入价与卖出价之间的差额，成交后按库存管理。</li>
+<li><strong>返佣／费用结构</strong>：交易所 maker rebate、阶梯费率、返点。</li>
+<li><strong>库存管理</strong>：库存围绕目标值均值回归，低买高卖获取价差外收益。</li>
+<li><strong>订单流预测</strong>：预测短期价格方向，调整报价避开有毒订单。</li>
+<li><strong>流动性溢价</strong>：为市场提供及时成交权利，收取溢价。</li>
+</ul>
+<p><strong>子策略地图</strong>：</p>
+<ul>
+<li><strong>被动做市</strong>：在买卖两侧挂限价单，报价按库存、波动率与预测调整；常见于股票、ETF、加密。</li>
+<li><strong>期权做市</strong>：报价 + delta／gamma／vega 对冲，管理波动率曲面与期限。</li>
+<li><strong>债券做市</strong>：大额、低频、信用风险与融资成本管理。</li>
+<li><strong>交易所返佣套利／ maker-taker 结构</strong>。</li>
+<li><strong>主导／增强流动性提供</strong>：在特定时段或订单簿厚度不足时提供深度。</li>
+<li><strong>最优执行</strong>：不是做市，但共享微观结构与冲击成本方法。</li>
+</ul>
+<p><strong>三笔账</strong>：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>账</th><th>量级</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>能赚多少</td><td>每笔净赚 <strong>1–10 个基点</strong>很常见；成熟做市台 Sharpe <strong>1–3</strong>、对资本年化 ROE <strong>10%–25%</strong></td><td>规模大、利润率不夸张、头部集中；利润高度集中在少数顶级玩家；依靠海量成交与低单笔成本。</td></tr>
+<tr><td>能亏多少</td><td>正常回撤 <strong>5%–15%</strong>；尾部由库存与技术故障主导</td><td>单个闪崩、缺口、单边行情或对冲失灵可吞掉数月价差收入。2012 年 Knight Capital 因部署错误 45 分钟亏约 4.4 亿美元、差点破产。</td></tr>
+<tr><td>凭什么玩</td><td>提供即时流动性 + 承担库存与逆向选择</td><td>报价速度与广度、库存／波动率对冲、交易所费率结构、资金成本、风控、工程能力。<strong>挂单不等于做市</strong>——被成交那一刻你才知道自己收的是租金还是接了刀。</td></tr>
+</tbody></table></div>
+<p><strong>典型结构</strong>：报价引擎（价差、库存偏移、订单不平衡、波动率）→ 库存与风险限额 → 对冲（期货、ETF、期权 delta/vega）→ 逆向选择识别（订单流毒性）→ 成交与持仓分析 → 持续校准。</p>
+<p><strong>什么时候会失效</strong>：波动率跳升、单边信息事件；行情延迟、撤单失败、网络故障；库存单边累积；交易所规则／费率改变；竞争加剧使价差压缩；监管（程序化交易报告、限额）；流动性挤兑。</p>
+<p><strong>因子清单（做市／流动性提供）</strong>：</p>
+<div class="table-wrap"><table class="factor">
+<thead><tr><th>因子族</th><th>因子</th><th>计算 / 含义</th><th>用法要点</th></tr></thead>
+<tbody>
+<tr><td>微观结构</td><td>买卖价差（quoted spread）</td><td>最优卖价 − 最优买价</td><td>收入上限；竞争压缩价差</td></tr>
+<tr><td>微观结构</td><td>有效价差与实现价差</td><td>成交价相对中价的偏离；成交后价格变化</td><td>区分名义价差与真实净收入</td></tr>
+<tr><td>微观结构</td><td>盘口深度与斜率</td><td>各价位挂单量、订单簿斜率</td><td>深度薄→价格冲击大、价差宽</td></tr>
+<tr><td>微观结构</td><td>订单不平衡 OBI</td><td>(买量 − 卖量) / (买量 + 卖量)，可多档加权</td><td>短期方向预测；调整报价偏移</td></tr>
+<tr><td>微观结构</td><td>成交不平衡／主动买卖</td><td>买方主动成交 − 卖方主动成交</td><td>订单流毒性；库存偏移</td></tr>
+<tr><td>微观结构</td><td>大单流与订单大小分布</td><td>大单占比、平均单笔规模、冰山单</td><td>知情交易者与机构流识别</td></tr>
+<tr><td>微观结构</td><td>撤单率与订单存活时间</td><td>撤单数 / 报单数、订单寿命</td><td>虚假流动性、竞争环境</td></tr>
+<tr><td>微观结构</td><td>队列位置</td><td>在价位队列中的排序</td><td>决定成交概率；不能只看盘口量</td></tr>
+<tr><td>微观结构</td><td>成交概率与成交等待时间</td><td>报价被成交的频率与耗时</td><td>做市收益的核心随机变量</td></tr>
+<tr><td>微观结构</td><td>逆向选择（VPIN、PIN）</td><td>订单流毒性／知情交易概率估计</td><td>高毒性→扩价差、降库存</td></tr>
+<tr><td>微观结构</td><td>tick size 与最小变动价位</td><td>交易所最小报价单位</td><td>限制报价粒度与价差下限</td></tr>
+<tr><td>微观结构</td><td>延迟</td><td>行情→策略→报单的端到端延迟</td><td>速度竞争；延迟越大越易被抢跑</td></tr>
+<tr><td>库存与风险</td><td>库存水平与库存偏度</td><td>当前持仓相对目标库存；多空方向</td><td>库存偏移报价；限额管理</td></tr>
+<tr><td>库存与风险</td><td>库存周转与持有期</td><td>平均持有时间、换手率</td><td>过长→方向风险；过短→机会成本</td></tr>
+<tr><td>库存与风险</td><td>库存价格风险</td><td>库存 × 波动率；在险价值</td><td>风险预算；决定报价宽度</td></tr>
+<tr><td>库存与风险</td><td>对冲成本与相关性</td><td>用期货／ETF 对冲的滑点、beta、相关性</td><td>对冲失效时的裸敞口</td></tr>
+<tr><td>库存与风险</td><td>短期实现波动率</td><td>分钟／秒级 RV、跳跃</td><td>波动率高→扩价差、减仓</td></tr>
+<tr><td>库存与风险</td><td>跳跃与事件风险</td><td>新闻、财报、宏观数据时刻</td><td>事件前撤单或扩价差</td></tr>
+<tr><td>流动性与需求</td><td>成交量与换手率</td><td>标的成交量、成交额、换手</td><td>高成交→更多做市机会；也更多竞争</td></tr>
+<tr><td>流动性与需求</td><td>订单到达率</td><td>订单流到达强度（Poisson／Hawkes 模型）</td><td>需求预测与报价频率</td></tr>
+<tr><td>流动性与需求</td><td>日内时段模式</td><td>U 型成交量、开盘／收盘集中</td><td>分时段设价差与库存限额</td></tr>
+<tr><td>流动性与需求</td><td>大单占比与订单规模分布</td><td>大单成交占比、平均成交额</td><td>大单需求→冲击成本与逆向选择</td></tr>
+<tr><td>流动性与需求</td><td>做市商集中度</td><td>各做市商报价占比、市场份额</td><td>竞争与流动性供给稳定性</td></tr>
+<tr><td>期权做市</td><td>隐含波动率及其变化</td><td>IV、IV 期限结构、波动率曲面</td><td>期权报价与 vega 风险</td></tr>
+<tr><td>期权做市</td><td>希腊字母</td><td>delta、gamma、vega、theta、charm、vanna</td><td>对冲与风险限额；gamma 尾部</td></tr>
+<tr><td>期权做市</td><td>偏斜与微笑</td><td>skew、butterfly、风险逆转</td><td>曲面套利与报价调整</td></tr>
+<tr><td>期权做市</td><td>期权持仓与 OI 分布</td><td>各执行价未平仓、gamma 集中</td><td>到期与钉住／挤压风险</td></tr>
+<tr><td>期权做市</td><td>标的同时段流动性与对冲工具</td><td>标的盘口、ETF、期货可实现性</td><td>对冲可行性与成本</td></tr>
+<tr><td>成本与制度</td><td>交易所返佣与手续费</td><td>maker rebate、taker fee、阶梯费率</td><td>净收入的关键；部分策略靠返佣</td></tr>
+<tr><td>成本与制度</td><td>借券、融资、清算成本</td><td>融券费、融资利率、结算费、保证金</td><td>做市也要算资金与券源成本</td></tr>
+<tr><td>成本与制度</td><td>税费</td><td>印花税、交易税、增值税</td><td>成本结构因市场而异</td></tr>
+<tr><td>成本与制度</td><td>监管与交易规则</td><td>程序化交易报备、撤单率限制、涨跌停</td><td>约束报价与策略；合规成本</td></tr>
+<tr><td>成本与制度</td><td>技术基础设施</td><td>机房、专线、FPGA、备份、风控</td><td>速度与稳定性的门槛</td></tr>
+<tr><td>市场状态</td><td>波动率与流动性状态</td><td>VIX、盘口深度、订单到达率</td><td>高波动／低流动性→撤单、扩价差</td></tr>
+<tr><td>市场状态</td><td>趋势／反转状态</td><td>短期动量、方向性强度</td><td>单边趋势→库存偏移，降低不对称报价</td></tr>
+<tr><td>市场状态</td><td>相关性</td><td>标的与对冲工具相关性</td><td>相关性破裂→对冲失效</td></tr>
+<tr><td>市场状态</td><td>流动性危机指标</td><td>价差扩大、深度消失、流动性分层</td><td>尾部风险；快速降库存</td></tr>
+<tr><td>加密做市</td><td>Gas 与区块确认</td><td>链上手续费、出块时间</td><td>链上做市的成本与慢速风险</td></tr>
+<tr><td>加密做市</td><td>交易所储备与提币状态</td><td>交易所资产储备、暂停提币</td><td>对手方风险；做市库存安全</td></tr>
+<tr><td>加密做市</td><td>MEV 与区块构建</td><td>交易排序、夹子攻击、区块构建者收入</td><td>链上执行的额外损耗／收益</td></tr>
+</tbody></table></div>
+<hr>
+<h3 id="h19">2.9 资金流与结构性交易</h3>
+<p><strong>定位</strong>：预测<strong>被迫交易</strong>或<strong>按规则交易</strong>的资金带来的短期供求冲击。你不一定比别人懂资产，但你知道<strong>谁必须在什么时候买／卖</strong>。容量小，优势来自规则、日历、持仓数据与执行；规则一旦公开会迅速拥挤。</p>
+<p><strong>收益来源</strong>：</p>
+<ul>
+<li><strong>规则性资金流</strong>：指数调仓、ETF 申赎、基金调仓、期权做市商对冲、CTA 仓位、期货展期、税损卖压、解禁。</li>
+<li><strong>被迫交易</strong>：杠杆平仓、保证金追缴、赎回、止损、结构性产品的自动对冲。</li>
+<li><strong>流动性补偿</strong>：在别人必须交易时提供流动性，换取短期价格让步。</li>
+</ul>
+<p><strong>子策略地图</strong>：</p>
+<ul>
+<li><strong>指数调仓</strong>：标普／MSCI／沪深主要指数的纳入、剔除、权重变更；提前布局、调仓日执行、事后反转。</li>
+<li><strong>ETF 申赎与折溢价</strong>：资金流、份额变化、ETF 持仓披露。</li>
+<li><strong>基金调仓与窗口粉饰</strong>：季末／年末机构调仓、税损卖压、粉饰行为。</li>
+<li><strong>期权到期与 gamma</strong>：OpEx、0DTE、做市商 gamma 对冲、钉住与挤压。</li>
+<li><strong>期货展期与商品指数再平衡</strong>：展期收益、指数权重调整的日历效应。</li>
+<li><strong>供给事件</strong>：限售股解禁、定增、可转债转股、回购、分红、大股东减持。</li>
+<li><strong>仓位与拥挤</strong>：CTA 趋势信号、风险平价、量化拥挤度、杠杆基金平仓。</li>
+<li><strong>主权与央行资金流</strong>：外汇储备、养老金、主权基金再平衡。</li>
+</ul>
+<p><strong>三笔账</strong>：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>账</th><th>量级</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>能赚多少</td><td>事件窗口容量小，单次优势常只有<strong>几个基点</strong>；组合年化增强约 <strong>2%–6%</strong></td><td>靠专长不靠规模；指数调整量大时可以更高，但竞争激烈、容量有限。</td></tr>
+<tr><td>能亏多少</td><td>正常回撤 <strong>10%–20%</strong>；看错 gamma 或挤空可到 <strong>20%–40%+</strong></td><td>预测错流量、被提前抢跑、调仓结束后反转；规则公开后拥挤、优势变负。</td></tr>
+<tr><td>凭什么玩</td><td>比别人更早、更准掌握规则、日历、持仓和“谁被迫交易”</td><td>数据颗粒度、流程模型、低成本执行、对市场微观结构的理解。公开数据人人都有；靠猜“主力”没有 edge。</td></tr>
+</tbody></table></div>
+<p><strong>典型结构</strong>：规则／日历数据库 → 预测流量规模与持久期 → 提前建仓或事件后反向 → 低成本执行 → 事件结束前退出；严格限制单事件风险。</p>
+<p><strong>什么时候会失效</strong>：规则改变（指数编制方法、期权到期制度）；提前抢跑；拥挤；流量预测误差；交易窗口错位；事件后没有反转；监管对“抢跑”等行为加强监管。</p>
+<p><strong>因子清单（资金流与结构性交易）</strong>：</p>
+<div class="table-wrap"><table class="factor">
+<thead><tr><th>因子族</th><th>因子</th><th>计算 / 含义</th><th>用法要点</th></tr></thead>
+<tbody>
+<tr><td>指数规则</td><td>成分纳入／剔除</td><td>指数方法学、自由流通比例、成交要求</td><td>预测纳入概率；公告前后收益</td></tr>
+<tr><td>指数规则</td><td>权重变化</td><td>自由流通市值调整、权重上限、再平衡</td><td>被动基金的买卖量估计</td></tr>
+<tr><td>指数规则</td><td>自由流通因子</td><td>剔除战略持股后的可流通比例</td><td>决定纳入权重与资金流规模</td></tr>
+<tr><td>指数规则</td><td>缓冲区（buffer）</td><td>防止边缘股票频繁进出的规则</td><td>影响预测；边缘股票可能悬空</td></tr>
+<tr><td>指数规则</td><td>纳入概率预测</td><td>按规则与阈值估计是否入选／保留</td><td>提前布局；公告日拥挤</td></tr>
+<tr><td>指数规则</td><td>调仓日</td><td>生效日、公告日、实施日</td><td>事件日历；提前布局与事后反转</td></tr>
+<tr><td>指数规则</td><td>跟踪基金规模</td><td>指数基金／ETF 的 AUM、跟踪比例</td><td>被动买卖规模的来源</td></tr>
+<tr><td>指数规则</td><td>被动持股比例</td><td>被动资金持股 / 流通股</td><td>越高→调仓冲击越大</td></tr>
+<tr><td>ETF 与基金</td><td>申赎与资金流</td><td>ETF creation/redemption、净申购</td><td>流入流出方向与规模</td></tr>
+<tr><td>ETF 与基金</td><td>份额变化</td><td>流通份额的增减</td><td>与资金流互证</td></tr>
+<tr><td>ETF 与基金</td><td>折溢价</td><td>市价相对 IOPV 的偏离</td><td>申赎套利与情绪；与 2.7 交叉</td></tr>
+<tr><td>ETF 与基金</td><td>基金持仓与调仓</td><td>季报持仓、指数跟踪权重、主动基金调仓</td><td>数据滞后；提前或跟随</td></tr>
+<tr><td>ETF 与基金</td><td>基金赎回与仓位</td><td>赎回规模、仓位变化、现金比例</td><td>赎回→被动卖出；流动性冲击</td></tr>
+<tr><td>ETF 与基金</td><td>跟踪误差</td><td>ETF 收益相对指数的偏差</td><td>判断基金真实需求；套利机会</td></tr>
+<tr><td>期权结构</td><td>Dealer gamma／GEX</td><td>做市商净 gamma 暴露（按 OI 估算）</td><td>正 gamma 抑波动；负 gamma 放大</td></tr>
+<tr><td>期权结构</td><td>期权未平仓 OI 分布</td><td>各执行价 OI</td><td>支撑阻力、到期日效应</td></tr>
+<tr><td>期权结构</td><td>到期日／OpEx／0DTE</td><td>到期分布、周度到期、当日到期占比</td><td>到期周波动放大或钉住</td></tr>
+<tr><td>期权结构</td><td>Gamma 挤压</td><td>标的接近高 gamma 价位时对冲流</td><td>放大趋势；假突破风险</td></tr>
+<tr><td>期权结构</td><td>Put／call ratio</td><td>期权成交／持仓的看跌看涨比</td><td>情绪与保护需求</td></tr>
+<tr><td>期权结构</td><td>最大痛点 max pain</td><td>期权总价值最小化的价格</td><td>参考意义有限，勿迷信</td></tr>
+<tr><td>持仓与仓位</td><td>CFTC COT 持仓</td><td>商业／非商业多空持仓、分位</td><td>极端仓位是反向信号；低频滞后</td></tr>
+<tr><td>持仓与仓位</td><td>机构 13F 与基金重仓</td><td>机构季度持仓变动</td><td>滞后一个季度；只做慢变量</td></tr>
+<tr><td>持仓与仓位</td><td>北向／跨境资金</td><td>陆股通净买入、持股占比</td><td>A 股资金面；口径与披露差异</td></tr>
+<tr><td>持仓与仓位</td><td>融资余额</td><td>两融余额与变化</td><td>杠杆资金；拥挤度代理</td></tr>
+<tr><td>持仓与仓位</td><td>基金整体仓位</td><td>股票基金仓位估计、发行规模</td><td>机构行为；监管披露要求</td></tr>
+<tr><td>持仓与仓位</td><td>空头兴趣与借券</td><td>short interest、days-to-cover</td><td>挤空风险；A 股受限</td></tr>
+<tr><td>持仓与仓位</td><td>CTA／量化信号估算</td><td>依据价格趋势估算的系统性仓位</td><td>趋势翻转时的被迫平仓流</td></tr>
+<tr><td>持仓与仓位</td><td>量化拥挤度</td><td>因子、持仓、成交集中度、相关性</td><td>拥挤→踩踏风险；不是择时万能钥匙</td></tr>
+<tr><td>供给事件</td><td>限售解禁</td><td>解禁量 / 流通盘、解禁日</td><td>供给冲击；A 股尤其重要</td></tr>
+<tr><td>供给事件</td><td>定向增发／配股</td><td>发行规模、发行价、摊薄比例</td><td>稀释与供给压力</td></tr>
+<tr><td>供给事件</td><td>可转债转股</td><td>转股规模、转股节奏、强赎</td><td>转股→正股卖压；条款事件</td></tr>
+<tr><td>供给事件</td><td>回购与增持</td><td>回购金额／进度、大股东增持</td><td>需求托底；公告不等于全部执行</td></tr>
+<tr><td>供给事件</td><td>大股东减持</td><td>减持计划、预披露比例</td><td>供给压力；需合规</td></tr>
+<tr><td>供给事件</td><td>大宗交易折价</td><td>大宗成交价相对市价的折价</td><td>减持通道；接盘者短期卖出</td></tr>
+<tr><td>供给事件</td><td>分红、除权、送转</td><td>分红金额、除权日、转增股本</td><td>除权后价格与指数调整；现金再投资</td></tr>
+<tr><td>供给事件</td><td>IPO／再融资</td><td>新股发行、锁定期、募资规模</td><td>资金分流；打新与情绪</td></tr>
+<tr><td>日历效应</td><td>月末／季末／年末</td><td>window dressing、组合再平衡</td><td>机构行为；宏观 regime 影响</td></tr>
+<tr><td>日历效应</td><td>税损卖压</td><td>年末实现亏损的卖出压力</td><td>美国为主；一月反转</td></tr>
+<tr><td>日历效应</td><td>期货到期与展期</td><td>到期日、主力合约切换、展期窗口</td><td>展期流集中；商品指数再平衡</td></tr>
+<tr><td>日历效应</td><td>财报季</td><td>财报集中披露</td><td>信息与资金流共振；与事件驱动交叉</td></tr>
+<tr><td>资金面</td><td>利率与流动性</td><td>政策利率、回购、银行间流动性</td><td>资金面紧→风险资产资金流出</td></tr>
+<tr><td>资金面</td><td>央行操作</td><td>降准降息、公开市场操作、QE/QT</td><td>流动性拐点；长期配置</td></tr>
+<tr><td>资金面</td><td>汇率与跨境</td><td>汇率、资本管制、外资流向</td><td>跨境配置资金；A 股外资</td></tr>
+<tr><td>资金面</td><td>信用与杠杆</td><td>信用利差、融资余额、保证金变化</td><td>被迫去杠杆的链条</td></tr>
+<tr><td>情绪与另类</td><td>搜索／社交媒体热度</td><td>散户关注度、讨论量突变</td><td>散户资金流的代理</td></tr>
+<tr><td>情绪与另类</td><td>基金发行与申购</td><td>新基金发行量、申赎比</td><td>顺周期资金流；往往高位</td></tr>
+<tr><td>情绪与另类</td><td>商品库存与仓单</td><td>交易所库存、注册仓单</td><td>商品供需与展期资金流</td></tr>
+<tr><td>情绪与另类</td><td>ETF 持仓（商品／加密）</td><td>GLD 等 ETF 持仓、交易所净流入</td><td>被动资金流；与散户情绪</td></tr>
+<tr><td>情绪与另类</td><td>矿工／巨鲸链上资金流</td><td>矿工钱包、巨鲸地址跨所转账</td><td>加密供给冲击；链上数据</td></tr>
+</tbody></table></div>
+<hr>
+<h3 id="h20">2.10 加密原生</h3>
+<p><strong>定位</strong>：加密市场特有制度结构带来的收益来源：7×24 交易、多交易所与多链、永续合约资金费率、透明的链上账本、无传统中介的托管与借贷。很多策略是传统策略在加密市场的变体；只有真正依赖链上或加密制度的才算“原生”。</p>
+<p><strong>收益来源</strong>：</p>
+<ul>
+<li><strong>制度性价差</strong>：永续资金费率、期现基差、跨所／跨链价差、稳定币溢价。</li>
+<li><strong>风险补偿</strong>：交易所信用、托管、合约安全、监管不确定性、流动性碎片化。</li>
+<li><strong>链上价值</strong>：MEV、区块空间、质押、借贷、流动性提供。</li>
+<li><strong>行为与周期</strong>：散户情绪、叙事、减半周期、巨鲸资金流。</li>
+</ul>
+<p><strong>子策略地图</strong>：</p>
+<ul>
+<li><strong>资金费率套利／期现套利</strong>：现货多头 + 永续／交割空头，收取资金费率或基差。</li>
+<li><strong>DEX–CEX 与跨所／跨链套利</strong>：利用分散流动性间的价差。</li>
+<li><strong>MEV／区块构建</strong>：交易排序、夹子、回扣、搜索者竞价。</li>
+<li><strong>质押、借贷与流动性挖矿</strong>：staking、货币市场、AMM LP、激励代币。</li>
+<li><strong>链上事件／巨鲸跟踪</strong>：交易所净流入、巨鲸转账、解锁、稳定币流动。</li>
+<li><strong>加密做市</strong>：CEX／DEX 报价、库存与波动率管理。</li>
+<li><strong>加密动量／情绪／波动率</strong>：趋势、反转、波动率风险溢价（加密期权）。</li>
+</ul>
+<p><strong>三笔账</strong>：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>账</th><th>量级</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>能赚多少</td><td>资金费率与期现套利在行情好或拥挤前期年化 <strong>5%–20%</strong> 常见，个别阶段更高；MEV 已极度内卷</td><td>收益随周期剧烈波动；小容量、强周期机会。高 APY 几乎都是风险补偿。</td></tr>
+<tr><td>能亏多少</td><td>单次可亏 <strong>20%–100%</strong></td><td>交易所暴雷或提币冻结、稳定币脱锚、智能合约被黑、插针爆仓、链拥堵、监管收紧；资金费率套利在极端行情有巨大基差与强平风险。</td></tr>
+<tr><td>凭什么玩</td><td>链上数据 + 7×24 基础设施 + 多交易所／链上通道 + 合约与私钥安全 + 托管合规</td><td>需要托管、法律税务、对手方与监管风险承担能力、链上监控。<strong>没有托管和合约风控，高息就是鱼饵。</strong></td></tr>
+</tbody></table></div>
+<p><strong>典型结构</strong>：资金费率／基差监控 → 现货与永续／交割双腿 → 保证金与强平压力管理 → 交易所分散与提币风控 → 稳定币与合约安全尽调 → 周期性退出。</p>
+<p><strong>什么时候会失效</strong>：交易所冻结／破产；稳定币脱锚；合约漏洞或黑客；监管禁止；资金费率转负；极端行情下强平与插针；链拥堵、Gas 飙升；竞争内卷；宏观流动性收紧。</p>
+<p><strong>因子清单（加密原生）</strong>：</p>
+<div class="table-wrap"><table class="factor">
+<thead><tr><th>因子族</th><th>因子</th><th>计算 / 含义</th><th>用法要点</th></tr></thead>
+<tbody>
+<tr><td>衍生品与资金</td><td>永续资金费率</td><td>多空双方定期支付的费率（常见 8 小时）</td><td>正费率→多付空，做空永续收息；极端高费率易反转</td></tr>
+<tr><td>衍生品与资金</td><td>永续溢价</td><td>永续价格相对现货指数的溢价</td><td>与资金费率互证；市场杠杆情绪</td></tr>
+<tr><td>衍生品与资金</td><td>期现基差</td><td>交割合约 − 现货；按到期年化</td><td>现金套利；到期收敛；对手方风险</td></tr>
+<tr><td>衍生品与资金</td><td>未平仓量 OI</td><td>合约未平仓量及变化</td><td>杠杆水平；OI 暴增后易剧烈波动</td></tr>
+<tr><td>衍生品与资金</td><td>多空比</td><td>合约账户多空持仓比</td><td>散户情绪；极端值反向</td></tr>
+<tr><td>衍生品与资金</td><td>爆仓／强平量</td><td>多头、空头爆仓金额</td><td>清算级联；插针后反转</td></tr>
+<tr><td>衍生品与资金</td><td>期权隐含波动率 DVOL</td><td>加密期权隐含波动率指数</td><td>波动率风险溢价；事件定价</td></tr>
+<tr><td>衍生品与资金</td><td>波动率偏斜与期限结构</td><td>put／call skew、近远月 IV 差</td><td>尾部需求与市场压力</td></tr>
+<tr><td>衍生品与资金</td><td>借贷利率</td><td>保证金／杠杆借币利率</td><td>资金费率套利成本；拥挤信号</td></tr>
+<tr><td>链上活动</td><td>活跃地址数</td><td>日活跃地址及变化</td><td>网络使用度；周期指标</td></tr>
+<tr><td>链上活动</td><td>新增地址数</td><td>新地址增长</td><td>新用户进入；可能被女巫刷量</td></tr>
+<tr><td>链上活动</td><td>交易数与交易额</td><td>链上交易笔数、转移价值</td><td>活动度；需排除内部转账</td></tr>
+<tr><td>链上活动</td><td>手续费与 Gas</td><td>平均 Gas 价、手续费收入</td><td>网络需求；也影响套利成本</td></tr>
+<tr><td>链上活动</td><td>矿工收入与哈希率</td><td>挖矿收入、算力变化</td><td>矿工抛售压力；Puell Multiple 的基础</td></tr>
+<tr><td>链上活动</td><td>质押量／质押率</td><td>已质押代币量、质押比例</td><td>供给锁定；流动性质押风险</td></tr>
+<tr><td>链上活动</td><td>TVL</td><td>链上锁仓总价值（DeFi）</td><td>资金进入／退出；合约与协议风险</td></tr>
+<tr><td>链上活动</td><td>DEX 成交量</td><td>去中心化交易所成交额</td><td>链上活跃度；与 CEX 份额比较</td></tr>
+<tr><td>链上活动</td><td>流动性池深度与滑点</td><td>AMM 池深度、大单滑点</td><td>DEX 套利与做市的容量约束</td></tr>
+<tr><td>链上资金</td><td>交易所净流入／流出</td><td>链上转入交易所 − 转出</td><td>净流入→潜在卖压；净流出→囤币</td></tr>
+<tr><td>链上资金</td><td>稳定币供应与流动</td><td>USDT／USDC 发行量、交易所余额</td><td>场内流动性；稳定币折溢价</td></tr>
+<tr><td>链上资金</td><td>巨鲸地址行为</td><td>大额地址的转入转出、持仓变化</td><td>链上事件；地址标签不确定</td></tr>
+<tr><td>链上资金</td><td>持币分布／HODL waves</td><td>长期持有者／短期持有者占比、筹码年龄</td><td>周期位置；供给锁定</td></tr>
+<tr><td>链上资金</td><td>SOPR</td><td>已花费产出利润率（花费时的盈亏）</td><td>亏损卖出与周期底部；链上实现盈亏</td></tr>
+<tr><td>链上资金</td><td>MVRV</td><td>市值 / 已实现市值</td><td>周期估值；极端高／低分位</td></tr>
+<tr><td>链上资金</td><td>NVT</td><td>网络价值 / 链上交易额</td><td>估值指标；受转账口径影响</td></tr>
+<tr><td>链上资金</td><td>Puell Multiple</td><td>矿工日收入 / 其 365 日均值</td><td>矿工压力；周期指标</td></tr>
+<tr><td>链上结构</td><td>MEV／区块构建者收入</td><td>搜索者利润、区块构建者市场份额</td><td>链上“税”；MEV 策略收益与外部性</td></tr>
+<tr><td>链上结构</td><td>跨链桥资金流</td><td>跨链桥的 TVL 与净流入</td><td>资金迁移；桥被黑风险</td></tr>
+<tr><td>市场结构</td><td>CEX–DEX 价差</td><td>中心化与去中心化交易所价差</td><td>套利；需扣 Gas、滑点、桥时间</td></tr>
+<tr><td>市场结构</td><td>跨所价差</td><td>不同 CEX 同一币种价差</td><td>提币时间、冻结、手续费与安全</td></tr>
+<tr><td>市场结构</td><td>稳定币溢价／脱锚</td><td>USDT／USDC 相对美元的价格</td><td>脱锚→信用风险；不是无风险套利</td></tr>
+<tr><td>市场结构</td><td>BTC 市值占比</td><td>BTC 市值 / 加密总市值</td><td>风险偏好与资金轮动</td></tr>
+<tr><td>市场结构</td><td>相关性</td><td>BTC 与山寨币、加密与美股的相关性</td><td>相关性上升→分散失效</td></tr>
+<tr><td>市场结构</td><td>订单簿深度与买卖价差</td><td>CEX 盘口挂单、价差</td><td>流动性与容量；做市成本</td></tr>
+<tr><td>情绪与宏观</td><td>社交媒体情绪与热度</td><td>X／Reddit 讨论量、情绪得分</td><td>散户情绪；极端值反向</td></tr>
+<tr><td>情绪与宏观</td><td>Google Trends</td><td>搜索热度</td><td>散户关注度；滞后</td></tr>
+<tr><td>情绪与宏观</td><td>恐惧与贪婪指数</td><td>公开的加密情绪指数</td><td>群体情绪；极端值作为反向参考</td></tr>
+<tr><td>情绪与宏观</td><td>新闻与监管事件</td><td>政策、执法、ETF 批准、交易所事件</td><td>事件驱动；尾部风险</td></tr>
+<tr><td>情绪与宏观</td><td>减半与周期</td><td>减半日期、周期阶段</td><td>供给变化；不能机械套用历史</td></tr>
+<tr><td>情绪与宏观</td><td>宏观流动性与 ETF 资金流</td><td>美元流动性、利率、现货 ETF 净流入</td><td>机构资金；风险偏好</td></tr>
+<tr><td>安全与对手方</td><td>合约审计与漏洞</td><td>审计报告、代码成熟度、历史攻击</td><td>链上策略的必要尽调；高收益诱饵</td></tr>
+<tr><td>安全与对手方</td><td>交易所储备与偿付能力</td><td>储备证明、资产负债表、提币状态</td><td>交易所风险；提币暂停是警报</td></tr>
+<tr><td>安全与对手方</td><td>桥与托管风险</td><td>跨链桥安全、托管模式、私钥管理</td><td>链上资金的安全边界</td></tr>
+<tr><td>执行</td><td>区块确认时间与拥堵</td><td>出块时间、确认数、Gas 飙升</td><td>套利窗口与滑点；慢一步就亏</td></tr>
+</tbody></table></div>
+<hr>
+<h3 id="h21">2.11 高频（叠加层）</h3>
+<p><strong>定位</strong>：持有期从毫秒到秒的<strong>速度与执行层</strong>。它不是独立的收益来源，可以承载做市、延迟套利、微观结构反转、事件反应。说“高频策略”必须接着说：它在赚价差、返佣、延迟，还是微结构反转？对应回 2.8 做市、2.2 均值回归、2.7 套利。</p>
+<p><strong>收益来源</strong>：</p>
+<ul>
+<li><strong>买卖价差与返佣</strong>：做市（见 2.8）。</li>
+<li><strong>延迟套利</strong>：旧报价 vs 新信息的速度差。</li>
+<li><strong>微观结构均值回归</strong>：临时订单流冲击后的价格修复（见 2.2）。</li>
+<li><strong>订单流预测</strong>：预测数秒内的方向与成交概率。</li>
+</ul>
+<p><strong>子策略地图</strong>：</p>
+<ul>
+<li>高频做市、Taker/Maker 策略、交易所返佣套利。</li>
+<li>延迟套利（latency arbitrage）、跨市场领先滞后。</li>
+<li>订单流／微观结构反转、逐笔动量。</li>
+<li>事件新闻的自动反应（earnings／macro headlines）。</li>
+<li>最优执行与执行算法（TWAP、VWAP、POV、实施短缺）。</li>
+</ul>
+<p><strong>三笔账</strong>：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>账</th><th>量级</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>能赚多少</td><td>单笔净 edge 常 <strong>0.1–1 个基点</strong>，靠每天海量成交；头部 HFT／做市机构 Sharpe <strong>3–8</strong>、对资本年化 <strong>15%–30%+</strong> 是可能的量级</td><td>利润高度集中在少数顶级玩家，容量受基础设施限制；不是“小资金也能复制”的策略。</td></tr>
+<tr><td>能亏多少</td><td>正常回撤能压到低个位数到 <strong>10%</strong> 左右；尾部在技术和库存</td><td>2012 年 Knight Capital 因部署错误 45 分钟亏约 4.4 亿美元、差点破产；闪崩、行情延迟、撤单失败、库存单边、监管罚单都可能一次抹掉数月甚至数年利润。</td></tr>
+<tr><td>凭什么玩</td><td>IT、交易所规则与市场微结构的军备竞赛</td><td>机房与专线、FPGA／低延迟、行情、订单路由、交易所费率返点、风控合规、顶尖工程人才。<strong>A 股股票 T+1、程序化交易监管之下，很多境外高频玩法不成立；散户手动挂单更不是高频。</strong></td></tr>
+</tbody></table></div>
+<p><strong>典型结构</strong>：低延迟行情与报单 → 微结构信号 → 自动风控与限仓 → 实时库存／对冲 → 成交后分析与费用优化。</p>
+<p><strong>什么时候会失效</strong>：速度优势被抹平；交易所费率／返佣变化；监管限制（报撤回数比、报备、涨跌停、T+1）；技术故障；市场微结构变化（tick size、撮合规则、新参与者）；策略同质化。</p>
+<p><strong>因子清单（高频）</strong>：</p>
+<div class="table-wrap"><table class="factor">
+<thead><tr><th>因子族</th><th>因子</th><th>计算 / 含义</th><th>用法要点</th></tr></thead>
+<tbody>
+<tr><td>报价与盘口</td><td>最优买卖价／中间价</td><td>bid1、ask1、mid = (bid+ask)/2</td><td>最基础的行情状态；更新极快</td></tr>
+<tr><td>报价与盘口</td><td>买卖价差</td><td>ask1 − bid1</td><td>做市收入上限；波动大时扩宽</td></tr>
+<tr><td>报价与盘口</td><td>微价格（microprice）</td><td>按买卖量加权的中间价</td><td>比 mid 更预测下一笔成交方向</td></tr>
+<tr><td>报价与盘口</td><td>盘口深度与斜率</td><td>各档挂单量、价格压力</td><td>深度薄→冲击大；预测短期方向</td></tr>
+<tr><td>报价与盘口</td><td>多档订单不平衡 OBI</td><td>多档买量、卖量的加权差</td><td>短时方向预测；常用特征</td></tr>
+<tr><td>报价与盘口</td><td>报价更新频率／速率</td><td>行情更新次数、改变速度</td><td>信息到达强度；拥堵信号</td></tr>
+<tr><td>报价与盘口</td><td>撤单率与消失的流动性</td><td>撤销量 / 挂单量</td><td>虚假流动性；竞争强度</td></tr>
+<tr><td>成交与订单流</td><td>逐笔成交方向（trade sign）</td><td>主动买／主动卖／中性分类</td><td>订单流不平衡；逐笔动量</td></tr>
+<tr><td>成交与订单流</td><td>成交不平衡</td><td>主动买量 − 主动卖量</td><td>短期价格压力</td></tr>
+<tr><td>成交与订单流</td><td>大单／小单分布</td><td>按单笔规模分类的成交量</td><td>知情交易与散户流；需数据</td></tr>
+<tr><td>成交与订单流</td><td>订单到达强度</td><td>订单流强度、Hawkes 自激过程</td><td>适时扩价差；预测波动</td></tr>
+<tr><td>成交与订单流</td><td>逐笔收益自相关</td><td>tick 级收益正／负相关</td><td>反转或动量；状态依赖</td></tr>
+<tr><td>成交与订单流</td><td>队列位置与成交概率</td><td>同价位前方挂单量、预计等待</td><td>做市核心；被动成交可能性</td></tr>
+<tr><td>成交与订单流</td><td>订单存活时间</td><td>挂单从提交到成交／撤销的时间</td><td>流动性提供效率</td></tr>
+<tr><td>成交与订单流</td><td>订单流毒性 VPIN</td><td>按成交量分桶的买卖不平衡</td><td>逆向选择风险；高毒性扩价差</td></tr>
+<tr><td>成交与订单流</td><td>价格冲击与恢复</td><td>成交后价格变动与回归速度</td><td>临时冲击→反转；永久冲击→信息</td></tr>
+<tr><td>波动与状态</td><td>已实现波动率（秒／分钟）</td><td>高频收益标准差、已实现方差</td><td>做市库存与报价宽度</td></tr>
+<tr><td>波动与状态</td><td>跳跃检验</td><td>双幂变差、跳跃统计量</td><td>跳跃时撤单；尾部风险</td></tr>
+<tr><td>波动与状态</td><td>日内时段</td><td>开盘、收盘、午间、隔夜</td><td>成交量 U 型、波动率时段模式</td></tr>
+<tr><td>波动与状态</td><td>波动率状态与相关性</td><td>VIX、短期波动、跨资产相关</td><td>高波动→降低做市深度</td></tr>
+<tr><td>跨市场与事件</td><td>期现基差与领先滞后</td><td>期货／ETF 与现货的价差、时间领先</td><td>期现套利；领先市场信号</td></tr>
+<tr><td>跨市场与事件</td><td>跨市场领先滞后</td><td>不同交易所同一资产的报价先后</td><td>延迟套利；需同步时钟</td></tr>
+<tr><td>跨市场与事件</td><td>新闻／公告事件流</td><td>标题、公告、宏观数据即时发布</td><td>机器可读事件；反应速度竞争</td></tr>
+<tr><td>执行与成本</td><td>成交概率与成交率</td><td>报价被成交的比例</td><td>策略净收益的直接决定因素</td></tr>
+<tr><td>执行与成本</td><td>手续费与返佣</td><td>maker/taker fee、rebate、阶梯费率</td><td>净 edge 的关键；费率决定策略生死</td></tr>
+<tr><td>执行与成本</td><td>滑点与冲击成本</td><td>预期成交价 − 基准价</td><td>高频 Taker 的成本；容量约束</td></tr>
+<tr><td>执行与成本</td><td>延迟</td><td>端到端延迟、抖动、行情延迟</td><td>速度壁垒的量化指标</td></tr>
+<tr><td>执行与成本</td><td>tick size 与撮合规则</td><td>最小变动价位、集合竞价、涨跌停</td><td>微观结构制度；可交易性边界</td></tr>
+<tr><td>执行与成本</td><td>订单倍增与风控限额</td><td>每秒报单数、最大仓位、撤单率</td><td>合规与风控；超限即停</td></tr>
+<tr><td>另类高频数据</td><td>新闻情绪／搜索即时流</td><td>事件前几分钟的数据变化</td><td>高频事件反应；数据成本高</td></tr>
+<tr><td>另类高频数据</td><td>订单簿快照重建</td><td>Level-2 历史重建、队列模拟</td><td>回测必需；多数回测失败源于此</td></tr>
+</tbody></table></div>
+<hr>
+<h3 id="h22">2.12 机器学习（叠加层）</h3>
+<p><strong>定位</strong>：<strong>工具层，不是收益来源</strong>。它替代或增强的是“发现信号、预测、组合、风控、执行”的规则，本身不告诉你能赚谁的钱。机器学习策略必须回答：底层收益来源是哪一类？如果答不出来，模型越复杂越危险。</p>
+<p><strong>收益来源</strong>：没有独立来源。它服务什么来源，就赚什么钱：</p>
+<ul>
+<li><strong>预测收益</strong>：选股、择时、行业轮动、事件概率——放大真正的 alpha。</li>
+<li><strong>预测风险</strong>：波动率、相关性、尾部、流动性——用于仓位与对冲。</li>
+<li><strong>预测执行</strong>：成交概率、冲击成本、最优执行——降低交易成本。</li>
+<li><strong>处理非结构化数据</strong>：新闻、公告、电话会、卫星、信用卡——获取别人没有的信息。</li>
+</ul>
+<p><strong>子策略／用法地图</strong>：</p>
+<ul>
+<li><strong>监督回归／分类</strong>：预测未来收益、超额收益、涨跌方向、违约／事件概率。</li>
+<li><strong>排序学习</strong>：直接学习截面排序，适合多因子选股。</li>
+<li><strong>时间序列模型</strong>：LSTM／Transformer／时序卷积预测波动率与短期价格。</li>
+<li><strong>树模型</strong>：随机森林、GBDT、XGBoost、LightGBM、CatBoost——表格数据的强基线。</li>
+<li><strong>图模型</strong>：供应链、股权、行业关系的 GNN；新闻共现网络。</li>
+<li><strong>强化学习</strong>：执行、动态对冲、组合再平衡（训练不稳定，实盘难）。</li>
+<li><strong>遗传规划／符号回归</strong>：自动生成因子公式（极易过拟合，仅作假设生成器）。</li>
+<li><strong>NLP／大模型</strong>：公告、研报、电话会、新闻情绪与事件抽取；嵌入表示。</li>
+<li><strong>集成／堆叠／AutoML</strong>：组合多个模型；谨慎防止验证集泄漏。</li>
+</ul>
+<p><strong>三笔账</strong>：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>账</th><th>量级</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>能赚多少</td><td>没有独立上限；叠加在真有信号的策略上，做得好可把 Sharpe 提高 <strong>0.2–0.5</strong> 或贡献年化 <strong>5%–15%</strong> 的增量 alpha（头部机构量级）</td><td>公开数据 + 常见模型做出的“ML 策略”，多数扣成本后跑不赢简单基准。回测年化 30%–50% 且曲线异常平滑，八成是过拟合或数据泄漏。</td></tr>
+<tr><td>能亏多少</td><td>过拟合的代价是实盘持续阴跌；结构一变模型不知道，杠杆下回撤 <strong>20%–50%</strong> 不罕见</td><td>同质化模型一起减仓会踩踏；模型风险、数据风险、解释不了的风险都是真风险。预测越准的模型，杠杆加得越大，尾部越大。</td></tr>
+<tr><td>凭什么玩</td><td>独家且可持续的数据 + 干净的标签 + 严格的样本外 + 真实成本 + 工程能力 + 底层经济逻辑</td><td>公开价格 + 开源模型人人都有，不构成优势。优势只能来自<strong>数据、执行、风控或对市场的独特理解</strong>。</td></tr>
+</tbody></table></div>
+<p><strong>典型流程</strong>：经济假设 → 数据与点时对齐 → 标签设计 → 特征工程 → 时间序列交叉验证（purged + embargo）→ 样本外／滚动检验 → 成本与容量 → 组合与风险约束 → 实盘监控与再训练。</p>
+<p><strong>失效原因（比模型本身更重要）</strong>：未来函数与数据泄漏；过拟合与多重检验；非平稳与结构变化；交易成本与容量被忽略；标签定义错误；样本外验证设计错误；杠杆与尾部风险；模型同质化与拥挤；特征漂移无监控。</p>
+<p><strong>特征（因子）清单</strong>：机器学习的“因子”就是特征，覆盖范围与前面各类相同，再加上非结构化与关系数据。按数据源列出：</p>
+<div class="table-wrap"><table class="factor">
+<thead><tr><th>特征族</th><th>代表特征</th><th>主要用途 / 注意</th></tr></thead>
+<tbody>
+<tr><td>价量与技术</td><td>收益率、动量、反转、均线、波动率、成交量、换手、技术指标</td><td>最易获取、最拥挤；务必做时序滚动与截面标准化</td></tr>
+<tr><td>基本面与财务</td><td>三表科目、ROE／ROIC、利润率、应计、杠杆、现金流、估值</td><td>按公告日对齐（point-in-time）；注意重述与缺失</td></tr>
+<tr><td>预期与分析</td><td>一致预期、EPS 修正、目标价、评级、预测分歧、覆盖数</td><td>修正动量信息量大；各数据商口径不同</td></tr>
+<tr><td>事件与日历</td><td>财报日、解禁、分红、指数调仓、期权到期、宏观事件</td><td>事件窗口特征；严防未来事件信息</td></tr>
+<tr><td>文本／NLP</td><td>新闻情绪、公告文本、MD&amp;A、电话会、研报、政策文件</td><td>需时间戳、去重、来源可信度；LLM 标签需人工校验</td></tr>
+<tr><td>社交媒体与搜索</td><td>帖子情绪、热度、转发、搜索指数</td><td>散户情绪；噪声大、反身性强</td></tr>
+<tr><td>另类数据</td><td>卫星图像、信用卡消费、App 下载、招聘、海运、天气、专利、诉讼</td><td>昂贵但差异化；覆盖偏差、样本期短</td></tr>
+<tr><td>微观结构</td><td>订单簿、逐笔成交、订单流、撤单、延迟、盘口深度</td><td>高频模型的原料；回测保真度难</td></tr>
+<tr><td>宏观与利率</td><td>利率、通胀、就业、PMI、汇率、信用利差、商品</td><td>低频、修正滞后；注意发布时点</td></tr>
+<tr><td>链上与加密</td><td>地址活跃、交易、Gas、交易所净流、稳定币、资金费率</td><td>加密原生；数据完整性与女巫问题</td></tr>
+<tr><td>关系与图</td><td>供应链、股东、客户、行业、新闻共现、产品关系</td><td>图神经网络／同群效应；关系数据难获取</td></tr>
+<tr><td>嵌入表示</td><td>文本嵌入、图像嵌入、图嵌入、合成特征</td><td>可用大模型提取；避免把未来信息编码进来</td></tr>
+<tr><td>交互与非线性</td><td>因子交叉、条件特征、状态变量</td><td>树模型自动学；也最容易过拟合</td></tr>
+<tr><td>标签（label）</td><td>未来收益、超额收益、截面排序、涨跌分类、波动率、事件概率、违约</td><td>标签必须可交易、扣成本后仍存在；注意重叠与泄漏</td></tr>
+<tr><td>样本权重</td><td>时间衰减、行业均衡、流动性权重</td><td>与验证方式配合；不要隐性泄漏</td></tr>
+</tbody></table></div>
+<p><strong>模型与验证清单</strong>：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>环节</th><th>代表方法</th><th>要点</th></tr></thead>
+<tbody>
+<tr><td>线性模型</td><td>OLS、Ridge、Lasso、ElasticNet</td><td>强基线与可解释性；正则化防过拟合</td></tr>
+<tr><td>树模型</td><td>Random Forest、GBDT、XGBoost、LightGBM、CatBoost</td><td>表格数据常用；控制深度、特征重要性和泄漏</td></tr>
+<tr><td>深度时序</td><td>LSTM、GRU、TCN、Transformer、时序基础模型</td><td>需大量数据；金融信噪比低，易过拟合</td></tr>
+<tr><td>图模型</td><td>GNN、图注意力</td><td>关系数据；注意信息可用时点</td></tr>
+<tr><td>强化学习</td><td>DQN、PPO、SAC 等用于执行／仓位</td><td>环境非平稳、样本效率低；先做离线评估</td></tr>
+<tr><td>自监督／LLM</td><td>文本嵌入、预训练模型、微调、事件抽取</td><td>注意预训练语料可能包含未来信息，需严格时点对齐</td></tr>
+<tr><td>符号回归</td><td>遗传规划、遗传算法</td><td>只作为因子假设来源，不作为最终模型</td></tr>
+<tr><td>集成</td><td>Stacking、Bagging、Blending、AutoML</td><td>验证集使用不当会过拟合</td></tr>
+<tr><td>验证</td><td>滚动 walk-forward、purged K-fold、embargo、嵌套 CV、样本外留出</td><td>时间序列不能随机打散；严防泄漏</td></tr>
+<tr><td>稳健性</td><td>子样本、参数扰动、不同市场／时期、deflated Sharpe、PBO</td><td>多重检验校正；记录全部试验次数</td></tr>
+<tr><td>评估</td><td>IC、RankIC、AUC、MSE、策略 Sharpe、换手、回撤、成本后收益</td><td>离线指标与可交易绩效要分开看</td></tr>
+<tr><td>监控</td><td>特征漂移、预测漂移、IC 滚动、回撤、再训练触发</td><td>上线不是结束；再训练也要防泄漏</td></tr>
+</tbody></table></div>
+<hr>
+<h2 id="h23">3. 横向对照、归类速查与研究纪律</h2>
+<h3 id="h24">3.1 十二类横向体检表</h3>
+<div class="scroll-note">⇆ 本表较宽，可左右滑动查看完整列</div>
+<div class="table-wrap"><table class="wide">
+<thead><tr><th>类别</th><th>收益形状</th><th>最大死法</th><th>核心护城河</th><th>容量</th><th>独立研究者可行性（A 股日线／分钟）</th></tr></thead>
+<tbody>
+<tr><td>趋势跟踪</td><td>正偏，小亏多次、大赚少数</td><td>长期震荡＋杠杆；假突破；成本</td><td>多品种分散、低成本、纪律、波动率管理</td><td>大</td><td><strong>高</strong>：ETF／指数日线、ETF 轮动、分钟趋势</td></tr>
+<tr><td>均值回归</td><td>负偏，高胜率小赚、偶发大亏</td><td>拥挤踩踏、协整断裂、杠杆被强平</td><td>成本、做空、券源、状态过滤、快退出</td><td>小–中</td><td><strong>高</strong>：短期反转、配对、ETF 溢折价</td></tr>
+<tr><td>事件驱动</td><td>二元，单笔厚尾</td><td>并购告吹、临床失败、财报暴雷</td><td>信息解读、法律行业深度、概率定价</td><td>小–中</td><td><strong>中低</strong>：需公告／财报日历／文本数据</td></tr>
+<tr><td>截面动量与多因子</td><td>多因子分散后近似正态，单因子厚尾</td><td>因子长期失效、杠杆、拥挤</td><td>数据质量、分散、耐心、低成本</td><td>大</td><td><strong>高</strong>（有估值；需补财务与行业数据）</td></tr>
+<tr><td>Carry／期限结构</td><td>负偏，平时稳、危机猛回吐</td><td>风险偏好反转、跳空、融资断裂</td><td>跨市场执行、低融资成本、尾部对冲</td><td>大</td><td><strong>中低</strong>：需要期货／债券／汇率数据</td></tr>
+<tr><td>波动率风险溢价</td><td>强负偏</td><td>尾部跳升、保证金追缴、流动性枯竭</td><td>保证金管理、尾部预算、希腊字母</td><td>中</td><td><strong>低</strong>：当前缺期权行情与 IV 数据</td></tr>
+<tr><td>套利</td><td>胜率高、单笔小、尾部大</td><td>融资抽贷、基差爆炸、交割失败、拥挤</td><td>券源、融资、托管、清算、速度、资产负债表</td><td>中–大</td><td><strong>低</strong>：缺盘口、申赎、期现、券源数据</td></tr>
+<tr><td>做市／流动性提供</td><td>平时极稳、尾部大</td><td>库存单边、逆向选择、技术故障</td><td>速度、库存对冲、费率、风控、工程</td><td>中</td><td><strong>很低</strong>：缺 tick、订单与机房</td></tr>
+<tr><td>资金流与结构性交易</td><td>事件窗口小、容量小</td><td>流量预测错、抢跑、规则变化、拥挤</td><td>规则日历、持仓数据、低成本执行</td><td>小</td><td><strong>中低</strong>：需指数规则与持仓数据</td></tr>
+<tr><td>加密原生</td><td>强周期、厚尾</td><td>交易所／稳定币／合约／监管尾部</td><td>链上数据、托管安全、多通道、合规</td><td>小</td><td><strong>低</strong>：缺加密数据与托管能力</td></tr>
+<tr><td>高频（叠加）</td><td>头部极稳、尾部技术性</td><td>技术故障、延迟、库存、监管</td><td>机房、延迟、订单路由、费率、合规</td><td>受基础设施限制</td><td><strong>很低</strong>：日线／分钟线远不够</td></tr>
+<tr><td>机器学习（叠加）</td><td>取决于所服务的来源</td><td>过拟合、泄漏、非平稳、杠杆</td><td>数据、标签、验证、工程、经济逻辑</td><td>—</td><td><strong>工具</strong>：先在趋势／多因子上做增量检验</td></tr>
+</tbody></table></div>
+<h3 id="h25">3.2 混合策略归类速查</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>常见策略名</th><th>一级收益来源（主类）</th><th>叠加标签／次来源</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>双均线趋势、通道突破</td><td>趋势跟踪</td><td>日线／分钟、规则</td><td>最典型的趋势策略</td></tr>
+<tr><td>商品 CTA 多元趋势</td><td>趋势跟踪</td><td>期货、杠杆、产品形态；可叠加 Carry</td><td>“CTA”是产品形态，不等于趋势</td></tr>
+<tr><td>期限结构 CTA</td><td>Carry／期限结构</td><td>期货、规则／统计</td><td>展期收益为主，不等于趋势</td></tr>
+<tr><td>配对交易、统计套利</td><td>均值回归</td><td>统计模型；常为周／月或日内</td><td>名字里有“套利”，但不是确定性套利</td></tr>
+<tr><td>短期反转选股</td><td>均值回归</td><td>截面、日频</td><td>与截面动量方向相反，注意换手</td></tr>
+<tr><td>指数增强</td><td>截面动量与多因子 + 市场 beta</td><td>多头产品形态</td><td>超额收益是 alpha，指数涨跌是 beta</td></tr>
+<tr><td>Smart Beta</td><td>多因子／风险溢价</td><td>产品形态</td><td>红利、低波、质量、价值等暴露</td></tr>
+<tr><td>市场中性</td><td><strong>不决定来源</strong></td><td>风险暴露标签</td><td>可以中性化均值回归、多因子、套利</td></tr>
+<tr><td>量化多策略、FoF</td><td><strong>不决定来源</strong></td><td>产品打包形态</td><td>看底层每个子策略的来源</td></tr>
+<tr><td>机器学习选股</td><td>截面动量与多因子（或其它）</td><td>工具：ML</td><td>ML 不是独立类别</td></tr>
+<tr><td>机器学习日内反转</td><td>均值回归</td><td>工具：ML；频率：日内</td><td>先问反转为何存在，再谈模型</td></tr>
+<tr><td>机器学习高频统计套利</td><td>均值回归</td><td>工具：ML；速度：高频</td><td>三层标签叠加，不是“ML 类”</td></tr>
+<tr><td>新闻情绪选股</td><td>事件驱动（或情绪因子）</td><td>NLP、另类数据</td><td>文本是数据，不是收益来源</td></tr>
+<tr><td>并购套利</td><td>事件驱动</td><td>法律／概率、可加杠杆</td><td>“套利”只是名称</td></tr>
+<tr><td>可转债套利</td><td>套利</td><td>条款事件、信用、波动率</td><td>混合来源，主类看收益归因</td></tr>
+<tr><td>ETF 申赎套利</td><td>套利</td><td>制度、申赎篮子</td><td>接近确定性的价差</td></tr>
+<tr><td>期权做市、波动率做市</td><td>做市／流动性提供</td><td>高频、库存、希腊字母</td><td>也可能是 VRP 的供给方</td></tr>
+<tr><td>卖 covered call、cash-secured put</td><td>波动率风险溢价</td><td>股票多头／现金担保</td><td>卖保险；收益来自保费</td></tr>
+<tr><td>做空 VIX 期货、做空波动率</td><td>波动率风险溢价 + Carry</td><td>期货展期</td><td>负偏；需极端行情压力测试</td></tr>
+<tr><td>指数调仓交易</td><td>资金流与结构性交易</td><td>事件日历、规则</td><td>容量小、规则敏感</td></tr>
+<tr><td>加密资金费率套利</td><td>加密原生</td><td>Carry、套利</td><td>交易所与托管风险是主要尾部</td></tr>
+<tr><td>可转债双低策略</td><td>多因子／相对价值</td><td>A 股制度、条款</td><td>混合；“双低”并非单一来源</td></tr>
+</tbody></table></div>
+<p><strong>一句话归类法</strong>：先删去产品形态（CTA、指增、中性、多策略）与工具（ML、高频），再问“收益来自谁、承担什么风险”。剩下的那个，才是一级类别。</p>
+<h3 id="h26">3.3 因子研究：十步工作流</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>步骤</th><th>要做什么</th><th>关键检查</th></tr></thead>
+<tbody>
+<tr><td>1. 经济学假设</td><td>写清谁付钱、为什么持续、在什么环境失效</td><td>没有假设的因子不进入正式研究</td></tr>
+<tr><td>2. 明确规格</td><td>方向、窗口、股票池、调仓频率、加权方式、持有期</td><td>事前固定，不能看完结果再改</td></tr>
+<tr><td>3. 点时数据</td><td>财务按公告日、纳入退市、重述、复权、行业变更</td><td><strong>point-in-time</strong>，避免未来函数</td></tr>
+<tr><td>4. 预处理</td><td>去极值（MAD／分位数）、标准化（z-score／rank）、行业／市值中性、缺失值</td><td>处理顺序固定；中性化避免把行业 beta 当 alpha</td></tr>
+<tr><td>5. 单因子检验</td><td>IC／RankIC 均值与稳定性、ICIR、t 值（Newey-West）、分层单调性、多空收益、换手、衰减</td><td>RankIC 常用；分层 5／10 组；看多空与单调性</td></tr>
+<tr><td>6. 稳健性</td><td>分时期、分市场、分大小盘、换窗口／参数、换股票池；多重检验校正</td><td>记录试验次数；用 FDR、deflated Sharpe 或 PBO</td></tr>
+<tr><td>7. 成本与容量</td><td>佣金、印花税、滑点、冲击成本、融券成本、涨跌停与停牌</td><td>换手 × 单边成本；小盘、低流动性要打折</td></tr>
+<tr><td>8. 组合化</td><td>因子相关性与聚类、正交化、风险模型、优化器、约束</td><td>相关性高只留代表因子；约束行业与风格暴露</td></tr>
+<tr><td>9. 样本外</td><td>walk-forward、滚动再拟合、paper trading、实盘小规模</td><td>样本内选择、样本外验证、再往后才是实盘</td></tr>
+<tr><td>10. 持续监控</td><td>滚动 IC、回撤、换手、拥挤度、因子失效、regime</td><td>失效有过程，不是某一天突然归零</td></tr>
+</tbody></table></div>
+<p><strong>八个最常见陷阱</strong>：</p>
+<ol>
+<li><strong>未来函数／数据泄漏</strong>：用了当日收盘价决定当日成交；用了公告时点之后的财务数字；用全样本标准化；用未来信息构造训练标签。</li>
+<li><strong>幸存者偏差</strong>：只回测现在还活着的股票；退市、ST、并购退出的样本被删除。</li>
+<li><strong>复权错误</strong>：ETF 拆分、股票分红送转未复权，或复权因子方向用反；ETF 尤易出错。</li>
+<li><strong>财报时点</strong>：财报“报告期”与“公告日”不同步，必须按公告日或更晚的可用日使用。</li>
+<li><strong>过拟合与多重检验</strong>：试了几百个窗口／参数只报最好的；样本外也参与了调参。应做滚动检验、嵌套交叉验证、deflated Sharpe、PBO。</li>
+<li><strong>忽略成本与容量</strong>：高换手小盘策略在扣佣金、印花税、冲击成本后超额消失。</li>
+<li><strong>不处理交易约束</strong>：停牌、涨跌停、T+1、融券限制、最低佣金、新股与解禁。</li>
+<li><strong>把 beta 当 alpha</strong>：未做市场／行业／规模／风格中性化，牛市的 beta 被误认为选股能力。</li>
+</ol>
+<h3 id="h27">3.4 术语表</h3>
+<div class="table-wrap"><table class="term">
+<thead><tr><th>术语</th><th>含义</th></tr></thead>
+<tbody>
+<tr><td>Alpha</td><td>扣除市场／风格风险暴露后的超额收益；不等于“回测收益”</td></tr>
+<tr><td>Beta</td><td>资产对市场（或某风险因子）的敏感度</td></tr>
+<tr><td>Sharpe 比率</td><td>(年化收益 − 无风险利率) / 年化波动率；未反映尾部与偏度</td></tr>
+<tr><td>最大回撤 Max Drawdown</td><td>权益曲线从峰值到后续谷值的最大跌幅</td></tr>
+<tr><td>IC / RankIC</td><td>因子值与未来收益的 Pearson／Spearman 相关；衡量预测力</td></tr>
+<tr><td>ICIR</td><td>IC 均值 / IC 标准差；衡量预测力的稳定性</td></tr>
+<tr><td>换手率 Turnover</td><td>单位时间组合权重的变动幅度；决定交易成本</td></tr>
+<tr><td>正偏／负偏</td><td>收益分布不对称：正偏＝少数大赚、多次小亏；负偏＝多数小赚、少数大亏</td></tr>
+<tr><td>隐含波动率 IV</td><td>期权价格反推出的市场预期波动率</td></tr>
+<tr><td>已实现波动率 RV</td><td>用历史收益（或高频数据）计算的实际波动率</td></tr>
+<tr><td>波动率风险溢价 VRP</td><td>隐含波动率／方差高于随后实现值的溢价，卖保险的收益来源</td></tr>
+<tr><td>偏斜 Skew</td><td>收益分布的左右不对称程度；期权 skew 指不同行权价 IV 的差异</td></tr>
+<tr><td>期限结构</td><td>不同到期日的价格、利率或波动率之间的关系</td></tr>
+<tr><td>升水／贴水（Contango／Backwardation）</td><td>期货远月高于／低于近月；商品中贴水常对应正展期收益</td></tr>
+<tr><td>展期收益 Roll Yield</td><td>期货换月时因曲线形状产生的收益／损失</td></tr>
+<tr><td>基差 Basis</td><td>现货 − 期货，或某一参照价格之差；ETF 中常指市价 − IOPV</td></tr>
+<tr><td>持有收益 Carry</td><td>持有资产获得的票息、股息、资金费、展期收益减去融资成本</td></tr>
+<tr><td>信用利差</td><td>信用债收益率 − 同期限无风险利率</td></tr>
+<tr><td>净基差（国债期货）</td><td>现券价格 − 期货 × 转换因子 − 持有收益；期货相对现货的贵贱</td></tr>
+<tr><td>CTD</td><td>最便宜可交割券（Cheapest-to-Deliver）</td></tr>
+<tr><td>IOPV／NAV</td><td>ETF 的盘中实时参考净值／基金单位净值</td></tr>
+<tr><td>COT</td><td>CFTC 持仓报告；商业与非商业持仓的分项</td></tr>
+<tr><td>SUE</td><td>标准化未预期盈余；盈余惊喜的传统度量</td></tr>
+<tr><td>PEAD</td><td>盈余公告后漂移（Post-Earnings-Announcement Drift）</td></tr>
+<tr><td>GEX</td><td>期权做市商／市场 gamma 暴露的估算</td></tr>
+<tr><td>OBI</td><td>订单不平衡（Order Book Imbalance）</td></tr>
+<tr><td>VPIN</td><td>成交量同步的知情交易概率／订单流毒性指标</td></tr>
+<tr><td>资金费率 Funding Rate</td><td>永续合约多空之间的定期支付，通常 8 小时结算</td></tr>
+<tr><td>TVL</td><td>链上协议锁仓总价值（Total Value Locked）</td></tr>
+<tr><td>MEV</td><td>最大可提取价值；链上交易排序带来的利润</td></tr>
+<tr><td>Point-in-time</td><td>只使用当时真实可获得的数据，按公告日／发布日对齐</td></tr>
+<tr><td>Purged CV / Embargo</td><td>时间序列交叉验证中剔除与测试期重叠的样本，并留出隔离期，防泄漏</td></tr>
+<tr><td>Deflated Sharpe Ratio</td><td>对多重检验与试验次数校正后的 Sharpe</td></tr>
+<tr><td>PBO</td><td>回测过拟合概率（Probability of Backtest Overfitting）</td></tr>
+<tr><td>拥挤 Crowding</td><td>太多资金做同一交易，平时压缩收益、退出时相互踩踏</td></tr>
+<tr><td>容量 Capacity</td><td>策略在收益被冲击成本侵蚀前能容纳的资金量</td></tr>
+</tbody></table></div>
+<h3 id="h28">3.5 一页结论</h3>
+<ol>
+<li>原始六类不在同一层级：<strong>趋势跟踪、均值回归、套利、事件驱动</strong>是收益来源；<strong>高频</strong>是速度层，<strong>机器学习</strong>是工具层。</li>
+<li>按收益来源严格划分，有 <strong>10 个一级类别</strong>：趋势跟踪、均值回归、事件驱动、截面动量与多因子、Carry／期限结构、波动率风险溢价、套利、做市／流动性提供、资金流与结构性交易、加密原生；另有 <strong>2 个叠加维度</strong>：高频、机器学习。</li>
+<li>每一类都是某种风险或行为偏差的对价，<strong>没有免费的午餐</strong>。能赚多少、能亏多少、凭什么玩——三笔账必须同时成立。</li>
+<li>曲线最稳的几类（套利、做市、波动率风险溢价、carry）风险都藏在尾部；平时越稳，越要问“哪一天会一次还回去”。</li>
+<li>因子清单是地图，不是金矿。全文档数百个因子中，真正能长期贡献 alpha 的往往只是少数有经济学逻辑、且在样本外扛过成本与拥挤检验的因子。</li>
+<li>因子研究的核心不是“挖更多”，而是<strong>干净的假设、点的时数据、严格的样本外、真实的成本、持续的风险预算</strong>。</li>
+<li>对当前以 A 股／ETF 日线与分钟线为主的工作台：先从 <strong>趋势跟踪、均值回归、截面动量与多因子</strong> 起步；事件驱动和资金流需要补事件与规则数据；高频、做市、纯套利、波动率风险溢价需要 tick／盘口／期权／融资等基础设施，日线回测得出来的“高收益”不能当真。</li>
+</ol>
+<blockquote><p><strong>风险声明</strong>：本文所有收益、回撤、Sharpe 数字均为基于公开研究与传统经验的数量级估计，用于研究框架与教育目的，不构成任何投资建议、收益承诺或招揽。历史回测不代表未来；杠杆、流动性、对手方、模型与监管风险可能使实际亏损超过本文列示范围。任何策略在上线前必须经过独立的数据、成本、容量与压力测试。</p></blockquote>
+<hr>
+<h2 id="h29">延伸阅读（经典文献与因子库）</h2>
+<p>以下按主题列出因子研究的源头与常用参考，便于从“清单”走向“论文与数据”：</p>
+<ul>
+<li><strong>因子模型</strong>：Fama &amp; French (1993), <em>Common Risk Factors in the Returns on Stocks and Bonds</em>；Fama &amp; French (2015), <em>A Five-Factor Asset Pricing Model</em>；Carhart (1997), <em>On Persistence in Mutual Fund Performance</em>。</li>
+<li><strong>动量与时间序列动量</strong>：Jegadeesh &amp; Titman (1993), <em>Returns to Buying Winners and Selling Losers</em>；Moskowitz, Ooi &amp; Pedersen (2012), <em>Time Series Momentum</em>；Asness, Moskowitz &amp; Pedersen (2013), <em>Value and Momentum Everywhere</em>。</li>
+<li><strong>低波、Betting Against Beta</strong>：Frazzini &amp; Pedersen (2014), <em>Betting Against Beta</em>；Baker, Bradley &amp; Wurgler (2011), <em>Benchmarks as Limits to Arbitrage</em>。</li>
+<li><strong>价值与质量</strong>：Asness, Frazzini &amp; Pedersen (2019), <em>Quality Minus Junk</em>；Piotroski (2000), <em>Value Investing: The Use of Historical Financial Statement Information</em>。</li>
+<li><strong>异象复现与多重检验</strong>：Harvey, Liu &amp; Zhu (2016), <em>...and the Cross-Section of Expected Returns</em>；Hou, Xue &amp; Zhang (2020), <em>Replicating Anomalies</em>；Bailey &amp; López de Prado (2014), <em>The Deflated Sharpe Ratio</em>。</li>
+<li><strong>盈余公告与事件</strong>：Bernard &amp; Thomas (1989), <em>Post-Earnings-Announcement Drift</em>；Mitchell &amp; Pulvino (2001), <em>Characteristics of Risk and Return in Risk Arbitrage</em>。</li>
+<li><strong>流动性</strong>：Amihud (2002), <em>Illiquidity and Stock Returns</em>。</li>
+<li><strong>期权与波动率风险溢价</strong>：Coval &amp; Shumway (2001), <em>Expected Option Returns</em>；Bollerslev, Tauchen &amp; Zhou (2009), <em>Expected Stock Returns and Variance Risk Premia</em>。</li>
+<li><strong>Carry 与套息</strong>：Lustig, Roussanov &amp; Verdelhan (2011), <em>Common Risk Factors in Currency Markets</em>；Brunnermeier, Nagel &amp; Pedersen (2008), <em>Carry Trades and Currency Crashes</em>；Koijen, Moskowitz, Pedersen &amp; Vrugt (2018), <em>Carry</em>。</li>
+<li><strong>高频与做市</strong>：Menkveld (2013), <em>High Frequency Trading and the New Market Makers</em>；Budish, Cramton &amp; Shim (2015), <em>The High-Frequency Trading Arms Race</em>。</li>
+<li><strong>机器学习与回测方法</strong>：López de Prado (2018), <em>Advances in Financial Machine Learning</em>；Gu, Kelly &amp; Xiu (2020), <em>Empirical Asset Pricing via Machine Learning</em>。</li>
+<li><strong>资产管理实务</strong>：Grinold &amp; Kahn, <em>Active Portfolio Management</em>；Grinold &amp; Kahn 关于 alpha、风险模型与信息比率的框架。</li>
+<li><strong>因子库（用于扩展，不直接当策略）</strong>：Kakushadze (2016), <em>101 Formulaic Alphas</em>（WorldQuant Alpha101）；国泰君安《基于短周期价量特征的多因子选股体系》（191 个短周期因子，2017）；以及 AQR、Fama-French 数据图书馆等公开因子数据集。</li>
+</ul>
+<hr>
+<p><em>文档结束　|　量化策略分类与因子全景 v1.0　|　2026-12-22</em></p>
+</main>
+</div>
+<a class="back-top" href="#" aria-label="回到顶部">↑</a>
+<div class="site-foot">量化策略分类与因子全景 · v1.0 · 2026-12-22<br>本文为研究框架与教育用途，不构成投资建议或收益承诺。</div>
+<script>
+(function(){
+  var bar=document.getElementById('progress');
+  var top=document.querySelector('.back-top');
+  function update(){
+    var h=document.documentElement;
+    var max=h.scrollHeight-h.clientHeight;
+    if(bar) bar.style.transform='scaleX('+(max>0?Math.min(1,h.scrollTop/max):0)+')';
+    if(top) top.classList.toggle('show',h.scrollTop>900);
+  }
+  window.addEventListener('scroll',update,{passive:true});
+  window.addEventListener('resize',update);
+  update();
+  var links=[].slice.call(document.querySelectorAll('.sidebar a[href^="#"]'));
+  var map={};
+  links.forEach(function(a){map[a.getAttribute('href').slice(1)]=a;});
+  if('IntersectionObserver' in window){
+    var obs=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){
+          links.forEach(function(a){a.classList.remove('active');});
+          var a=map[e.target.id];
+          if(a){
+            a.classList.add('active');
+            var box=a.closest('.sidebar');
+            if(box){var r=a.getBoundingClientRect(),b=box.getBoundingClientRect(); if(r.top<b.top+10||r.bottom>b.bottom-10) a.scrollIntoView({block:'nearest'});}
+          }
+        }
+      });
+    },{rootMargin:'0px 0px -82% 0px',threshold:0});
+    links.forEach(function(a){
+      var el=document.getElementById(a.getAttribute('href').slice(1));
+      if(el) obs.observe(el);
+    });
+  }
+})();
+</script>
+</body></html>
