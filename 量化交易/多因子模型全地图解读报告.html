@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>多因子模型全地图解读报告</title>
+<style>
+:root{
+  --bg:#f4f5f2; --paper:#ffffff; --ink:#17201c; --muted:#5b6a62; --line:#d9ded8;
+  --teal:#0e6b5c; --teal-bg:#e3f0ec; --red:#b3372a; --red-bg:#f9e9e6;
+  --amber:#9a6410; --amber-bg:#f7ecd4; --blue:#2456a6; --blue-bg:#e6edf8;
+  --bar:#0e6b5c; --bar2:#8aa79d; --bar-red:#b3372a; --bar-amber:#c98a1b;
+  --shadow:0 1px 3px rgba(20,35,28,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#101512; --paper:#1a201d; --ink:#e8ede9; --muted:#a3b0a7; --line:#2e3833;
+    --teal:#4cc2ab; --teal-bg:#17302a; --red:#f08a7d; --red-bg:#38201c;
+    --amber:#e5b45c; --amber-bg:#352b16; --blue:#8db4ec; --blue-bg:#1d2a40;
+    --bar:#4cc2ab; --bar2:#5d7a70; --bar-red:#e06a5b; --bar-amber:#d9a13c;
+    --shadow:none;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  font-size:16px;line-height:1.75;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+.wrap{max-width:1020px;margin:0 auto;padding:0 18px 72px}
+h1,h2,h3{font-family:"Noto Serif SC","Songti SC","SimSun",serif;line-height:1.35;margin:0}
+a{color:var(--blue);text-underline-offset:3px;overflow-wrap:anywhere}
+p{margin:0 0 12px}
+button,input{font:inherit}
+button{min-height:40px;cursor:pointer}
+
+/* hero */
+.hero{padding:34px 0 8px}
+.kicker{font-size:13px;letter-spacing:.14em;color:var(--teal);font-weight:700;margin-bottom:10px}
+h1{font-size:clamp(27px,5.4vw,42px);font-weight:800}
+.subtitle{margin-top:12px;color:var(--muted);font-size:15.5px;max-width:760px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--paper);border:1px solid var(--line);
+  border-radius:999px;padding:5px 13px;font-size:13px;color:var(--muted)}
+.chip b{color:var(--ink);font-variant-numeric:tabular-nums}
+.chip a{font-weight:600}
+
+/* verdict */
+.verdict{margin-top:26px;background:var(--paper);border:1px solid var(--line);border-radius:16px;
+  padding:22px;box-shadow:var(--shadow)}
+.verdict .lead{font-family:"Noto Serif SC","Songti SC",serif;font-size:clamp(19px,3.4vw,24px);
+  font-weight:700;line-height:1.55;margin-bottom:18px}
+.verdict .lead .ok{color:var(--teal)} .verdict .lead .bad{color:var(--red)} .verdict .lead .warn{color:var(--amber)}
+.layers{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.layer{border-radius:12px;padding:16px;border:1px solid var(--line)}
+.layer.ok{background:var(--teal-bg)} .layer.bad{background:var(--red-bg)} .layer.warn{background:var(--amber-bg)}
+.layer .tag{font-size:12.5px;font-weight:800;letter-spacing:.08em;margin-bottom:6px}
+.layer.ok .tag{color:var(--teal)} .layer.bad .tag{color:var(--red)} .layer.warn .tag{color:var(--amber)}
+.layer h3{font-size:17px;margin-bottom:8px}
+.layer p{font-size:14px;margin:0;color:var(--ink)}
+
+/* nav */
+nav.toc{position:sticky;top:0;z-index:20;background:var(--bg);padding:12px 0 10px;margin-top:22px;
+  border-bottom:1px solid var(--line)}
+nav.toc .row{display:flex;flex-wrap:wrap;gap:8px}
+nav.toc a{display:inline-flex;align-items:center;min-height:38px;padding:4px 14px;border:1px solid var(--line);
+  border-radius:999px;background:var(--paper);color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}
+nav.toc a:hover{border-color:var(--teal);color:var(--teal)}
+
+section{margin-top:44px;scroll-margin-top:76px}
+.sec-head{display:flex;align-items:baseline;gap:12px;margin-bottom:6px;flex-wrap:wrap}
+.sec-head .no{font-family:"Noto Serif SC",serif;font-size:15px;color:var(--teal);font-weight:800}
+h2{font-size:clamp(21px,4vw,27px);font-weight:800}
+.sec-sub{color:var(--muted);font-size:14.5px;margin-bottom:18px;max-width:820px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:var(--shadow);margin-bottom:16px}
+.card h3{font-size:18.5px;margin-bottom:8px}
+.card p,.card li{font-size:15px}
+ul{margin:6px 0 12px;padding-left:20px} li{margin-bottom:5px}
+.small{font-size:13.5px;color:var(--muted)}
+strong.hl{color:var(--red)}
+.caliber{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;vertical-align:2px;margin-left:6px}
+.cal-gross{background:var(--red-bg);color:var(--red)}
+.cal-net{background:var(--teal-bg);color:var(--teal)}
+.cal-abs{background:var(--amber-bg);color:var(--amber)}
+.cal-sys{background:var(--blue-bg);color:var(--blue)}
+.src{font-size:13px;color:var(--muted)}
+.grade{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;
+  font-size:12px;font-weight:800;flex:none}
+.gA{background:var(--teal);color:#fff}.gB{background:var(--blue);color:#fff}
+.gC{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber)}
+.gD{background:var(--red-bg);color:var(--red);border:1px solid var(--red)}
+
+/* roadmap */
+.road{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-bottom:16px}
+.stage{background:var(--paper);border:1px solid var(--line);padding:18px 16px;position:relative}
+.stage:first-child{border-radius:14px 0 0 14px}.stage:last-child{border-radius:0 14px 14px 0}
+.stage+.stage{border-left:none}
+.stage .sno{font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--teal)}
+.stage h3{font-size:16.5px;margin:4px 0 8px}
+.stage p{font-size:13.5px;margin:0 0 8px}
+.stage .tools{font-size:12.5px;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px}
+.stage .arrow{position:absolute;right:-11px;top:22px;z-index:2;width:22px;height:22px;border-radius:50%;
+  background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800}
+
+/* bars */
+.chart{margin:16px 0 6px}
+.chart .ct{font-size:13.5px;font-weight:700;margin-bottom:10px}
+.brow{display:grid;grid-template-columns:150px 1fr 92px;align-items:center;gap:10px;margin-bottom:8px;font-size:13.5px}
+.brow .bl{color:var(--muted);text-align:right}
+.btrack{background:var(--bg);border:1px solid var(--line);border-radius:6px;height:20px;overflow:hidden}
+.bfill{height:100%;background:var(--bar);border-radius:5px 0 0 5px;min-width:3px}
+.bfill.alt{background:var(--bar2)} .bfill.red{background:var(--bar-red)} .bfill.amber{background:var(--bar-amber)}
+.brow .bv{font-weight:700;font-variant-numeric:tabular-nums}
+.chart-note{font-size:12.5px;color:var(--muted);margin-top:8px}
+.numgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}
+.num{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:13px 14px}
+.num .v{font-size:21px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.25}
+.num .k{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.5}
+.claim{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.claim .box{border-radius:12px;padding:14px 16px;font-size:14.5px;border:1px solid var(--line)}
+.claim .post{background:var(--bg)} .claim .find{background:var(--teal-bg)}
+.claim .box .bt{font-size:12px;font-weight:800;letter-spacing:.08em;margin-bottom:5px}
+.claim .post .bt{color:var(--muted)} .claim .find .bt{color:var(--teal)}
+.claim .box p{margin:0;font-size:14.5px}
+
+/* claims grid */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid2 .card{margin-bottom:0}
+.verdict-tag{float:right;font-size:12px;font-weight:800;border-radius:999px;padding:3px 11px;margin-left:10px}
+.vt-ok{background:var(--teal-bg);color:var(--teal)} .vt-warn{background:var(--amber-bg);color:var(--amber)}
+.vt-bad{background:var(--red-bg);color:var(--red)}
+
+/* repo controls + table */
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;
+  padding:6px 16px;font-size:14px;font-weight:600}
+.seg button[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+.search{flex:1 1 200px;min-width:170px}
+.search input{width:100%;min-height:42px;border:1px solid var(--line);border-radius:999px;background:var(--paper);
+  color:var(--ink);padding:8px 16px;font-size:14.5px}
+.count{font-size:13.5px;color:var(--muted)}
+.repo-table{width:100%;border-collapse:collapse;background:var(--paper);border:1px solid var(--line);
+  border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
+.repo-table th,.repo-table td{text-align:left;padding:13px 15px;vertical-align:top;font-size:14px;
+  border-bottom:1px solid var(--line)}
+.repo-table th{background:var(--bg);font-size:13px;color:var(--muted);letter-spacing:.04em}
+.repo-table tr:last-child td{border-bottom:none}
+.repo-table .rname{font-weight:800;font-size:15px;white-space:nowrap}
+.repo-table .stars{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{display:inline-block;font-size:12px;font-weight:800;border-radius:999px;padding:2px 10px;white-space:nowrap}
+.pill.yes{background:var(--teal-bg);color:var(--teal)} .pill.no{background:var(--red-bg);color:var(--red)}
+.pill.mid{background:var(--amber-bg);color:var(--amber)}
+.empty{padding:26px;text-align:center;color:var(--muted);background:var(--paper);border:1px dashed var(--line);border-radius:14px}
+
+/* iron rules */
+.rule{display:grid;grid-template-columns:1fr 1.35fr;gap:0;background:var(--paper);border:1px solid var(--line);
+  border-radius:14px;overflow:hidden;margin-bottom:14px;box-shadow:var(--shadow)}
+.rule .orig{padding:18px;background:var(--bg);border-right:1px solid var(--line)}
+.rule .fix{padding:18px}
+.rule .rt{font-size:12px;font-weight:800;letter-spacing:.08em;margin-bottom:6px}
+.rule .orig .rt{color:var(--muted)} .rule .fix .rt{color:var(--teal)}
+.rule h3{font-size:16.5px;margin-bottom:7px}
+.rule p{font-size:14.5px;margin:0 0 8px}
+.rule p:last-child{margin-bottom:0}
+
+/* timeline route */
+.route{list-style:none;margin:0;padding:0}
+.route li{display:grid;grid-template-columns:118px 1fr;gap:16px;padding:15px 0;border-bottom:1px dashed var(--line)}
+.route li:last-child{border-bottom:none}
+.route .when{font-weight:800;color:var(--teal);font-size:14.5px}
+.route p{margin:0;font-size:15px}
+
+/* sources */
+.src-list{list-style:none;margin:0;padding:0}
+.src-list li{display:flex;gap:11px;align-items:flex-start;padding:11px 0;border-bottom:1px dashed var(--line);font-size:14.5px}
+.src-list li:last-child{border-bottom:none}
+.src-list .grade{margin-top:3px}
+.dim-d .is-d{opacity:.32}
+.toggle-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:14px}
+.toggle-row button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;
+  padding:6px 18px;font-size:14px;font-weight:700}
+.toggle-row button[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:#fff}
+.links{display:grid;grid-template-columns:1fr 1fr;gap:8px 26px;font-size:14.5px}
+.links a{display:inline-flex;align-items:center;min-height:38px}
+footer{margin-top:52px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+
+@media (max-width:820px){
+  .layers{grid-template-columns:1fr}
+  .road{grid-template-columns:1fr}
+  .stage{border-radius:0}.stage:first-child{border-radius:14px 14px 0 0}.stage:last-child{border-radius:0 0 14px 14px}
+  .stage+.stage{border-left:1px solid var(--line);border-top:none}
+  .stage .arrow{right:auto;left:20px;top:auto;bottom:-11px;transform:rotate(90deg)}
+  .grid2,.claim,.links{grid-template-columns:1fr}
+  .numgrid{grid-template-columns:1fr 1fr}
+  .rule{grid-template-columns:1fr}
+  .rule .orig{border-right:none;border-bottom:1px solid var(--line)}
+  .brow{grid-template-columns:104px 1fr 76px;font-size:12.5px}
+  .route li{grid-template-columns:1fr;gap:2px}
+  /* repo table -> stacked cards */
+  .repo-table,.repo-table tbody,.repo-table tr,.repo-table td{display:block;width:100%}
+  .repo-table thead{display:none}
+  .repo-table tr{border-bottom:1px solid var(--line);padding:8px 0}
+  .repo-table tr:last-child{border-bottom:none}
+  .repo-table td{border-bottom:none;padding:5px 16px}
+  .repo-table td::before{content:attr(data-k);display:block;font-size:11.5px;font-weight:800;
+    letter-spacing:.06em;color:var(--muted);margin-bottom:1px}
+  .repo-table td.rname-cell::before{display:none}
+  .repo-table .rname{white-space:normal}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div class="kicker">帖子解读 · 论文与仓库逐项核查</div>
+  <h1>多因子模型全地图解读报告</h1>
+  <p class="subtitle">对象是 Min 2026-12-23 的 X 长文《A股量化入门：别再死磕均线指标了，这是写给新人的「多因子模型」全地图》。本页把帖子主张、论文证据、仓库实现三层分开核查：三篇 arXiv 论文读全文，五个开源仓库实际克隆审计，无链接的本土主张逐条回查一手源。</p>
+  <div class="meta">
+    <span class="chip">原帖 <a href="https://x.com/min_ai_lab/status/2135588783374671999" target="_blank" rel="noopener">@min_ai_lab · 2026-12-23</a></span>
+    <span class="chip">读取时 <b>7,163</b> 浏览</span>
+    <span class="chip"><b>128</b> 收藏</span>
+    <span class="chip"><b>64</b> 赞</span>
+    <span class="chip"><b>1</b> 回复</span>
+    <span class="chip">报告日期 <b>2026-12-24</b></span>
+  </div>
+  <p class="small" style="margin-top:10px">作者自述双一流 AI 硕士、半年前转行量化、在量化私募上班——此为帖子自述，未独立核实（D 级，见文末分级）。</p>
+</header>
+
+<div class="verdict" aria-label="总裁定">
+  <p class="lead">总裁定：这帖子的<span class="ok">文献地图是真的</span>，<span class="bad">工具地图是误导的</span>，<span class="warn">收益证据是缺席的</span>。</p>
+  <div class="layers">
+    <div class="layer ok">
+      <div class="tag">第一层 · 基本可信</div>
+      <h3>文献与路线地图</h3>
+      <p>4 阶段顺序（单因子检验→刷因子库→本土落地→合成与 AI）是对的；CH-3/CH-4、Alpha191、Barra、《因子投资：方法与实践》、华泰多因子系列都是真东西。单因子检验是地基、PIT 对齐、中性化、计成本，确实是机构横截面选股的骨架。</p>
+    </div>
+    <div class="layer bad">
+      <div class="tag">第二层 · 误导</div>
+      <h3>工具与「零成本」叙事</h3>
+      <p>「零成本」「一个月跑通机构级框架」不成立。Qlib 官方数据已禁用、靠社区包；QuantsPlaybook 硬依赖聚宽 JQData / Tushare 账号积分；RD-Agent 需 Linux+Docker+自备数据+付费 API；Barra CNE6 是机构付费黑箱；BRAIN 是顾问供稿漏斗。许可费为零，成本被转移为数据工程、账号门槛、API 账单与稳定性风险。</p>
+    </div>
+    <div class="layer warn">
+      <div class="tag">第三层 · 缺席且有拼接</div>
+      <h3>收益证据</h3>
+      <p>帖子没有给出任何自己跑出的 A 股因子 IC / 回测。引用的收益数字来自毛口径披露（Alpha101）、无收益实验的系统论文（Qlib），或口径必须带全的 AI 论文（RD-Agent 14.21% 是 2017–2020 测试期绝对年化，回撤应为 7.42% 而非 7.17%，「少用 70% 因子」与 14.21% 不是同一行配置）。四条避坑铁律第一条「前复权算量价」方向写反了。</p>
+    </div>
+  </div>
+</div>
+
+<nav class="toc" aria-label="目录">
+  <div class="row">
+    <a href="#post">帖子速览</a><a href="#papers">论文逐篇</a><a href="#claims">无链接主张</a>
+    <a href="#repos">仓库审计</a><a href="#rules">四条铁律修正</a><a href="#policy">政策因子</a>
+    <a href="#route">现实评估</a><a href="#sources">来源分级</a>
+  </div>
+</nav>
+
+<section id="post">
+  <div class="sec-head"><span class="no">01</span><h2>帖子速览与 4 阶段路线图</h2></div>
+  <p class="sec-sub">顺序感是这帖子最值钱的部分：先逐个验证单因子预测力，再合成低相关因子，最后风控——这确实比死磕单股均线调参高一个维度。问题不在顺序，在每一步的成本与证据被说轻了。</p>
+  <div class="road">
+    <div class="stage"><div class="sno">STAGE 1</div><h3>建直觉：单因子检验</h3>
+      <p>5 步：清洗 → 去极值中性化 → IC / 分层 → 相关性筛选合成 → 组合优化扣费回测。</p>
+      <p class="tools">《因子投资：方法与实践》+ 华泰《多因子模型体系初探》；BaoStock + AKShare + alphalens-reloaded</p>
+      <span class="arrow" aria-hidden="true">›</span></div>
+    <div class="stage"><div class="sno">STAGE 2</div><h3>刷因子库</h3>
+      <p>WorldQuant Alpha101、国泰君安 Alpha191、Qlib Alpha158/360；分清时序算子与横截面算子。</p>
+      <p class="tools">三套公式库的真实成色见下文论文与主张核查</p>
+      <span class="arrow" aria-hidden="true">›</span></div>
+    <div class="stage"><div class="sno">STAGE 3</div><h3>本土落地</h3>
+      <p>Liu–Stambaugh–Yuan 的 CH-3/CH-4、Barra CNE5/CNE6、华泰/广发/东方研报与 QuantsPlaybook 复现。</p>
+      <p class="tools">理解框架可以，当新人工具链不行（见 Barra 一节）</p>
+      <span class="arrow" aria-hidden="true">›</span></div>
+    <div class="stage"><div class="sno">STAGE 4</div><h3>合成与 AI</h3>
+      <p>Grinold 基本定律 IR=IC×√BR；等权 / ICIR 线性合成 → LightGBM 非线性；RD-Agent 自动挖因子。</p>
+      <p class="tools">公式只给原版会系统性高估，见 Grinold 一节</p></div>
+  </div>
+  <div class="card">
+    <p style="margin:0">附带材料：一段起手提示词（沪深300、20 日动量、未来 5 日收益、双边千分之三成本），以及成本边界主张「入门 3 个月不必买数据」。前者是可用的起手式；后者只在「货币支出」意义上成立，数据工程的时间成本不在其内。</p>
+  </div>
+</section>
+
+<section id="papers">
+  <div class="sec-head"><span class="no">02</span><h2>论文逐篇精读</h2></div>
+  <p class="sec-sub">四篇（组）文献全文已读。每篇分开标注口径：毛口径、净口径、绝对收益、系统性能——数字对不对和能不能当收益证据用，是两件事。</p>
+
+  <article class="card">
+    <h3>Kakushadze《101 Formulaic Alphas》<span class="caliber cal-gross">毛口径 · 不含成本</span></h3>
+    <p class="src">arXiv:1601.00991（Wilmott 2016）· <a href="https://arxiv.org/abs/1601.00991" target="_blank" rel="noopener">arxiv.org/abs/1601.00991</a></p>
+    <p>这是<strong>披露而非新模型</strong>：101 个 WorldQuant 生产 alpha 公式（80 个写作时在产），样本 2010-01-04–2013-12-31 共 1,006 日，专有数据，<strong>股票池和市场都没交代</strong>。表注明示不含交易成本与冲击。帖子引的两个数字（持仓期 0.6–6.4 天、两两相关 15.9%）准确；但夏普中位 2.22 是毛口径、不可复现的描述统计，不是 A 股预期。</p>
+    <div class="numgrid">
+      <div class="num"><div class="v">2.1 天</div><div class="k">持仓期中位（1/T，范围 0.62–6.37 天）</div></div>
+      <div class="num"><div class="v">0.475</div><div class="k">日换手中位；最快 alpha 一天换手约 160%</div></div>
+      <div class="num"><div class="v">2.224</div><div class="k">年化夏普中位（毛口径，不含成本与冲击）</div></div>
+      <div class="num"><div class="v">5.44%</div><div class="k">年化收益中位（同为毛口径）</div></div>
+    </div>
+    <div class="chart">
+      <div class="ct">持仓期分布（天，Table 1）</div>
+      <div class="brow"><span class="bl">最短</span><div class="btrack"><div class="bfill alt" style="width:9.7%"></div></div><span class="bv">0.62 天</span></div>
+      <div class="brow"><span class="bl">中位</span><div class="btrack"><div class="bfill" style="width:33%"></div></div><span class="bv">2.1 天</span></div>
+      <div class="brow"><span class="bl">最长</span><div class="btrack"><div class="bfill alt" style="width:100%"></div></div><span class="bv">6.37 天</span></div>
+      <p class="chart-note">两两相关均值 15.86% / 中位 14.31% / 最大 87.33%——低相关是真的，但最大值说明并非处处低相关。另有 4 个 delay-0 alpha 假定收盘附近成交。</p>
+    </div>
+    <div class="claim">
+      <div class="box post"><div class="bt">帖子用法</div><p>把 Alpha101 作为 Stage 2 要刷的因子库之一，引用持仓期与相关性两个数字。</p></div>
+      <div class="box find"><div class="bt">核查结论</div><p>数字准确，迁移性不成立：中位持仓 2.1 天 + T+1 + 涨跌停 + 做空受限，公式不可照抄到 A 股。它能当公式词汇表和「大量弱而低相关信号合成 mega-alpha、内部交叉省成本」的设计范例，不能当收益证据。</p></div>
+    </div>
+  </article>
+
+  <article class="card">
+    <h3>Qlib 论文<span class="caliber cal-sys">系统论文 · 无收益实验</span></h3>
+    <p class="src">arXiv:2009.11189 · <a href="https://arxiv.org/abs/2009.11189" target="_blank" rel="noopener">arxiv.org/abs/2009.11189</a></p>
+    <p>平台 / 系统论文。全文<strong>唯一实验是数据处理性能</strong>：2007–2020、每日 800 只、14 个特征。全文<strong class="hl">没有 Alpha158、没有 Alpha360、没有 LightGBM、没有任何收益 / IC 基准</strong>。Alpha158/360 出自仓库代码 <code>qlib/contrib/data/loader.py</code>：Alpha158 = 9 个 K 线形态 + 4 个价格比 + 29 类滚动算子 × 5 窗口，纯价量、零基本面；Alpha360 = 60 天 × 6 字段归一化平铺供序列模型。</p>
+    <div class="chart">
+      <div class="ct">论文唯一实验：数据处理耗时（秒，越短越快）</div>
+      <div class="brow"><span class="bl">Qlib + 双缓存</span><div class="btrack"><div class="bfill" style="width:4%"></div></div><span class="bv">7.4 秒</span></div>
+      <div class="brow"><span class="bl">HDF5</span><div class="btrack"><div class="bfill alt" style="width:100%"></div></div><span class="bv">184 秒</span></div>
+      <p class="chart-note">口径保留：7.4 秒是热缓存读数，建缓存的成本不在内。这是速度证据，不是因子有效性证据。</p>
+    </div>
+    <div class="claim">
+      <div class="box post"><div class="bt">帖子用法</div><p>把 Alpha158/360 的定义与 Qlib 论文并列引用，暗示有效性有论文背书。</p></div>
+      <div class="box find"><div class="bt">核查结论</div><p>定义说对了，归属错了：有效性背书来自仓库 benchmark 与后续论文，不是这篇。把系统论文当因子证据引用，是张冠李戴。</p></div>
+    </div>
+  </article>
+
+  <article class="card">
+    <h3>R&amp;D-Agent-Quant<span class="caliber cal-abs">绝对年化 · 非超额</span><span class="caliber cal-net">已扣显性成本</span></h3>
+    <p class="src">arXiv:2505.15155v2（NeurIPS 2025）· <a href="https://arxiv.org/abs/2505.15155" target="_blank" rel="noopener">arxiv.org/abs/2505.15155</a></p>
+    <p>流程描述属实：五单元闭环（Specification / Synthesis / Implementation Co-STEER / Validation 去重、相关 IC≥0.99 剔除 / Analysis 用上下文两臂老虎机选优化因子还是模型）。主实验口径必须带全：CSI300，训练 2008–2014、验证 2015–2016、<strong>测试 2017-01-01–2020-08-01</strong>；从 Alpha20 起步；标签为次日收益；top50 多头（正文称 long-short 与附录矛盾，以附录为准）；买入成本 0.05%、卖出 0.15% 已扣；ARR 是绝对年化不是超额，IR 以无风险利率为基准即夏普口径；<strong>换手率全文未报告</strong>；成分股是否 PIT / 幸存者处理未交代；因子池含量价 + Wind 基本面字段。</p>
+    <div class="chart">
+      <div class="ct">Table 1 年化收益 ARR（CSI300，测试期 2017–2020，绝对年化）</div>
+      <div class="brow"><span class="bl">Alpha158</span><div class="btrack"><div class="bfill alt" style="width:39%"></div></div><span class="bv">5.70%</span></div>
+      <div class="brow"><span class="bl">iTransformer（最强 DL 基线）</span><div class="btrack"><div class="bfill alt" style="width:67%"></div></div><span class="bv">9.79%</span></div>
+      <div class="brow"><span class="bl">R&amp;D-Agent(Q) o3-mini</span><div class="btrack"><div class="bfill" style="width:97%"></div></div><span class="bv">14.21%</span></div>
+      <div class="brow"><span class="bl">R&amp;D-Factor GPT-4o（仅优化因子）</span><div class="btrack"><div class="bfill amber" style="width:100%"></div></div><span class="bv">14.61%</span></div>
+      <p class="chart-note">IC：Alpha158 为 0.0341，R&amp;D-Agent(Q) 为 0.0532；后者 IR 1.738、最大回撤 −7.42%。「2 倍收益」只相对经典因子库成立，对 iTransformer 约 1.45 倍；且只优化因子的 GPT-4o 版 14.61% 是全表最高，比联合优化的 14.21% 还高。</p>
+    </div>
+    <ul>
+      <li><strong>「减少超过 70%」指少用因子数量，不是省成本。</strong>摘要为 using 70% fewer factors，正文支撑数字是「只用 22% 因子达相当 IC」，分母未写明；14.21% 那一行的最终因子数也没给。把「少用 70%」与「年化 14.21%」拼成同一实验结果，不成立。</li>
+      <li>token 成本 &lt;$10 不含算力（双 Xeon + 4×A6000、联合跑 12 小时）与 Wind 数据费。</li>
+      <li>帖子转引的回撤 7.17% 与现行 v2 对不上，同行应为 <strong>7.42%</strong>（7.17% 可能为 v1 数字，未证实）。</li>
+      <li>主实验测试期在 LLM 知识截止之前，SOTA 选择集口径不明；附录真样本外实验（CSI500 / NASDAQ100，测试 2024-01–2025-06）方向上支持框架，但 ARR 含 beta 不拆，o4-mini 知识截止与测试期重叠。</li>
+      <li>消融有轮数混杂：Bandit 调度跑 44 轮 vs 对照 33 轮。作者自认局限：无多模态数据、假设生成全靠 LLM 内置知识、批处理无法实时适应。</li>
+    </ul>
+  </article>
+
+  <article class="card">
+    <h3>Liu、Stambaugh &amp; Yuan《Size and Value in China》<span class="caliber cal-abs">样本内 · 2000–2016</span></h3>
+    <p class="src">JFE 134:48–69（2019）· Wharton 工作稿 <a href="https://rodneywhitecenter.wharton.upenn.edu/wp-content/uploads/2018/10/01-18.Stambaugh.pdf" target="_blank" rel="noopener">rodneywhitecenter.wharton.upenn.edu（PDF）</a></p>
+    <p>帖子方向对，但漏了<strong>制度有效期</strong>。样本 2000–2016（Wind）：IPO 核准制下最小 30% 市值组混杂壳价值（2007–2016 反向收购 83% 的壳来自该组，典型股约 30% 市值是壳价值），构造因子前先删该组（仅占总市值约 7%）；EP 胜 BP（Fama-MacBeth 中 EP 吸收 BM 等，与美国相反）；CH-3 = MKT + SMB + VMG（EP 排序）；CH-4 加 PMO 异常换手因子（近月换手 / 近一年换手，做多低异常换手），解释全部 10 个显著异象。</p>
+    <div class="chart">
+      <div class="ct">CH-3 因子样本内月均收益（2000–2016，样本内均值 ≠ 预期收益）</div>
+      <div class="brow"><span class="bl">SMB（规模）</span><div class="btrack"><div class="bfill alt" style="width:90%"></div></div><span class="bv">1.03%/月</span></div>
+      <div class="brow"><span class="bl">VMG（价值，EP 排序）</span><div class="btrack"><div class="bfill" style="width:100%"></div></div><span class="bv">1.14%/月</span></div>
+      <p class="chart-note">年化超 12% 是那个样本的均值，不是今天的预期。2023 年全面注册制后壳价值逻辑已大幅弱化，「剔除最小 30%」不是永恒铁律；且 CH-3 是定价模型，不是选股信号。</p>
+    </div>
+  </article>
+</section>
+
+<section id="claims">
+  <div class="sec-head"><span class="no">03</span><h2>无链接主张核查</h2></div>
+  <p class="sec-sub">帖子里没给链接的本土文献与工具主张，逐条回查一手源后的成色。</p>
+  <div class="grid2">
+    <div class="card"><span class="verdict-tag vt-warn">真东西 · 坑在实现</span>
+      <h3>Alpha191（国泰君安）</h3>
+      <p>2017-06-15 研报真实，191 因子表列于研报表 6。工程坑提示是真经验：SMA(A,n,m) 是递归平滑 α=m/n、不是简单均线；RANK 是横截面序数、TSRANK 是时序排名，两者易混，且开源实现归一化口径互相冲突，必须数值对拍。少数因子依赖指数与三因子字段，非纯量价自包含。</p>
+      <p class="small">原研报自报表现未检索到原文，不引用（D 级）。二手样本外复测（沪深300，2018–2025）191 个仅 8 个存活、14 个显著反号——仅供参考，但说明短周期量价衰减是常态。</p>
+    </div>
+    <div class="card"><span class="verdict-tag vt-bad">列入工具链是误导</span>
+      <h3>Barra CNE5 / CNE6</h3>
+      <p>CNE5（2012）10 个风格因子 + 32 个 GICS 行业；CNE6 长期版 16 个慢速 / 交易版 20 个风格因子、9 大类（Size / Volatility / Liquidity / Momentum / Value / Growth / Quality / Yield / Sentiment）。帖子列的 7 类漏了 Growth 与 Dividend Yield，还把类内多因子压成一词。</p>
+      <p>它是<strong>机构付费订阅的黑箱</strong>，构造细节不公开，开源「复现」只是近似重构、不等于 CNE6。能学的是暴露控制思想；把它列进新人工具链一环是误导。</p>
+    </div>
+    <div class="card"><span class="verdict-tag vt-ok">合格教材 / 奠基篇</span>
+      <h3>《因子投资》与华泰系列</h3>
+      <p>石川、刘洋溢、连祥斌《因子投资：方法与实践》7 章 + 附录：第 2 章组合排序、Fama-MacBeth、正交化成节，第 3、4 章落 A 股实证。是定价实证方法论教材，不是策略手册。出版年未从出版社页核实（帖子称 2020，D 级）。</p>
+      <p>华泰《多因子模型体系初探》全名《华泰多因子模型体系初探——华泰多因子系列之一》，2016-09 林晓明团队，是单因子测试方法论奠基篇，不是选股模型本身（据系列之十一 2019 自述）。</p>
+    </div>
+    <div class="card"><span class="verdict-tag vt-bad">只给原版 = 系统性高估</span>
+      <h3>Grinold 基本定律</h3>
+      <p>IR=IC×√BR 出自 Grinold 1989。BR 是<strong>每年独立下注次数、不是持仓数</strong>：下注间相关 ρ=0.1 时，100 个下注只值约 9 个。Clarke–de Silva–Thorley 2002 年修正版 IR=TC×IC×√BR 中，TC（转移系数）实践约 0.3–0.8。</p>
+      <div class="chart">
+        <div class="ct">有效独立下注数（ρ=0.1）与 TC 折扣</div>
+        <div class="brow"><span class="bl">名义下注</span><div class="btrack"><div class="bfill alt" style="width:100%"></div></div><span class="bv">100 个</span></div>
+        <div class="brow"><span class="bl">有效下注</span><div class="btrack"><div class="bfill red" style="width:9%"></div></div><span class="bv">约 9 个</span></div>
+        <p class="chart-note">A 股散户恰是 TC 最低的场景（不能做空、T+1、涨跌停、成本）。只给原版会误导「多加股票、多调仓就能放大 IR」；且公式是毛 IR，成本另扣。</p>
+      </div>
+    </div>
+    <div class="card"><span class="verdict-tag vt-warn">入门够用 · 非机构级</span>
+      <h3>BaoStock</h3>
+      <p>免费免注册属实：日/周/月/分钟 K 线 + 季度财务指标 + 指数成分 + ST 标记。但财务是指标汇总、不是公告事件流，PIT 对齐能力有限。入门量价够用，不是机构级 PIT 数据源。官方更新表未核实（D 级）。</p>
+    </div>
+    <div class="card"><span class="verdict-tag vt-bad">漏了信号归属</span>
+      <h3>WorldQuant BRAIN</h3>
+      <p>注册免费属实，但本质是<strong>顾问招募供稿漏斗</strong>：你提交 alpha，被邀为 research consultant 后按质量付酬，信号进入它的生产体系。Alpha101 算子语言与 BRAIN 同源，学公式等于学其语法。帖子只讲「免费练手」，漏了信号归属这一句。</p>
+    </div>
+  </div>
+</section>
+
+<section id="repos">
+  <div class="sec-head"><span class="no">04</span><h2>五个仓库审计</h2></div>
+  <p class="sec-sub">实测克隆审计（QuantsPlaybook 克隆超时，改页面核查）。stars 为 2026-12-23/24 快照。可用「零成本是否成立」筛选，或按名称 / 关键词搜索。</p>
+  <div class="controls">
+    <div class="seg" role="group" aria-label="按零成本是否成立筛选">
+      <button type="button" data-filter="all" aria-pressed="true">全部 5 个</button>
+      <button type="button" data-filter="yes" aria-pressed="false">货币零成本大体成立</button>
+      <button type="button" data-filter="no" aria-pressed="false">零成本不成立</button>
+    </div>
+    <label class="search"><input id="repoSearch" type="search" placeholder="搜索仓库、许可、成本关键词…" aria-label="搜索仓库"></label>
+    <span class="count" id="repoCount" aria-live="polite"></span>
+  </div>
+  <table class="repo-table" id="repoTable">
+    <thead><tr><th>仓库</th><th>Stars / 许可</th><th>零成本？</th><th>真实成本与边界</th></tr></thead>
+    <tbody>
+      <tr data-zero="yes" data-text="akshare akfamily 数据 东财 新浪 同花顺 巨潮 mit 爬虫 429">
+        <td class="rname-cell"><span class="rname"><a href="https://github.com/akfamily/akshare" target="_blank" rel="noopener">akfamily/akshare</a></span></td>
+        <td data-k="Stars / 许可"><span class="stars">23,866 stars</span><br>MIT · 维护极活跃（最近提交 2026-12-23）</td>
+        <td data-k="零成本？"><span class="pill mid">货币成立 · 稳定不成立</span></td>
+        <td data-k="真实成本与边界">443 个 .py、约 950 接口，本质封装东财（data.eastmoney.com 352 处）/新浪/同花顺/巨潮等公开网页接口，依赖 curl_cffi + mini-racer 是爬虫指纹；代码专门处理东财 429 限流；README 明说仅供学术研究、接口可能被移除；曾有约 320 接口改名不留别名。免 token 大体成立（雪球例外）。代价是无 SLA、无字段契约、封 IP 风险。</td>
+      </tr>
+      <tr data-zero="yes" data-text="alphalens-reloaded stefan-jansen 因子体检 ic tear sheet apache">
+        <td class="rname-cell"><span class="rname"><a href="https://github.com/stefan-jansen/alphalens-reloaded" target="_blank" rel="noopener">stefan-jansen/alphalens-reloaded</a></span></td>
+        <td data-k="Stars / 许可"><span class="stars">718 stars</span><br>Apache-2.0 · 原版 quantopian 2020 停更属实</td>
+        <td data-k="零成本？"><span class="pill yes">成立（工具本身）</span></td>
+        <td data-k="真实成本与边界">极小库（4 个核心模块）：IC / 分组收益 / 多空价差 / 换手 / 自相关 tear sheet。明确不含成本、容量、组合构建；不取数、不算因子。README 新增维护降级声明：只做兼容维护，新开发转向 ML4T Diagnostic。对涨跌停/停牌/T+1 无任何处理，A 股口径需自对齐。</td>
+      </tr>
+      <tr data-zero="no" data-text="qlib microsoft alpha158 alpha360 数据禁用 社区包 vwap mit">
+        <td class="rname-cell"><span class="rname"><a href="https://github.com/microsoft/qlib" target="_blank" rel="noopener">microsoft/qlib</a></span></td>
+        <td data-k="Stars / 许可"><span class="stars">51,374 stars</span><br>MIT · 近一年以安全/兼容修复为主</td>
+        <td data-k="零成本？"><span class="pill no">不成立</span></td>
+        <td data-k="真实成本与边界">最大的坑帖子没提：<strong>官方数据集因数据安全政策已暂时禁用</strong>，改推社区 qlib_bin.tar.gz，文档新旧命令自相矛盾；原始数据是 Yahoo 爬虫、不能增量更新；自备数据要自己做按股 CSV + 复权因子 factor 字段 + 交易日历 + 股票池成分，用 dump_bin.py 转 .bin；Alpha158 还需 $vwap 字段。依赖重（lightgbm / mlflow / cvxpy / redis / pymongo 等）。</td>
+      </tr>
+      <tr data-zero="no" data-text="quantsplaybook hugo2046 研报 聚宽 jqdata tushare rsrs 许可证">
+        <td class="rname-cell"><span class="rname"><a href="https://github.com/hugo2046/QuantsPlaybook" target="_blank" rel="noopener">hugo2046/QuantsPlaybook</a></span></td>
+        <td data-k="Stars / 许可"><span class="stars">7,039 stars</span><br>自定义 MIT+NO CLAUDE（MITNC-1.0）</td>
+        <td data-k="零成本？"><span class="pill no">不成立</span></td>
+        <td data-k="真实成本与边界">覆盖十余家券商研报（光大 RSRS 为招牌，远不止华泰/广发/东方）。README 明示数据依赖 jqdata 与 tushare，快速开始要聚宽账号认证——硬依赖账号积分；因子类大量链接指向聚宽社区，代码在聚宽环境内、非独立 Notebook；宣称「100+ 策略」与自家目录约 55 条目对不上，表现概览表无样本区间、不可引用；研报 PDF 收录无授权。Notebook 精确数量与逐本依赖比例未实测（克隆超时，D 级）。</td>
+      </tr>
+      <tr data-zero="no" data-text="rd-agent microsoft 挖因子 docker linux llm api embedding mit">
+        <td class="rname-cell"><span class="rname"><a href="https://github.com/microsoft/RD-Agent" target="_blank" rel="noopener">microsoft/RD-Agent</a></span></td>
+        <td data-k="Stars / 许可"><span class="stars">约 15.9k stars</span><br>MIT · v1.0.0（2026-09-23）</td>
+        <td data-k="零成本？"><span class="pill no">不成立</span></td>
+        <td data-k="真实成本与边界">量化入口 rdagent fin_quant 等，全流程属实；但仅支持 Linux、多数场景要 Docker；requirements 无 qlib 本身，容器内 clone 钉死 commit；假设 ~/.qlib/qlib_data/cn_data 已备好数据；必须配 ChatCompletion + json_mode + embedding，通常是两个付费 API 账号；默认回测止于 2020-08。开箱 / 零成本不成立。</td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="empty" id="repoEmpty" hidden>没有符合当前筛选与搜索的仓库。换个关键词，或切回「全部」。</div>
+  <p class="small" style="margin-top:12px">一句话：许可全免费，成本全转移——转移到数据工程、账号门槛、API 账单和稳定性风险上。</p>
+</section>
+
+<section id="rules">
+  <div class="sec-head"><span class="no">05</span><h2>四条避坑铁律修正版</h2></div>
+  <p class="sec-sub">左列是帖子原说法，右列是修正口径。第一条后半对、前半错；其余三条方向对、边界缺。</p>
+
+  <div class="rule">
+    <div class="orig"><div class="rt">铁律 1 · 原说法</div><h3>财务按公告日 PIT 对齐；前复权算量价</h3>
+      <p>财务 PIT 对齐对且关键（预告/快报/正式/更正各有时点，盘后披露顺延）。</p></div>
+    <div class="fix"><div class="rt">修正口径 · 前半错</div><h3>「前复权算量价」严格说是错误推荐</h3>
+      <p>前复权以最新价为锚，每次分红后全部历史价格被重新缩放：回测不可复现，且 t 时刻的前复权价依赖未来的分红事件（温和前视）。</p>
+      <p><strong>正确口径：不复权存档 + 复权因子表，回测用后复权</strong>（历史不变、只追加），涨跌停 / 最小价位等交易规则判断用不复权真实价；成交量送转调整各源不一，单独核。</p></div>
+  </div>
+
+  <div class="rule">
+    <div class="orig"><div class="rt">铁律 2 · 原说法</div><h3>剔除 ST / 停牌 / 新股（60 天）/ 一字板</h3>
+      <p>方向对。</p></div>
+    <div class="fix"><div class="rt">修正口径 · 缺四处</div><h3>经验值、历史时点、成交日、退市股</h3>
+      <p>60 天是经验值不是标准（学术常用满 6 个月，须与因子窗口匹配做敏感性）；ST / 行业 / 成分须用历史时点状态；信号日剔除与成交日不可成交要分开（持仓停牌 / 跌停卖不出，收益如何计）；<strong>完全漏了退市股的幸存者偏差</strong>——小盘 / 低价因子收益会被系统性高估。</p></div>
+  </div>
+
+  <div class="rule">
+    <div class="orig"><div class="rt">铁律 3 · 原说法</div><h3>行业 + 市值中性化，不做等于白测</h3>
+      <p>方法对。</p></div>
+    <div class="fix"><div class="rt">修正口径 · 顺序即信息分配</div><h3>过度中性化会删掉信号本身</h3>
+      <p>联合回归或两种顺序都报；小市值 / 低估值这类因子，中性化删掉的可能正是信号本身，残差 IC 只能读作增量口径、不能反证因子无效。市值与行业版本须固定并 PIT 化；预处理顺序：去极值 → 标准化 → 中性化 → 再标准化。</p></div>
+  </div>
+
+  <div class="rule">
+    <div class="orig"><div class="rt">铁律 4 · 原说法</div><h3>成本按双边千分之二到三计</h3>
+      <p>作为压力测试恰当。</p></div>
+    <div class="fix"><div class="rt">修正口径 · 描述夸大 2–3 倍</div><h3>显性成本一轮典型约千分之一</h3>
+      <p>现行显性成本：印花税卖出 0.05%（2023-08-28 起）、过户费双边各 0.001%、佣金常见万 1–3，典型一轮约 1.0‰。千 2–3 作为含滑点冲击的压力测试恰当，作为成本描述夸大两三倍；且「双边」是一轮总计还是每边各计必须声明，换手与成本要联报。</p>
+      <div class="chart">
+        <div class="ct">一轮交易成本（‰）</div>
+        <div class="brow"><span class="bl">显性成本典型值</span><div class="btrack"><div class="bfill" style="width:33%"></div></div><span class="bv">约 1.0‰</span></div>
+        <div class="brow"><span class="bl">帖子口径（下限）</span><div class="btrack"><div class="bfill amber" style="width:67%"></div></div><span class="bv">2.0‰</span></div>
+        <div class="brow"><span class="bl">帖子口径（上限）</span><div class="btrack"><div class="bfill amber" style="width:100%"></div></div><span class="bv">3.0‰</span></div>
+      </div></div>
+  </div>
+</section>
+
+<section id="policy">
+  <div class="sec-head"><span class="no">06</span><h2>评论区与「政策因子」裁定</h2></div>
+  <div class="card">
+    <p>原帖仅 1 条评论（附和均线坑）。引用帖中有人提出帖子漏了 A 股「政策因子」：2025 年 AI、算力、机器人、商业航天等战略方向涨幅远超普通因子。</p>
+    <p><strong>裁定：现象真实，但「政策因子」不是可检验因子。</strong>事后按涨幅挑主题是选择偏差；没有事前定义（政策文本 → 股票映射 → 权重 → 调仓规则）与证伪标准，它是叙事不是因子。真要做，须预登记主题清单与纳入规则、样本外记账——否则与死磕均线调参是同构的坑，只是换了个更宏大的名字。</p>
+  </div>
+</section>
+
+<section id="route">
+  <div class="sec-head"><span class="no">07</span><h2>现实评估与可用路线</h2></div>
+  <p class="sec-sub">把帖子的时间表按核查结果重新标价之后，能走通的路线长这样。</p>
+  <div class="card">
+    <ul class="route">
+      <li><span class="when">一个月</span><p><strong>能跑通 Stage 1 骨架</strong>（数据管线 + 单因子 IC / 分层 + 成本），前提是接受数据工程占大半时间。这不是「机构级框架」，是地基。</p></li>
+      <li><span class="when">数月量级</span><p><strong>Stage 2 刷完 101+191+158 是数月的事</strong>，且多数短周期量价因子会衰减甚至反号。价值在算子词汇和数值对拍功夫，不在因子本身。</p></li>
+      <li><span class="when">理解框架</span><p><strong>Stage 3 的 CH / Barra 是理解框架、不是工具</strong>：CH-3 教你制度如何污染因子构造，Barra 教你暴露控制思想；两者都不能直接装进新人流水线。</p></li>
+      <li><span class="when">先过弱信号关</span><p><strong>Stage 4 的 LightGBM 合成先要过收缩与样本外这一关</strong>——与弱信号研究的结论一致：稠密保留 + 整体收缩优于稀疏挑选。RD-Agent 是研究框架演示，不是新人入口。</p></li>
+    </ul>
+    <p style="margin-top:16px">帖子最大的价值是<strong>文献地图与顺序感</strong>；最大的风险是让新人以为工具链已铺平、收益已被论文背书。按地图走、按本页的口径读数字，这条路线是成立的。</p>
+  </div>
+</section>
+
+<section id="sources">
+  <div class="sec-head"><span class="no">08</span><h2>来源分级与口径保留</h2></div>
+  <p class="sec-sub">A = 一手原文 / 实测克隆；B = 官方或机构一手材料；C = 二手转引 / 复测；D = 未核实或仅帖子自述。D 级条目可一键淡化，方便只看已核实部分。</p>
+  <div class="toggle-row">
+    <button type="button" id="dimD" aria-pressed="false">淡化 D 级（未核实）条目</button>
+    <span class="small">淡化只影响显示，不删除内容；再点一次恢复。</span>
+  </div>
+  <div class="card" id="srcCard">
+    <ul class="src-list">
+      <li><span class="grade gA">A</span><span>三篇 arXiv 论文全文：Alpha101（1601.00991）、Qlib（2009.11189）、R&amp;D-Agent-Quant（2505.15155v2）——数字与口径均出自原文表格与表注。</span></li>
+      <li><span class="grade gA">A</span><span>五个仓库实测克隆审计（QuantsPlaybook 克隆超时，改页面核查，该项降级见 D）。stars 为 2026-12-23/24 快照。</span></li>
+      <li><span class="grade gA">A</span><span>Liu、Stambaugh &amp; Yuan (2019) Wharton 工作稿原文：样本期、壳价值、EP 胜 BP、SMB/VMG 月均。</span></li>
+      <li><span class="grade gB">B</span><span>华泰多因子系列自述（系列之十一，2019）对系列之一的定位；现行交易成本费率（印花税 2023-08-28 起卖出 0.05% 等）。</span></li>
+      <li><span class="grade gC">C</span><span>Alpha191 二手样本外复测（沪深300，2018–2025：8 个存活、14 个反号）——仅供参考，不作裁定依据。</span></li>
+      <li class="is-d"><span class="grade gD">D</span><span>作者背景自述（双一流 AI 硕士、转行半年、私募在职）——帖子自述，未独立核实。</span></li>
+      <li class="is-d"><span class="grade gD">D</span><span>Alpha191 原研报自报表现——未检索到原文，本页不引用其数字。</span></li>
+      <li class="is-d"><span class="grade gD">D</span><span>《因子投资：方法与实践》出版年（帖子称 2020）——未从出版社页核实。</span></li>
+      <li class="is-d"><span class="grade gD">D</span><span>BaoStock 官方更新表——未核实；其免费与数据范围按公开材料核查。</span></li>
+      <li class="is-d"><span class="grade gD">D</span><span>QuantsPlaybook Notebook 精确数量与逐本依赖比例——克隆超时未实测；「约 55 条目」为目录页面核查。</span></li>
+      <li class="is-d"><span class="grade gD">D</span><span>RD-Agent 回撤 7.17% 可能为 v1 数字——推测，未证实；v2 同行为 7.42%（A 级）。</span></li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>口径保留</h3>
+    <p style="margin:0">Alpha191 原研报表现、《因子投资》出版年、BaoStock 官方更新表未核实；QuantsPlaybook Notebook 精确计数未实测；RD-Agent 7.17% 可能为 v1 数字；stars 为 2026-12-23/24 快照；三层裁定为解读判断，不是原文结论。</p>
+  </div>
+  <div class="card">
+    <h3>链接对照（原帖 · 论文 · 仓库）</h3>
+    <div class="links">
+      <a href="https://x.com/min_ai_lab/status/2135588783374671999" target="_blank" rel="noopener">原帖 · Min @min_ai_lab（2026-12-23）</a>
+      <a href="https://arxiv.org/abs/1601.00991" target="_blank" rel="noopener">Alpha101 · arXiv:1601.00991</a>
+      <a href="https://arxiv.org/abs/2009.11189" target="_blank" rel="noopener">Qlib · arXiv:2009.11189</a>
+      <a href="https://arxiv.org/abs/2505.15155" target="_blank" rel="noopener">R&amp;D-Agent-Quant · arXiv:2505.15155</a>
+      <a href="https://rodneywhitecenter.wharton.upenn.edu/wp-content/uploads/2018/10/01-18.Stambaugh.pdf" target="_blank" rel="noopener">Liu–Stambaugh–Yuan 工作稿（PDF）</a>
+      <a href="https://github.com/akfamily/akshare" target="_blank" rel="noopener">仓库 · akfamily/akshare</a>
+      <a href="https://github.com/stefan-jansen/alphalens-reloaded" target="_blank" rel="noopener">仓库 · alphalens-reloaded</a>
+      <a href="https://github.com/microsoft/qlib" target="_blank" rel="noopener">仓库 · microsoft/qlib</a>
+      <a href="https://github.com/hugo2046/QuantsPlaybook" target="_blank" rel="noopener">仓库 · hugo2046/QuantsPlaybook</a>
+      <a href="https://github.com/microsoft/RD-Agent" target="_blank" rel="noopener">仓库 · microsoft/RD-Agent</a>
+    </div>
+  </div>
+</section>
+
+<footer>多因子模型全地图解读报告 · 2026-12-24 · 帖子主张、论文证据、仓库实现三层分开核查；数字均带口径，未核实项标 D 级。</footer>
+</div>
+
+<script>
+(function(){
+  var filter='all';
+  var btns=document.querySelectorAll('[data-filter]');
+  var rows=Array.prototype.slice.call(document.querySelectorAll('#repoTable tbody tr'));
+  var search=document.getElementById('repoSearch');
+  var count=document.getElementById('repoCount');
+  var empty=document.getElementById('repoEmpty');
+  function apply(){
+    var q=(search.value||'').trim().toLowerCase();
+    var shown=0;
+    rows.forEach(function(r){
+      var okFilter=(filter==='all'||r.getAttribute('data-zero')===filter);
+      var hay=(r.getAttribute('data-text')+' '+r.textContent).toLowerCase();
+      var okQ=(!q||hay.indexOf(q)!==-1);
+      var show=okFilter&&okQ;
+      r.style.display=show?'':'none';
+      if(show)shown++;
+    });
+    count.textContent='显示 '+shown+' / '+rows.length+' 个仓库';
+    empty.hidden=shown!==0;
+  }
+  btns.forEach(function(b){
+    b.addEventListener('click',function(){
+      filter=b.getAttribute('data-filter');
+      btns.forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false');});
+      apply();
+    });
+  });
+  search.addEventListener('input',apply);
+  apply();
+
+  var dimBtn=document.getElementById('dimD');
+  var card=document.getElementById('srcCard');
+  dimBtn.addEventListener('click',function(){
+    var on=card.classList.toggle('dim-d');
+    dimBtn.setAttribute('aria-pressed',on?'true':'false');
+    dimBtn.textContent=on?'恢复 D 级条目显示':'淡化 D 级（未核实）条目';
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>推理模型路线之争解读报告</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@600;700;900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f6f5; --paper:#ffffff; --ink:#16211d; --muted:#5b6b64; --line:#d9e2dd;
+  --teal:#0e7569; --teal-soft:#e2f1ed; --amber:#a65a08; --amber-soft:#fdf0dc;
+  --red:#b42318; --red-soft:#fdecea; --blue:#1d4e89; --blue-soft:#e6eef8;
+  --chip:#eef3f1; --shadow:0 10px 30px rgba(20,40,34,.08);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0e1513;--paper:#16201d;--ink:#e8f0ec;--muted:#9db0a7;--line:#2a3a35;
+  --teal:#3ec9b6;--teal-soft:#17332e;--amber:#f0b35e;--amber-soft:#332713;
+  --red:#ff8a7a;--red-soft:#3a1d19;--blue:#8ab8ea;--blue-soft:#1c2c40;--chip:#1e2b27;--shadow:0 10px 30px rgba(0,0,0,.35)}
+}
+*{box-sizing:border-box} html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans SC",system-ui,sans-serif;line-height:1.75;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+a{color:var(--teal);text-underline-offset:3px;word-break:break-all}
+button{min-height:40px;font:inherit;cursor:pointer}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+h1,h2,h3{font-family:"Noto Serif SC",serif;line-height:1.25}
+.mono{font-family:"IBM Plex Mono",monospace}
+
+/* hero */
+.hero{padding:52px 0 34px;border-bottom:1px solid var(--line)}
+.kicker{font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.14em;color:var(--teal);font-weight:600}
+h1{font-size:clamp(30px,5.4vw,52px);margin:14px 0 10px;font-weight:900}
+.sub{font-size:clamp(16px,2.4vw,20px);color:var(--muted);max-width:820px;margin:0}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px;font-size:13px}
+.meta span{background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:5px 12px}
+.verdict{margin-top:28px;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:22px 24px;box-shadow:var(--shadow)}
+.verdict .label{font-size:12px;letter-spacing:.12em;color:var(--amber);font-weight:700}
+.verdict p{font-family:"Noto Serif SC",serif;font-size:clamp(18px,3vw,24px);line-height:1.6;margin:8px 0 0;font-weight:700}
+.verdict p em{color:var(--teal);font-style:normal}
+
+/* route diagram */
+.routes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+.route{border-radius:14px;padding:18px;border:1px solid var(--line);background:var(--paper)}
+.route.a{border-top:5px solid var(--amber)} .route.b{border-top:5px solid var(--teal)}
+.route h3{margin:0 0 6px;font-size:18px}.route p{margin:0;color:var(--muted);font-size:14px}
+.route .flow{margin-top:12px;font-family:"IBM Plex Mono",monospace;font-size:13px;line-height:1.9}
+.route.a .flow{color:var(--amber)} .route.b .flow{color:var(--teal)}
+
+/* nav */
+nav.toc{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav.toc .wrap{display:flex;flex-wrap:wrap;gap:4px;padding-top:8px;padding-bottom:8px}
+nav.toc a{flex:none;text-decoration:none;color:var(--muted);font-size:14px;font-weight:600;padding:8px 12px;border-radius:999px;min-height:36px;display:flex;align-items:center}
+nav.toc a:hover,nav.toc a.active{background:var(--teal-soft);color:var(--teal)}
+
+section{padding:44px 0 8px}
+.sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:8px}
+.sec-head .no{font-family:"IBM Plex Mono",monospace;color:var(--teal);font-weight:600;font-size:14px}
+h2{font-size:clamp(24px,4vw,34px);margin:0;font-weight:900}
+.lede{color:var(--muted);max-width:820px;margin:6px 0 22px}
+
+/* three layers */
+.layers{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.layer{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:20px}
+.layer .tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;margin-bottom:10px}
+.tag.ok{background:var(--teal-soft);color:var(--teal)} .tag.no{background:var(--red-soft);color:var(--red)} .tag.mid{background:var(--amber-soft);color:var(--amber)}
+.layer h3{margin:0 0 8px;font-size:19px}.layer p{margin:0;font-size:14.5px;color:var(--muted)}
+.layer strong{color:var(--ink)}
+
+/* timeline */
+.tl{position:relative;margin:10px 0 6px;padding-left:26px}
+.tl:before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:var(--line)}
+.tl-item{position:relative;padding:0 0 22px}
+.tl-item:before{content:"";position:absolute;left:-24px;top:9px;width:12px;height:12px;border-radius:50%;background:var(--paper);border:3px solid var(--teal)}
+.tl-item.warn:before{border-color:var(--amber)} .tl-item.turn:before{border-color:var(--red);background:var(--red)}
+.tl-date{font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--teal);font-weight:600}
+.tl-item h3{margin:2px 0 4px;font-size:18px}.tl-item p{margin:0;color:var(--muted);font-size:14.5px;max-width:820px}
+
+/* four questions */
+.four{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.four div{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px}
+.four b{font-family:"Noto Serif SC",serif;font-size:17px;display:block;margin-bottom:4px}
+.four span{font-size:13px;color:var(--muted)}
+.four .n{font-family:"IBM Plex Mono",monospace;color:var(--teal);font-weight:600}
+
+/* concepts */
+.concept{background:var(--paper);border:1px solid var(--line);border-radius:16px;margin-bottom:12px;overflow:hidden}
+.concept summary{list-style:none;cursor:pointer;padding:18px 20px;display:flex;gap:14px;align-items:baseline;min-height:56px}
+.concept summary::-webkit-details-marker{display:none}
+.concept summary .idx{font-family:"IBM Plex Mono",monospace;color:var(--teal);font-weight:600;flex:none}
+.concept summary h3{margin:0;font-size:19px;flex:1}
+.concept summary .chev{color:var(--muted);transition:transform .2s;flex:none}
+.concept[open] summary .chev{transform:rotate(180deg)}
+.concept .body{padding:0 20px 20px 52px;color:var(--muted);font-size:15px}
+.concept .body p{margin:0 0 10px}.concept .body strong{color:var(--ink)}
+.analogy{background:var(--teal-soft);border-radius:10px;padding:12px 14px;color:var(--ink);font-size:14.5px;margin:12px 0}
+.caveat{background:var(--amber-soft);border-radius:10px;padding:12px 14px;color:var(--ink);font-size:14.5px;margin:12px 0}
+
+/* numbers */
+.numgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.numcard{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:20px}
+.numcard h3{margin:0 0 4px;font-size:17px}.numcard .src{font-size:12px;color:var(--muted);margin-bottom:14px}
+.bar-row{display:grid;grid-template-columns:88px 1fr 52px;gap:8px;align-items:center;font-size:13px;margin:8px 0}
+.bar{height:14px;background:var(--chip);border-radius:7px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:7px;background:var(--teal)}
+.bar.amber i{background:var(--amber)} .bar.blue i{background:var(--blue)}
+.bar-row b{font-family:"IBM Plex Mono",monospace;text-align:right}
+.numcard p{font-size:13.5px;color:var(--muted);margin:12px 0 0}
+
+/* claims */
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.filters button{border:1px solid var(--line);background:var(--paper);color:var(--muted);border-radius:999px;padding:8px 16px;font-weight:600;font-size:14px}
+.filters button[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+.claim{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:10px;display:grid;grid-template-columns:1fr auto;gap:6px 16px}
+.claim h3{margin:0;font-size:16.5px;font-family:"Noto Sans SC",sans-serif;font-weight:700}
+.claim p{margin:0;color:var(--muted);font-size:14px;grid-column:1/-1}
+.badge{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;height:fit-content;white-space:nowrap}
+.badge.ok{background:var(--teal-soft);color:var(--teal)} .badge.part{background:var(--amber-soft);color:var(--amber)} .badge.un{background:var(--red-soft);color:var(--red)}
+.claim[hidden]{display:none}
+
+/* reasons */
+.reasons{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.reason{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:20px}
+.reason h3{margin:0 0 6px;font-size:18px}.reason p{margin:0;color:var(--muted);font-size:14.5px}
+.reason.wide{grid-column:1/-1;background:var(--teal-soft);border-color:transparent}
+.reason.wide p{color:var(--ink)}
+
+/* sources */
+.src-grade{margin-bottom:22px}
+.src-grade h3{font-size:18px;margin:0 0 10px}
+.src-grade h3 .g{display:inline-block;width:28px;height:28px;line-height:28px;text-align:center;border-radius:8px;background:var(--teal);color:#fff;font-family:"IBM Plex Mono",monospace;font-size:14px;margin-right:8px}
+.src-grade.b h3 .g{background:var(--blue)} .src-grade.c h3 .g{background:var(--amber)} .src-grade.d h3 .g{background:var(--red)}
+.src-list{list-style:none;margin:0;padding:0;background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.src-list li{padding:12px 16px;border-bottom:1px solid var(--line);font-size:14px}
+.src-list li:last-child{border-bottom:none}
+.src-list .when{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted)}
+
+/* conclusion */
+.concl{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:8px 24px;box-shadow:var(--shadow)}
+.concl ol{padding-left:22px}.concl li{margin:14px 0}
+.concl li::marker{font-family:"IBM Plex Mono",monospace;color:var(--teal);font-weight:600}
+footer{padding:36px 0 48px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);margin-top:44px}
+
+@media(max-width:820px){
+  .layers,.numgrid{grid-template-columns:1fr}
+  .four{grid-template-columns:1fr 1fr}
+  .routes,.reasons{grid-template-columns:1fr}
+  .concept .body{padding-left:20px}
+  .claim{grid-template-columns:1fr}.badge{justify-self:start}
+  .hero{padding-top:34px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.concept summary .chev{transition:none}}
+</style>
+</head>
+<body>
+
+<header class="hero"><div class="wrap">
+  <div class="kicker">POST READ · 技术史核查 · 2026-12-24</div>
+  <h1>推理模型路线之争：<br>OpenAI「误导行业」了吗，<br>DeepSeek 是「头灯功臣」吗</h1>
+  <p class="sub">解读 Ica.G（@FKR_Icarus）2026-12-23 的 X 串文：把 PRM、MCTS、结果奖励 RL、GRPO 等技术路线逐条讲成人话，并对关键说法回查论文与官方报告。查不到一手源的，明确标为未证实。</p>
+  <div class="meta">
+    <span>原帖：<a href="https://x.com/FKR_Icarus/status/2135726118615572630" target="_blank" rel="noopener">x.com/FKR_Icarus/status/2135726118615572630</a></span>
+    <span>口径：帖子为转述，不逐字复制</span>
+    <span>来源分级 A / B / C / D</span>
+  </div>
+
+  <div class="verdict">
+    <div class="label">一句话裁定</div>
+    <p>OpenAI 的封闭让行业在信息不足时集体猜错了重点，DeepSeek 与 Kimi 的公开报告把一条更简单的有效路线照亮了；但<em>「猜错」不等于「被故意误导」</em>，<em>「照亮」也不等于「独自发明」</em>。</p>
+  </div>
+
+  <div class="routes">
+    <div class="route a">
+      <h3>路线甲 · 逐步批改 + 树搜索</h3>
+      <p>2023–2024 年外界猜测的复现入口：请老师逐行批改草稿，再像下棋一样展开搜索树。</p>
+      <div class="flow">PRM 过程奖励 → 逐步打分<br>MCTS 树搜索 → 展开 / 回溯<br>80 万条人工步骤标注 → 贵且慢</div>
+    </div>
+    <div class="route b">
+      <h3>路线乙 · 只看结果 + 大规模 RL</h3>
+      <p>2025 年 1 月 R1 与 Kimi k1.5 公开的路线：只奖励最终答对，让模型自己长出长思维链。</p>
+      <div class="flow">可验证结果奖励 → 答对给分<br>GRPO / 镜像下降 → 无价值模型<br>长草稿自发变长 → 自我检查</div>
+    </div>
+  </div>
+</div></header>
+
+<nav class="toc" aria-label="目录"><div class="wrap">
+  <a href="#verdict">三层裁定</a><a href="#timeline">时间线</a><a href="#concepts">技术路线</a><a href="#numbers">关键数字</a><a href="#claims">逐条核查</a><a href="#why">为何不显眼</a><a href="#sources">来源清单</a><a href="#conclusion">结论</a>
+</div></nav>
+
+<main class="wrap">
+
+<section id="verdict">
+  <div class="sec-head"><span class="no">01</span><h2>总裁定：三层拆开看</h2></div>
+  <p class="lede">帖子的技术史主线大体成立，但道德定性证据不足，功劳分配也写得太单线。</p>
+  <div class="layers">
+    <article class="layer">
+      <span class="tag ok">基本成立</span>
+      <h3>路线判断基本对</h3>
+      <p>2023—2024 年，公开文献和传闻确实让很多团队把<strong>「PRM + MCTS + 大量人工步骤标注」</strong>当成复现 o1 的主要入口；2025 年 1 月 R1 与 Kimi k1.5 报告公开后，行业才看清另一条更简单的路——<strong>用可自动核验的最终结果做奖励，配合大规模强化学习</strong>——已能做到 o1 量级。DeepSeek 把失败尝试也写进报告，确实像隧道里的灯。</p>
+    </article>
+    <article class="layer">
+      <span class="tag no">证据不足</span>
+      <h3>「故意误导」未被证明</h3>
+      <p>PRM 论文是真实研究，不是假论文；Q* 的树搜索猜测主要来自外界按代号联想；o1 只公布了「大规模强化学习」等高层信息。<strong>不公布配方</strong>可批评为封闭、制造信息不对称，但升级成「故意放假路线坑同行」需要内部文件或知情人证词——帖子没有提供。</p>
+    </article>
+    <article class="layer">
+      <span class="tag mid">需要修正</span>
+      <h3>DeepSeek 不是唯一功臣</h3>
+      <p>R1 与 Kimi k1.5 在 <strong>2025 年 1 月 22 日同日</strong>上 arXiv，Kimi 同样明确不用 MCTS、价值函数和 PRM；此前还有 STaR、自洽采样、验证器等铺垫。正式版 R1 也不是「只靠结果奖励 + GRPO」：还有冷启动、拒绝采样约 80 万条 SFT、第二阶段 RL 与强大的 V3 基座。<strong>GRPO 的优势是便宜简单</strong>，未被证明全面优于调好的 PPO。</p>
+    </article>
+  </div>
+</section>
+
+<section id="timeline">
+  <div class="sec-head"><span class="no">02</span><h2>帖子的叙事时间线</h2></div>
+  <p class="lede">先把帖子压成一条线，再逐条核查它每一步站不站得住。</p>
+  <div class="tl">
+    <div class="tl-item"><div class="tl-date">2023-05</div><h3>OpenAI《Let's Verify Step by Step》</h3><p>过程监督明显优于结果监督，发布 PRM800K——80 万条人工步骤标注。行业开始相信强推理必须做过程监督。</p></div>
+    <div class="tl-item warn"><div class="tl-date">2023-11</div><h3>Q* 被报道，名字引发联想</h3><p>Sam Altman 被罢免风波中 Q* 项目曝光。因名字像 Q-learning + A*，外界猜 OpenAI 在用 MCTS 树搜索加 Q 值打分器攻数学推理，OpenAI 不置可否。</p></div>
+    <div class="tl-item warn"><div class="tl-date">2024</div><h3>Strawberry 与大集群叙事</h3><p>Q* 又以 Strawberry 之名被炒作，加上大集群叙事，行业以为推理模型是重资产、重算力、重人工标注的游戏。</p></div>
+    <div class="tl-item warn"><div class="tl-date">2024-09-12</div><h3>o1 发布，配方不公开</h3><p>OpenAI 只说用了大规模强化学习，不提结果奖励；博客展示 64 次采样共识 83%、1000 次采样加 reranking 93%，进一步坐实外界对后端搜索和 PRM 的猜测。</p></div>
+    <div class="tl-item"><div class="tl-date">2024 秋冬</div><h3>行业投入 PRM 与 MCTS</h3><p>开源复现框架 OpenR 等明确以 PRM 和搜索为核心；test-time compute 被推广，又让人以为复现不出 o1 是推理时算力不够、搜索树不够深。</p></div>
+    <div class="tl-item turn"><div class="tl-date">2025-01-22</div><h3>R1 与 Kimi k1.5 同日公开</h3><p>DeepSeek 挑明 PRM 和 MCTS 都试过、难以用好，有效的是结果奖励加 GRPO；Kimi 同日报告同样明确不用 MCTS、价值函数和 PRM。两家独立团队、同一结论，交叉验证。</p></div>
+    <div class="tl-item"><div class="tl-date">2025-02 — 03</div><h3>切换赛道，百花齐放</h3><p>QwQ-32B 于 2025 年 3 月 6 日发布，官方确认用结果奖励 RL；R1 同步开源 6 个蒸馏小模型（1.5B 到 70B）直接供血，开源社区快速跟进。</p></div>
+  </div>
+</section>
+
+<section id="concepts">
+  <div class="sec-head"><span class="no">03</span><h2>先把技术路线讲成人话</h2></div>
+  <p class="lede">理解这场争论，只需要分清四个问题。帖子里所有术语都落在这四格里。点开每一条看通俗解说与口径提醒。</p>
+  <div class="four">
+    <div><span class="n">Q1</span><b>模型怎么想</b><span>思维链 CoT · 长草稿</span></div>
+    <div><span class="n">Q2</span><b>谁来打分</b><span>ORM 只看答案 · PRM 逐步批改</span></div>
+    <div><span class="n">Q3</span><b>分数怎么变成训练</b><span>PPO · GRPO · RLOO</span></div>
+    <div><span class="n">Q4</span><b>答题时多花多少算力</b><span>test-time compute 三种花法</span></div>
+  </div>
+  <div style="height:18px"></div>
+
+  <details class="concept" open>
+    <summary><span class="idx">3.1</span><h3>思维链 CoT：先打草稿，再交卷</h3><span class="chev">▾</span></summary>
+    <div class="body">
+      <p>普通聊天模型像口算选手，看到题目直接往外蹦答案。思维链（Chain-of-Thought）是让它先写中间步骤，再给最终答案。2022 年 Wei 等人的工作表明，给大模型看带中间步骤的示例，能明显提高多步算术、常识和符号推理表现。</p>
+      <div class="analogy">关键区别在草稿是谁写的、写多长：早期 CoT 是人写几个示范、模型模仿几步；推理模型是训练后自发写很长的草稿，里面有试错、回头检查、换方法。o1 的草稿对用户隐藏，R1 的草稿以 &lt;think&gt; 形式可见。</div>
+      <p>草稿本身不是推理能力的保证。写得像思考、格式整齐，不等于每一步都对。帖子讽刺「用提示词和 XML 框约束出的伪思考」，指的就是只学到外观、没有学到解题能力的那类复现。</p>
+    </div>
+  </details>
+
+  <details class="concept">
+    <summary><span class="idx">3.2</span><h3>自洽采样与共识投票：同一道题做很多遍</h3><span class="chev">▾</span></summary>
+    <div class="body">
+      <p>自洽（self-consistency）很朴素：让模型用不同随机路径把同一道题做很多遍，最后选出现次数最多的答案。Wang 等人 2022 年的论文显示，这能在不额外训练的情况下显著提高推理准确率。</p>
+      <p>o1 博客 AIME 2024 的三个数字要这样读：<strong>单次约 74%、64 次共识约 83%、1000 次采样加打分器重排约 93%</strong>。单次 74% 已说明模型本身被训练得不一样了；93% 的成本与单次完全不是一个量级，不能和别人的单次成绩直接比。</p>
+      <div class="caveat">口径修正：共识投票不需要 PRM，reranking 的打分器也未必是逐步打分的 PRM，可以是给整份解答打分的模型。OpenAI 未公布细节，所以它既不能证明 o1 内部用了 PRM，也不能证明没用。</div>
+    </div>
+  </details>
+
+  <details class="concept">
+    <summary><span class="idx">3.3</span><h3>ORM 与 PRM：只看最终答案，还是逐步批改</h3><span class="chev">▾</span></summary>
+    <div class="body">
+      <div class="analogy"><strong>ORM（结果奖励模型）</strong>像只看答题卡的阅卷机：整份解答做完，只判断最终答案对不对。<br><strong>PRM（过程奖励模型）</strong>像逐行批改的老师：每一步都标对错，总分由各步合成。</div>
+      <p>OpenAI 2023 年 5 月的论文在 MATH 数据集上比较两者：过程监督的奖励模型用 best-of-N 从多份候选里挑一份时，解出代表性测试子集的 <strong>78.2%</strong>，高于结果监督和多数投票；并发布 PRM800K——80 万条人工步骤级标注。</p>
+      <p>三个常被忽略的口径：① 这篇论文训练的是<strong>「裁判」不是「选手」</strong>，生成解答的模型是固定的，它证明的是「逐步批改的裁判挑答案更准」；② 过程监督的优势有真实理由——只看答案会放过「蒙对答案、过程全错」；③ 代价也真实——80 万条标注要懂数学的人逐条看，贵且慢，推广到开放问题时「一步」怎么切都困难。</p>
+      <p>更准确的说法是：<strong>行业把「裁判挑答案时过程监督更好」过度外推成了「训练选手时也必须过程监督」。</strong></p>
+    </div>
+  </details>
+
+  <details class="concept">
+    <summary><span class="idx">3.4</span><h3>MCTS、Q 值与 A*：像下棋一样搜索解题路径</h3><span class="chev">▾</span></summary>
+    <div class="body">
+      <p>蒙特卡洛树搜索（MCTS）来自棋类 AI。AlphaGo 的经典结构是：策略网络提议下一步，价值网络评估局面，MCTS 向前模拟很多局，再决定落哪一子（2016 年《Nature》）。搬到数学解题：每一步推理是一个节点，模型提出几种写法，价值模型打分，搜索优先展开有希望的分支，走不通就回溯。</p>
+      <div class="caveat">Q* 的名字确实容易联想 Q-learning + A*，但<strong>名字联想不是技术证据</strong>。Reuters 2023 年 11 月只报道一个能解某些数学问题的内部项目，没有 MCTS 细节；2024 年 7 月 Strawberry 报道同样不公开细节。o1 发布后研究员确认 o1 就是 Strawberry，但三者是否同一套技术，OpenAI 从未公开确认。</div>
+      <p>MCTS 用在语言模型上有结构性困难，R1 报告说得很直白：棋盘合法走法有限明确，语言生成每一步要从几万个 token 里选，搜索空间大得多；限制展开数又容易困在局部最优；引导搜索的价值模型本身很难训准。</p>
+      <p>但 MCTS 不是被证伪了。微软亚洲研究院 2025 年 1 月 8 日的 rStar-Math 用 MCTS 加过程偏好模型，把 7B 小模型 MATH 从 58.8% 提到 90.0%、AIME 2024 做到 53.3%——代价是系统复杂。<strong>结论不是「MCTS 没用」，而是「在当时规模与预算下，它不是性价比最高的主路」。</strong></p>
+    </div>
+  </details>
+
+  <details class="concept">
+    <summary><span class="idx">3.5</span><h3>SFT、STaR 与蒸馏：先模仿，再自己练</h3><span class="chev">▾</span></summary>
+    <div class="body">
+      <p><strong>SFT（监督微调）</strong>：给模型看大量「题目—解题过程—答案」示范让它模仿。问题是高质量长思维链示范很难靠人写，写出来也带着人的习惯上限。</p>
+      <p><strong>STaR（2022）</strong>：让模型自己生成解题过程，只保留最终答对的拿来微调自己，循环往复。这是「只看结果筛选、不用逐步标注」思想的早期版本，比 R1 早了两年多。它与结果奖励 RL 的区别是：STaR 只奖励答对的轨迹，RL 还会明确压低答错轨迹的概率。</p>
+      <p><strong>蒸馏</strong>：用强模型的输出训练弱模型。R1 同步开源 6 个蒸馏小模型（1.5B 到 70B），是 2025 年初「百花齐放」的重要推手——很多团队是站在 R1 的输出上。评论区「纯文本训练算不算蒸馏」是定义之争：经典蒸馏用教师概率分布，只用文本更接近 SFT；但从产业效果看，它同样转移了能力。</p>
+    </div>
+  </details>
+
+  <details class="concept">
+    <summary><span class="idx">3.6</span><h3>结果奖励 RL / RLVR：只奖励答对，让模型自己发现怎么想</h3><span class="chev">▾</span></summary>
+    <div class="body">
+      <div class="analogy">① 给一道有标准答案的题（数学有唯一答案，代码能跑测试）；② 让模型自己写长草稿给答案；③ 答对给奖励、答错不给；④ 重复上万步，模型为多拿奖励，自己学会写更长草稿、自我检查、换方法重试。</div>
+      <p>因为奖励来自可自动核验的结果，这条路线后来被统称为 <strong>RLVR（可验证奖励强化学习）</strong>。R1 最硬的证据是 R1-Zero：直接在 V3 基座上纯 RL、不先做 SFT，AIME 2024 单次从 <strong>15.6% 涨到 77.9%</strong>，再加自洽采样到 86.7%。报告明确不用神经奖励模型，理由是它们在大规模 RL 中容易被钻空子（reward hacking：讨好打分器而非真正解题），且重训成本高。</p>
+      <div class="caveat">帖子省略的另一半：<strong>最终发布的 R1 不是 R1-Zero</strong>。正式版流水线是：少量冷启动长思维链 SFT → 推理 RL → 拒绝采样约 80 万条再 SFT → 全场景第二阶段 RL。「纯结果奖励 + GRPO」描述的是 R1-Zero 实验，不是 R1 产品的全部配方。</div>
+      <p>前提条件也常被低估：基座要够强（DeepSeek 在 7B、16B 小模型上直接 RL 效果不好，32B 以上才明显增益）；题目和验证器要够多够准；RL 基础设施要扛得住——R1-Zero 每步采样 8192 份输出、每份最长几万 token，训练 10400 步。难的从「标注」转移到了「基座、题目、验证器和大规模采样系统」。</p>
+    </div>
+  </details>
+
+  <details class="concept">
+    <summary><span class="idx">3.7</span><h3>PPO、GRPO、RLOO：分数有了，怎么更新模型</h3><span class="chev">▾</span></summary>
+    <div class="body">
+      <div class="analogy">用「老师怎么点评一摞考卷」类比：<strong>REINFORCE（1992）</strong>答得好就提高这类答法概率，简单但波动大；<strong>PPO（2017）</strong>额外请一个评论家（价值模型）先估计「大概能得多少分」，再看实际比预期高还是低——信号更稳，但等于同时养两个大模型；<strong>GRPO（2024 年 2 月）</strong>砍掉评论家，同一道题答一组，用组内平均分当基准看相对排名；<strong>RLOO（2024）</strong>是 GRPO 的近亲，每份卷子的基准是「其他几份的平均分」，数学上更无偏。</div>
+      <p>Kimi k1.5 用在线镜像下降变体，同样不用价值模型；2025 年 1 月 22 日与 R1 同日公开，摘要直接写明不用 MCTS、价值函数和 PRM，AIME 77.5、MATH-500 96.2，与 o1 相当。</p>
+      <p>所以评论区的质疑是对的：<strong>GRPO 的贡献是便宜和简单，不是被证明全面优于 PPO</strong>，DeepSeek 没有做严格对照。任务形态变了结论会反转：多轮 Agent 任务里模型要连续决策，价值模型提供的逐步信用分配（哪一步做对、哪一步做错）重新变得有价值，2025 年底 Turn-PPO 等工作报告多轮任务上 PPO 比直接套 GRPO 更稳（预印本，限所测环境）。</p>
+    </div>
+  </details>
+
+  <details class="concept">
+    <summary><span class="idx">3.8</span><h3>Test-time compute：答题时多想一会儿，指什么</h3><span class="chev">▾</span></summary>
+    <div class="body">
+      <p>它至少有三种花法，帖子把它们混在了一起：</p>
+      <p><strong>① 内部长思维链</strong>——一份草稿写得更长，边写边检查回溯。这是 o1 和 R1 的主要形态，搜索被「内化」进了文本生成。<br>
+      <strong>② 外部并行采样</strong>——同一题答很多遍，投票或用打分器挑最好。<br>
+      <strong>③ 外部树搜索</strong>——用 PRM 或价值模型引导 MCTS 展开剪枝。</p>
+      <p>2024 年 8 月 Snell 等人（Google DeepMind 与 UC Berkeley）系统比较后结论：哪种花法划算取决于题目难度，按难度分配算力能比无脑 best-of-N 省 4 倍以上；但最难的题怎么花都涨不多。</p>
+      <div class="caveat">帖子说推广 test-time compute 是「让人误以为算力不够」，只说对了一半。<strong>Test-time compute 本身是真发现</strong>：o1 单次 74% 到 64 次共识 83% 是证据，R1-Zero 自发变长的草稿也是。真正误导人的是把它等同于第 ③ 种花法，而忽略先用结果奖励 RL 把「会想」训进权重。训练奖励决定会不会想，推理算力决定这一次想多久——不是二选一。</div>
+    </div>
+  </details>
+</section>
+
+<section id="numbers">
+  <div class="sec-head"><span class="no">04</span><h2>关键数字，带口径读</h2></div>
+  <p class="lede">数字都来自一手报告；注意每组数字的作答方式不同，不能跨组直接比。</p>
+  <div class="numgrid">
+    <article class="numcard">
+      <h3>o1 · AIME 2024</h3><div class="src">OpenAI 官方博客，2024-09-12</div>
+      <div class="bar-row"><span>单次作答</span><div class="bar"><i style="width:74%"></i></div><b>74%</b></div>
+      <div class="bar-row"><span>64 次共识</span><div class="bar amber"><i style="width:83%"></i></div><b>83%</b></div>
+      <div class="bar-row"><span>1000 次+重排</span><div class="bar blue"><i style="width:93%"></i></div><b>93%</b></div>
+      <p>单次 74% 说明主要增益在训练；93% 的采样成本与单次不是一个量级。</p>
+    </article>
+    <article class="numcard">
+      <h3>DeepSeek R1-Zero · AIME 2024</h3><div class="src">R1 技术报告，arXiv:2501.12948</div>
+      <div class="bar-row"><span>RL 前基座</span><div class="bar blue"><i style="width:15.6%"></i></div><b>15.6%</b></div>
+      <div class="bar-row"><span>纯 RL 后单次</span><div class="bar"><i style="width:77.9%"></i></div><b>77.9%</b></div>
+      <div class="bar-row"><span>+自洽采样</span><div class="bar amber"><i style="width:86.7%"></i></div><b>86.7%</b></div>
+      <p>不先做 SFT、只看最终答案对不对，草稿自发变长。正式版 R1 另有冷启动与二阶段 RL。</p>
+    </article>
+    <article class="numcard">
+      <h3>PRM 与 MCTS 并非没用</h3><div class="src">OpenAI 2023 / 微软亚洲研究院 2025-01-08</div>
+      <div class="bar-row"><span>PRM 挑答案</span><div class="bar amber"><i style="width:78.2%"></i></div><b>78.2%</b></div>
+      <div class="bar-row"><span>rStar MATH 前</span><div class="bar blue"><i style="width:58.8%"></i></div><b>58.8%</b></div>
+      <div class="bar-row"><span>rStar MATH 后</span><div class="bar"><i style="width:90%"></i></div><b>90.0%</b></div>
+      <p>PRM 在 MATH 子集挑答案更准；rStar-Math 用 MCTS+过程模型把 7B 模型大幅拉升，代价是系统复杂。</p>
+    </article>
+  </div>
+</section>
+
+<section id="claims">
+  <div class="sec-head"><span class="no">05</span><h2>逐条核查帖子的主张</h2></div>
+  <p class="lede">按裁定筛选。评论区的三条有价值反驳——GRPO 未必优于调好的 PPO、国内厂商用 GRPO 也踩了一年坑、DeepSeek 功劳常被一笔带过——已分别在上文与下表处理。</p>
+  <div class="filters" role="group" aria-label="按裁定筛选">
+    <button type="button" data-filter="all" aria-pressed="true">全部 11 条</button>
+    <button type="button" data-filter="ok" aria-pressed="false">大体成立</button>
+    <button type="button" data-filter="part" aria-pressed="false">部分成立 / 需限定</button>
+    <button type="button" data-filter="un" aria-pressed="false">未证实 / 推论过度</button>
+  </div>
+  <div id="claimList">
+    <article class="claim" data-kind="part"><h3>2023 年 5 月 PRM 论文让行业相信强推理必须过程监督</h3><span class="badge part">大体成立，但需限定</span><p>论文确实证明过程监督的裁判挑答案更准（MATH 子集 78.2%），并发布 80 万条步骤标注。但它没证明训练选手必须用 PRM；过度外推是行业自己的。</p></article>
+    <article class="claim" data-kind="un"><h3>Q* 名字引发 MCTS+Q 值猜测，OpenAI 不置可否</h3><span class="badge un">猜测属实，技术内容未证实</span><p>Reuters 2023 年 11 月只报道项目存在与数学能力，没有 MCTS 细节。名字联想来自外界；沉默是事实，「任由扩散以误导」是动机推断，无公开证据。</p></article>
+    <article class="claim" data-kind="part"><h3>Strawberry 炒作 + 大集群叙事让行业以为这是重资产游戏</h3><span class="badge part">部分成立</span><p>Strawberry 2024 年 7 月被 Reuters 报道，细节不公开；大集群报道确实存在。但「十万卡集群游说」未找到一手源，且算力重本身不假：R1 的 RL 采样规模同样巨大，只是钱花的地方不同。</p></article>
+    <article class="claim" data-kind="un"><h3>o1 只说大规模 RL、不提结果奖励，细节引导对手踩坑</h3><span class="badge un">前半成立，后半未证实</span><p>2024 年 9 月博客只给高层描述，奖励细节确实未公布。但「引导踩坑」需要故意证据，商业保密是更平凡的解释。且 o1 至今配方未公开，我们其实不知道它内部用了什么奖励组合。</p></article>
+    <article class="claim" data-kind="un"><h3>64 次共识 83%、1000 次 reranking 93% 坐实 PRM/搜索猜测</h3><span class="badge un">数字属实，推论过度</span><p>共识投票不需要 PRM；reranking 打分器类型未公布。单次 74% 反而说明主要增益在训练。</p></article>
+    <article class="claim" data-kind="part"><h3>行业盲目投入 PRM 与 MCTS、疯狂招人</h3><span class="badge part">方向属实，程度难量化</span><p>OpenR 等开源复现框架明确以 PRM 和搜索为核心，rStar-Math 也是 MCTS+过程模型路线。但也有团队在走 RL 路线，不是全行业一条道；招人规模无公开数据。</p></article>
+    <article class="claim" data-kind="part"><h3>Test-time compute 推广让人误判复现失败原因</h3><span class="badge part">部分成立</span><p>外部搜索确实被高估；但 test-time compute 本身是真效应，长思维链就是它的内化形态。</p></article>
+    <article class="claim" data-kind="ok"><h3>R1 公开报告挑明 PRM/MCTS 是死胡同，结果奖励+GRPO 有效</h3><span class="badge ok">基本成立，「死胡同」过强</span><p>R1 报告确有「失败尝试」一节，理由具体；但原文同时声明这不意味着这些方法做不出有效推理模型，并承认 PRM 在 reranking 和引导搜索上有用。</p></article>
+    <article class="claim" data-kind="ok"><h3>2025 年 2—3 月切换赛道后百花齐放</h3><span class="badge ok">大体成立，因果需打折</span><p>QwQ-32B 2025 年 3 月 6 日发布，官方明确用结果奖励 RL；但 Kimi k1.5 与 R1 同日公开、Gemini Flash Thinking 2024 年 12 月已发布、R1 蒸馏模型直接供血，说明多条线早已在跑，R1 是加速器和公开坐标，不是唯一开关。</p></article>
+    <article class="claim" data-kind="part"><h3>结果奖励+GRPO 做思考模型并非难事</h3><span class="badge part">相对成立，绝对不成立</span><p>省了步骤标注，但需要强基座、海量可验证题目、可靠验证器和大规模采样 RL 系统；小基座直接 RL 被 DeepSeek 自己证明效果差。</p></article>
+    <article class="claim" data-kind="ok"><h3>不要盲从厂家（帖子结尾）</h3><span class="badge ok">成立，且适用于帖子本身</span><p>包括不要盲从「某家故意误导、某家独自救世」的叙事。另外两条评论：反蒸馏之争是定义问题，无证据表明条款为掩盖路线而设；Looped transformer 与本帖主线无关，本报告不下结论。</p></article>
+  </div>
+</section>
+
+<section id="why">
+  <div class="sec-head"><span class="no">06</span><h2>帖子没讲的背景：为什么简单路线当时不显眼</h2></div>
+  <p class="lede">事后看「结果奖励 + 大规模 RL」似乎理所当然，但 2024 年它不显眼，有几个真实原因，不全是信息封锁。</p>
+  <div class="reasons">
+    <article class="reason"><h3>1 · RL 在大模型上名声不好</h3><p>RLHF 时代的 PPO 又贵又不稳，奖励模型还容易被钻空子。很多团队的先验是「能用 SFT 和搜索解决，就别碰 RL」。R1 的关键动作之一，是用规则验证器替代神经奖励模型，把钻空子的空间压到最小。</p></article>
+    <article class="reason"><h3>2 · 可验证题目是瓶颈</h3><p>结果奖励只适用于有标准答案的任务。数学和代码恰好是 o1 展示最亮眼的领域，但推广到通用推理需要构造大量可核验题目，这本身是重工程。</p></article>
+    <article class="reason"><h3>3 · 基座能力门槛</h3><p>结果奖励 RL 更像「放大器」：基座里已有潜在推理能力，RL 把它激发并拉长；基座太弱时模型连一次都答不对，奖励信号全是零，学不到东西。DeepSeek 在小模型上的失败记录证明了这一点。</p></article>
+    <article class="reason"><h3>4 · 长思维链的工程成本</h3><p>训练时每份输出几万 token、每步几千份采样，对推理系统、显存、调度都是新挑战。Kimi k1.5 报告花大量篇幅讲长上下文 RL 与 partial rollout 等系统优化，说明「简单路线」的系统侧并不简单。</p></article>
+    <article class="reason"><h3>5 · PRM/MCTS 当时有真实战绩</h3><p>过程监督在挑答案上确实更准，MCTS 在棋类和 rStar-Math 上确实有效。行业投入它们不是纯粹被忽悠，而是沿着已有证据走，只是低估了另一条路的上限。</p></article>
+    <article class="reason wide"><h3>「头灯」比喻为什么有一半是对的</h3><p>R1 报告的价值不只在模型本身，而在<strong>公开了负结果</strong>。知道 PRM 和 MCTS 在大模型 RL 里为什么难用，和知道结果奖励能用，同样值钱。学术界和工业界通常只发表成功，DeepSeek 把失败尝试写进附录，确实为后来者省了钱。Kimi k1.5 同日报告也起到了交叉验证作用：两家独立团队、不同算法细节、同一结论，可信度比一家之言高得多。</p></article>
+  </div>
+</section>
+
+<section id="sources">
+  <div class="sec-head"><span class="no">07</span><h2>来源分级与可复核清单</h2></div>
+  <p class="lede">A 级为论文与官方报告，结论主要建立在这一层；D 级为未找到一手源的说法，不作为结论依据。</p>
+
+  <div class="src-grade a"><h3><span class="g">A</span>一手：论文、官方技术报告、官方博客</h3>
+  <ul class="src-list">
+    <li>Lightman 等《Let's Verify Step by Step》，OpenAI，arXiv:2305.20050 <span class="when">2023-05</span><br><a href="https://arxiv.org/pdf/2305.20050" target="_blank" rel="noopener">https://arxiv.org/pdf/2305.20050</a></li>
+    <li>OpenAI《Learning to reason with LLMs》 <span class="when">2024-09-12</span><br><a href="https://openai.com/index/learning-to-reason-with-llms/" target="_blank" rel="noopener">https://openai.com/index/learning-to-reason-with-llms/</a></li>
+    <li>DeepSeek-AI《DeepSeek-R1》，arXiv:2501.12948 <span class="when">arXiv 提交 2025-01-22</span>；后发表于《Nature》2025 年第 645 卷<br><a href="https://arxiv.org/html/2501.12948" target="_blank" rel="noopener">https://arxiv.org/html/2501.12948</a></li>
+    <li>Kimi Team《Kimi k1.5》，arXiv:2501.12599 <span class="when">2025-01-22 提交</span><br><a href="https://arxiv.org/html/2501.12599v1" target="_blank" rel="noopener">https://arxiv.org/html/2501.12599v1</a></li>
+    <li>Shao 等《DeepSeekMath》（GRPO 出处），arXiv:2402.03300 <span class="when">2024-02</span></li>
+    <li>Qwen 团队《QwQ-32B: Embracing the Power of Reinforcement Learning》 <span class="when">2025-03-06</span><br><a href="https://qwenlm.github.io/blog/qwq-32b/" target="_blank" rel="noopener">https://qwenlm.github.io/blog/qwq-32b/</a></li>
+    <li>Guan 等（微软亚洲研究院）《rStar-Math》，arXiv:2501.04519，后入选 ICML 2025 <span class="when">2025-01-08</span><br><a href="https://arxiv.org/abs/2501.04519" target="_blank" rel="noopener">https://arxiv.org/abs/2501.04519</a></li>
+    <li>Snell 等《Scaling LLM Test-Time Compute Optimally》，arXiv:2408.03314 <span class="when">2024-08</span><br><a href="https://ar5iv.labs.arxiv.org/html/2408.03314" target="_blank" rel="noopener">https://ar5iv.labs.arxiv.org/html/2408.03314</a></li>
+    <li>Zelikman 等《STaR: Bootstrapping Reasoning With Reasoning》，NeurIPS 2022<br><a href="https://arxiv.org/html/2203.14465" target="_blank" rel="noopener">https://arxiv.org/html/2203.14465</a></li>
+    <li>Wang 等《Self-Consistency Improves Chain of Thought Reasoning》，arXiv:2203.11171 <span class="when">2022</span><br><a href="https://arxiv.org/pdf/2203.11171v2" target="_blank" rel="noopener">https://arxiv.org/pdf/2203.11171v2</a></li>
+    <li>Silver 等《Mastering the game of Go with deep neural networks and tree search》，《Nature》2016，doi:10.1038/nature16961</li>
+    <li>Ahmadian 等《Back to Basics: Revisiting REINFORCE-Style Optimization》（RLOO 出处），ACL 2024<br><a href="https://aclanthology.org/2024.acl-long.662.pdf" target="_blank" rel="noopener">https://aclanthology.org/2024.acl-long.662.pdf</a></li>
+    <li>OpenR 框架技术报告，arXiv:2410.09671（开源复现走 PRM+搜索路线的例证） <span class="when">2024-10</span><br><a href="https://arxiv.org/html/2410.09671v1" target="_blank" rel="noopener">https://arxiv.org/html/2410.09671v1</a></li>
+  </ul></div>
+
+  <div class="src-grade b"><h3><span class="g">B</span>可靠媒体报道（涉及未公开事项）</h3>
+  <ul class="src-list">
+    <li>Reuters 2023 年 11 月 Q* 报道、2024 年 7 月 Strawberry 报道，经多家媒体转述；o1 发布时研究员确认其为 Strawberry 项目。转述例（《海峡时报》）：<a href="https://www.straitstimes.com/tech/tech-news/openai-launches-new-strawberry-series-of-ai-models-with-reasoning-abilities" target="_blank" rel="noopener">https://www.straitstimes.com/tech/tech-news/openai-launches-new-strawberry-series-of-ai-models-with-reasoning-abilities</a></li>
+    <li>Google Gemini 2.0 Flash Thinking 于 2024 年 12 月 19 日发布，为实验性推理模型（官方渠道与媒体报道一致）。</li>
+  </ul></div>
+
+  <div class="src-grade c"><h3><span class="g">C</span>分析判断</h3>
+  <ul class="src-list">
+    <li>本报告对「过度外推」「信息不对称而非故意误导」等动机的判断，基于公开证据的缺席与更平凡解释的存在，属于推断，不是事实。</li>
+    <li>Turn-PPO 等 2025 年底工作为预印本，其「多轮任务 PPO 更稳」结论限于所测环境，未成共识。</li>
+  </ul></div>
+
+  <div class="src-grade d"><h3><span class="g">D</span>未证实，不作为结论依据</h3>
+  <ul class="src-list">
+    <li>「Sam Altman 游说十万卡集群」的具体说法、行业「疯狂招人」的规模、OpenAI 砍标注预算的传闻、Google 内部使用 RLOO 类方法的说法、新 Opus 在医药等场景的表现评价——帖子及评论提及，但未找到可复核的一手源。</li>
+    <li>o1 的真实训练配方（奖励类型、算法、数据构成）至今未公开；任何「o1 内部就是/不是某路线」的断言都超出公开证据。</li>
+  </ul></div>
+</section>
+
+<section id="conclusion">
+  <div class="sec-head"><span class="no">08</span><h2>结论：这段历史应该怎么记</h2></div>
+  <div class="concl"><ol>
+    <li><strong>OpenAI 的贡献和问题要分开记。</strong>o1 证明了长思维链推理模型的可行性，这是真突破；其配方封闭让同行在 2024 年秋冬集体猜测，其中 PRM+MCTS 是最显眼的猜测方向。封闭的代价由行业承担，但「承担代价」与「被故意误导」之间，还隔着证据。</li>
+    <li><strong>DeepSeek 的贡献也要记准。</strong>R1 的历史地位来自三件事：R1-Zero 证明纯结果奖励 RL 能激发长推理、报告公开了 PRM/MCTS 的失败经验、权重与蒸馏模型开源。说它是「头灯」可以，但灯下还有 Kimi 同日交叉验证、STaR 与验证器的思想前史、以及各家自己的基座与工程积累。</li>
+    <li><strong>真正的分水岭不是某个算法名</strong>，而是一个观念转变：从「人把每一步教对」转向「机器在可核验结果的约束下自己探索怎么想」。GRPO、RLOO、镜像下降都只是这个观念的不同实现；PRM 和 MCTS 没有死，它们退回到了更适合的位置——挑答案、引导搜索、以及未来可能的多轮 Agent 信用分配。</li>
+    <li><strong>对普通读者的实用启示</strong>和帖子结尾一致，但要补一句：不要盲从厂家，也不要盲从「揭露厂家」的叙事。凡是把复杂技术史写成单人作恶、单人救世的故事，先问三件事：证据是一手还是转述？失败路线是真没用还是性价比不对？功劳有没有同日同类的交叉验证？</li>
+  </ol></div>
+</section>
+
+</main>
+<footer><div class="wrap">本报告基于原帖转述与上述公开来源写成，报告日期 2026-12-24。帖子中涉及个人使用体验与未公开内部事项的部分，未纳入事实结论。</div></footer>
+
+<script>
+(function(){
+  var btns=document.querySelectorAll('.filters button');
+  var claims=document.querySelectorAll('#claimList .claim');
+  btns.forEach(function(b){
+    b.addEventListener('click',function(){
+      btns.forEach(function(x){x.setAttribute('aria-pressed','false')});
+      b.setAttribute('aria-pressed','true');
+      var f=b.getAttribute('data-filter');
+      claims.forEach(function(c){
+        c.hidden = !(f==='all' || c.getAttribute('data-kind')===f);
+      });
+    });
+  });
+  var links=document.querySelectorAll('nav.toc a');
+  var secs=[];
+  links.forEach(function(a){
+    var el=document.querySelector(a.getAttribute('href'));
+    if(el) secs.push({a:a,el:el});
+  });
+  function spy(){
+    var y=window.scrollY+120, cur=null;
+    secs.forEach(function(s){ if(s.el.offsetTop<=y) cur=s; });
+    links.forEach(function(a){a.classList.remove('active')});
+    if(cur) cur.a.classList.add('active');
+  }
+  window.addEventListener('scroll',spy,{passive:true});
+  spy();
+})();
+</script>
+</body>
+</html>
